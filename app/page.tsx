@@ -4920,7 +4920,6 @@ async function playVoiceNote(message: ChatMessage) {
           background-color:transparent!important;
           background-image:none!important;
           box-shadow:none!important;
-        }
       }
 
       /* Final inbox transparency override: retain the glass casing, remove the black fill. */
@@ -5128,7 +5127,6 @@ async function playVoiceNote(message: ChatMessage) {
       @media(max-width:800px) {
         .rc-shell .rc-inbox-glass { border-left-color:transparent!important;border-right-color:transparent!important; }
       }
-    `
     /* =========================================
    MR RICH CONNECT — DEEP LIQUID GLASS
    ========================================= */
@@ -5260,6 +5258,7 @@ async function playVoiceNote(message: ChatMessage) {
   background-image: none !important;
   border-bottom: 1px solid rgba(255,255,255,.12) !important;
     }
+      `
     }
 
       
