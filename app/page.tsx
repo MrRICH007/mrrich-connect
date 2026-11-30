@@ -8,7 +8,7 @@ import {
   Bell, Crown, Hash, LogIn, LogOut, MessageCircle, Search, ShieldCheck,
   Users, UserRound, Wifi, Pencil, Plus, Send, Smile, ArrowLeft, RefreshCw,
   X, Sparkles, Zap, ArrowDown, Store, Settings, CircleDot, Check, Megaphone, BadgeCheck,
-  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3
+  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download
 } from 'lucide-react';
 const NIGERIAN_SCHOOLS = [
   'Abia State University','Abubakar Tafawa Balewa University','Achievers University','Adekunle Ajasin University','Adeleke University','Admiralty University of Nigeria','Ahmadu Bello University','Ajayi Crowther University','Akwa Ibom State University','Al-Hikmah University','Ambrose Alli University','American University of Nigeria','Anchor University','Arthur Jarvis University','Atiba University','Augustine University','Babcock University','Bauchi State University','Bayero University Kano','Baze University','Bells University of Technology','Benson Idahosa University','Benue State University','Bingham University','Bowen University','Caleb University','Caritas University','Chrisland University','Christopher University','Clifford University','Coal City University','Covenant University','Crawford University','Crescent University','Delta State University','Dennis Osadebay University','Dominican University','Ebonyi State University','Edo State University Uzairue','Edwin Clark University','Ekiti State University','Elizade University','Evangel University','Federal University Gashua','Federal University Of Petroleum Resources, Effurun (FUPRE)','Federal University Gusau','Federal University Kashere','Federal University Lafia','Federal University Lokoja','Federal University Otuoke','Federal University Oye-Ekiti','Federal University of Agriculture Abeokuta','Federal University of Technology Akure','Federal University of Technology Minna','Federal University of Technology Owerri','Federal University Dutse','Federal University Birnin Kebbi','Federal University Dutsin-Ma','Federal University Wukari','Fountain University','Godfrey Okoye University','Gombe State University','Gregory University','Hallmark University','Hezekiah University','Ibrahim Badamasi Babangida University','Igbinedion University','Ignatius Ajuru University of Education','Imo State University','Joseph Ayo Babalola University','Kaduna State University','Kano University of Science and Technology','Kebbi State University of Science and Technology','Kings University','Kogi State University','KolaDaisi University','Kwara State University','Lagos State University','Lagos State University of Education','Landmark University','Lead City University','Madonna University','McPherson University','Michael and Cecilia Ibru University','Michael Okpara University of Agriculture','Modibbo Adama University','Mountain Top University','Nasarawa State University','National Open University of Nigeria','Niger Delta University','Nigerian Army University Biu','Nigerian Defence Academy','Nile University of Nigeria','Nnamdi Azikiwe University','Northwest University Kano','Novena University','Obafemi Awolowo University','Oduduwa University','Olabisi Onabanjo University','Ondo State University of Medical Sciences','Osun State University','Pan-Atlantic University','Paul University','Plateau State University','Redeemer’s University','Renaissance University','Rhema University','Ritman University','Rivers State University','Salem University','Samuel Adegboyega University','Skyline University Nigeria','Sokoto State University','Southwestern University Nigeria','Spiritan University','Summit University','Tai Solarin University of Education','Tansian University','Taraba State University','The University of Africa Toru-Orua','Thomas Adewumi University','Umaru Musa Yar’Adua University','University of Abuja','University of Benin','University of Calabar','University of Cross River State','University of Ibadan','University of Ilorin','University of Jos','University of Lagos','University of Maiduguri','University of Mkar','University of Nigeria Nsukka','University of Port Harcourt','University of Uyo','Usmanu Danfodiyo University','Veritas University','Wellspring University','Wesley University','Western Delta University','Yobe State University','Adamawa State Polytechnic','Auchi Polytechnic','Abia State Polytechnic','Abubakar Tatari Ali Polytechnic','Akanu Ibiam Federal Polytechnic Unwana','Akwa Ibom State Polytechnic','Benue State Polytechnic','Delta State Polytechnic Otefe-Oghara','Delta State Polytechnic Ogwashi-Uku','Edo State Polytechnic Usen','Federal Polytechnic Ado-Ekiti','Federal Polytechnic Bauchi','Federal Polytechnic Bida','Federal Polytechnic Damaturu','Federal Polytechnic Ede','Federal Polytechnic Idah','Federal Polytechnic Ilaro','Federal Polytechnic Kaura Namoda','Federal Polytechnic Mubi','Federal Polytechnic Nasarawa','Federal Polytechnic Nekede','Federal Polytechnic Offa','Federal Polytechnic Oko','Federal Polytechnic Ukana','Gateway ICT Polytechnic','Hassan Usman Katsina Polytechnic','Imo State Polytechnic','Institute of Management and Technology Enugu','Kaduna Polytechnic','Kano State Polytechnic','Kwara State Polytechnic','Lagos State Polytechnic','Moshood Abiola Polytechnic','Niger State Polytechnic','Nuhu Bamalli Polytechnic','Ogun State Institute of Technology','Osun State Polytechnic Iree','Plateau State Polytechnic','Ramat Polytechnic','Rivers State Polytechnic','The Polytechnic Ibadan','Yaba College of Technology','Adeyemi College of Education','Alvan Ikoku Federal College of Education','College of Education Agbor','College of Education Akwanga','College of Education Ekiadolor','College of Education Gindiri','College of Education Hong','College of Education Ikere-Ekiti','College of Education Katsina-Ala','College of Education Minna','College of Education Oro','College of Education Warri','Emmanuel Alayande College of Education','Federal College of Education Abeokuta','Federal College of Education Asaba','Federal College of Education Kano','Federal College of Education Kontagora','Federal College of Education Obudu','Federal College of Education Okene','Federal College of Education Omoku','Federal College of Education Pankshin','Federal College of Education (Technical) Akoka','Federal College of Education (Technical) Bichi','Federal College of Education (Technical) Gombe','Federal College of Education (Technical) Umunze','Federal College of Education Zaria','Kashim Ibrahim College of Education','Lagos State College of Education','Nwafor Orizu College of Education','Tai Solarin College of Education','Isaac Jasper Boro College of Education'
@@ -340,6 +340,40 @@ const [savingEdit, setSavingEdit] = useState(false);
   const [draggingMessageId, setDraggingMessageId] = useState<string | null>(null);
   const [dragOffsets, setDragOffsets] = useState<Record<string, number>>({});
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
+  const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
+  const [appIsInstalled, setAppIsInstalled] = useState(false);
+
+  useEffect(() => {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+      || (navigator as any).standalone === true;
+    setAppIsInstalled(isStandalone);
+    const handleInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPromptEvent(event);
+    };
+    const handleInstalled = () => {
+      setAppIsInstalled(true);
+      setInstallPromptEvent(null);
+    };
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+    window.addEventListener('appinstalled', handleInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, []);
+
+  async function installApp() {
+    if (installPromptEvent) {
+      await installPromptEvent.prompt();
+      const choice = await installPromptEvent.userChoice;
+      if (choice?.outcome === 'accepted') setAppIsInstalled(true);
+      setInstallPromptEvent(null);
+      return;
+    }
+    setStatus('To install MR RICH CONNECT, open your browser menu and choose “Install app” or “Add to Home Screen”.');
+    setStatusType('info');
+  }
   const [sendingMessage, setSendingMessage] = useState(false);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -2614,7 +2648,7 @@ async function playVoiceNote(message: ChatMessage) {
 
   function handlePageTouchStart(e: TouchEvent<HTMLElement>) {
     const target = e.target as HTMLElement;
-    const inConversationList = Boolean(target.closest('.rc-inbox-scroll, .rc-inbox-glass'));
+    const inConversationList = Boolean(target.closest('.rc-inbox-scroll, .rc-inbox-space'));
     // Allow swipes to begin anywhere over the conversation list, including on a row;
     // normal taps still open that conversation because navigation only happens after a clear horizontal drag.
     if (target.closest('input, textarea, select, [contenteditable="true"], .rc-message-row, .rc-bottom-nav, .rc-modal, .rc-modal-backdrop') ||
@@ -2773,8 +2807,8 @@ async function playVoiceNote(message: ChatMessage) {
     )}
     {(!userId || forceContestAuth) ? (pendingSharedContestId && activeContest && !showContestAuth && !forceContestAuth ? <>
       <header className="rc-mobile-header">
-        <div className="rc-brand"><div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/></div><div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div></div>
-        <button className="rc-small-login" onClick={() => { setShowContestAuth(true); setAuthMode('signin'); }}>Sign in</button>
+        <div className="rc-brand"><div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div><div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div></div>
+        <>{!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download App</button>}<button className="rc-small-login" onClick={() => { setShowContestAuth(true); setAuthMode('signin'); }}>Sign in</button></>
       </header>
       <section className="rc-contest-screen rc-shared-public-contest">
         <div className="rc-contest-content">
@@ -2794,12 +2828,13 @@ async function playVoiceNote(message: ChatMessage) {
     </> : <>
     <header className="rc-mobile-header">
       <div className={`rc-brand ${isCurrentUserPremium ? 'rc-premium-brand' : ''}`}>
-        <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/></div>
+        <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div>
         <div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div>
       </div>
       <div className="rc-header-actions">
+        {!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download App</button>}
         {userId && <span className="rc-online-pill"><i/> {onlineCount} online</span>}
-        {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button>}
+        {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <>{!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download App</button>}<button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button></>}
       </div>
     </header>
     <section className="rc-auth-layout">
@@ -2841,7 +2876,7 @@ async function playVoiceNote(message: ChatMessage) {
         return <section className={`rc-tab-panel ${isActive || isSwipeNeighbor ? 'rc-panel-visible' : 'rc-panel-hidden'}`} key={page.name} aria-hidden={!isActive}>
     <header className="rc-mobile-header">
       <div className={`rc-brand ${isCurrentUserPremium ? 'rc-premium-brand' : ''}`}>
-        <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/></div>
+        <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div>
         <div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div>
       </div>
       <div className="rc-header-actions">
@@ -2862,7 +2897,7 @@ async function playVoiceNote(message: ChatMessage) {
       {page.name === 'Messages' && activeAds.filter(ad => ad.media_type === 'image' && ad.target_url).slice(0, 1).map(ad => <div key={ad.id} className="rc-message-ad-banner" style={{margin:'0 0 12px',width:'100%',aspectRatio:'16 / 9',maxHeight:260,overflow:'hidden',borderRadius:14,border:'1px solid #23365a',background:'#0b1222'}}><a href={ad.target_url || '#'} target="_blank" rel="noopener noreferrer" aria-label={`Open advert: ${ad.title}`} style={{display:'block',width:'100%',height:'100%'}}><img src={ad.media_path} alt={ad.title} style={{display:'block',width:'100%',height:'100%',objectFit:'cover'}}/></a></div>)}
 
       {page.name === 'Messages' && <section className={`rc-messages-layout ${selectedConversation ? 'has-chat' : ''} ${chatExiting ? 'chat-exiting' : ''}`}>
-        <aside className="rc-inbox-glass" aria-label="Conversations">
+        <aside className="rc-inbox-space" aria-label="Conversations">
           <div className="rc-inbox-scroll">
             {conversationList.map(convo => (
               <div className="rc-inbox-entry" key={convo.id}>
@@ -5258,6 +5293,92 @@ async function playVoiceNote(message: ChatMessage) {
   background-image: none !important;
   border-bottom: 1px solid rgba(255,255,255,.12) !important;
     }
+
+      /* MR RICH CONNECT — STATIC OUTER-SPACE INBOX */
+      .rc-shell .rc-inbox-space {
+        position:relative!important;display:block!important;isolation:isolate!important;
+        flex:1 1 0!important;width:100%!important;min-width:0!important;min-height:0!important;
+        height:100%!important;overflow:hidden!important;box-sizing:border-box!important;
+        border:0!important;border-radius:0!important;background-color:#030817!important;
+        background-image:
+          radial-gradient(circle at 8% 13%,rgba(255,255,255,.95) 0 1px,transparent 1.8px),
+          radial-gradient(circle at 19% 72%,rgba(151,196,255,.9) 0 1px,transparent 1.8px),
+          radial-gradient(circle at 31% 29%,rgba(255,255,255,.82) 0 1.2px,transparent 2px),
+          radial-gradient(circle at 46% 84%,rgba(183,211,255,.9) 0 1px,transparent 1.8px),
+          radial-gradient(circle at 59% 17%,rgba(255,255,255,.9) 0 1px,transparent 1.8px),
+          radial-gradient(circle at 73% 61%,rgba(160,198,255,.85) 0 1px,transparent 1.8px),
+          radial-gradient(circle at 88% 28%,rgba(255,255,255,.9) 0 1.1px,transparent 2px),
+          radial-gradient(circle at 94% 88%,rgba(183,211,255,.8) 0 1px,transparent 1.8px),
+          radial-gradient(ellipse at 50% 0%,rgba(30,65,125,.30),transparent 58%),
+          radial-gradient(ellipse at 50% 100%,rgba(15,34,78,.34),transparent 62%),
+          linear-gradient(155deg,#050b1c 0%,#020611 58%,#071126 100%)!important;
+        -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;
+      }
+      .rc-shell .rc-inbox-space::before {
+        content:""!important;position:absolute!important;inset:0!important;z-index:0!important;
+        pointer-events:none!important;opacity:.82!important;
+        background-image:
+          radial-gradient(circle at 13% 43%,#fff 0 1px,transparent 1.7px),
+          radial-gradient(circle at 25% 9%,rgba(255,255,255,.8) 0 1px,transparent 1.7px),
+          radial-gradient(circle at 39% 58%,rgba(151,190,255,.85) 0 1px,transparent 1.7px),
+          radial-gradient(circle at 53% 39%,#fff 0 1px,transparent 1.7px),
+          radial-gradient(circle at 68% 8%,rgba(255,255,255,.8) 0 1px,transparent 1.7px),
+          radial-gradient(circle at 81% 82%,rgba(173,205,255,.9) 0 1px,transparent 1.7px),
+          radial-gradient(circle at 97% 49%,#fff 0 1px,transparent 1.7px);
+      }
+      .rc-shell .rc-inbox-space::after {
+        content:"✦"!important;position:absolute!important;top:17%!important;right:13%!important;
+        z-index:0!important;color:rgba(190,216,255,.72)!important;font-size:17px!important;
+        line-height:1!important;text-shadow:0 0 9px rgba(145,190,255,.7)!important;pointer-events:none!important;
+      }
+      .rc-shell .rc-inbox-space .rc-inbox-scroll {
+        position:absolute!important;z-index:2!important;inset:0!important;
+        background:transparent!important;background-color:transparent!important;
+        background-image:none!important;box-shadow:none!important;
+      }
+      .rc-shell .rc-inbox-space .rc-inbox-entry,
+      .rc-shell .rc-inbox-space .rc-inbox-item,
+      .rc-shell .rc-inbox-space .rc-inbox-copy,
+      .rc-shell .rc-inbox-space .rc-inbox-meta {background:transparent!important}
+      @media(max-width:800px) {
+        .rc-shell .rc-messages-layout:not(.has-chat){display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
+        .rc-shell .rc-inbox-space{flex:1 1 0!important;min-height:0!important;height:100%!important;margin:0!important}
+      }
+
+      /* Web-only install action. */
+      .rc-shell .rc-download-app {
+        display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+        min-height:36px!important;padding:0 12px!important;border:1px solid rgba(147,197,253,.38)!important;
+        border-radius:999px!important;background:linear-gradient(135deg,#1d4ed8,#2563eb)!important;
+        color:#fff!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;
+        box-shadow:0 5px 18px rgba(37,99,235,.24)!important;
+      }
+      @media(max-width:800px){
+        .rc-shell .rc-download-app{min-height:32px!important;padding:0 9px!important;font-size:10px!important;gap:5px!important}
+        .rc-shell .rc-download-app svg{width:14px!important;height:14px!important}
+      }
+
+      /* Santa cap tucked onto the upper corner of the brand mark. */
+      .rc-shell .rc-brand-mark{position:relative!important;overflow:visible!important}
+      .rc-shell .rc-santa-hat {
+        position:absolute!important;width:19px!important;height:13px!important;top:-8px!important;right:-5px!important;
+        z-index:5!important;transform:rotate(23deg)!important;pointer-events:none!important;
+      }
+      .rc-shell .rc-santa-hat::before {
+        content:""!important;position:absolute!important;left:2px!important;bottom:2px!important;
+        width:15px!important;height:9px!important;background:#d92332!important;
+        border-radius:10px 10px 2px 2px!important;clip-path:polygon(0 100%,20% 45%,48% 0,100% 100%)!important;
+      }
+      .rc-shell .rc-santa-hat::after {
+        content:""!important;position:absolute!important;left:0!important;bottom:0!important;
+        width:18px!important;height:4px!important;border-radius:5px!important;background:#fff!important;
+        box-shadow:0 1px 2px rgba(0,0,0,.35)!important;
+      }
+      .rc-shell .rc-santa-hat i {
+        position:absolute!important;top:-1px!important;right:0!important;width:5px!important;height:5px!important;
+        border-radius:50%!important;background:#fff!important;box-shadow:0 0 4px rgba(255,255,255,.55)!important;
+      }
+
       `
     }
 
