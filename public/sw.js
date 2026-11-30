@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'mrrich-shell-v5';
-const STATIC_CACHE = 'mrrich-static-v5';
+const SHELL_CACHE = 'mrrich-shell-v6';
+const STATIC_CACHE = 'mrrich-static-v6';
 const MAX_STATIC_ENTRIES = 100;
 
 self.addEventListener('install', event => {
@@ -40,18 +40,21 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname.includes('/_next/data/')) return;
 
   if (request.mode === 'navigate') {
+    // Network-first HTML prevents deployed app updates from being hidden behind
+    // a permanently cached shell. Use the last saved page only when offline.
     event.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE);
-      const cached = await cache.match(request) || await cache.match(new URL('/', self.location.origin).href);
-      if (cached) return cached;
       try {
-        const response = await fetch(request);
+        const response = await fetch(new Request(request, { cache: 'no-store' }));
         if (response && response.ok && response.headers.get('content-type')?.includes('text/html')) {
           await cache.put(request, response.clone());
           await cache.put(new URL('/', self.location.origin).href, response.clone());
         }
         return response;
-      } catch { return Response.error(); }
+      } catch {
+        const cached = await cache.match(request) || await cache.match(new URL('/', self.location.origin).href);
+        return cached || Response.error();
+      }
     })());
     return;
   }
