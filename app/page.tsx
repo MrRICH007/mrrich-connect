@@ -829,9 +829,14 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (ads) { setActiveAds(ads as AdCampaign[]); writeDeviceCache(adsKey, ads as AdCampaign[]); }
     if (userId) {
       setRequests(results[requestsIndex]?.data?.length ?? 0);
-      const sent = results[sentIndex]?.data ?? [];
-      setSentRequestRecipientIds([...new Set(sent.filter((item: {recipient_id: string; status: string | null}) => item.status !== 'declined').map((item: {recipient_id: string}) => item.recipient_id))]);
-      setJoinedGroupIds([...new Set((results[joinedIndex]?.data ?? []).map((row: { group_id: string }) => row.group_id))]);
+      // Supabase query results are collected through PromiseLike values above. Give
+      // the two row collections explicit shapes so TypeScript does not infer unknown[].
+      const sent = (results[sentIndex] as { data?: Array<{ recipient_id: string; status: string | null }> } | undefined)?.data ?? [];
+      const joined = (results[joinedIndex] as { data?: Array<{ group_id: string }> } | undefined)?.data ?? [];
+      setSentRequestRecipientIds(Array.from(new Set<string>(
+        sent.filter(item => item.status !== 'declined').map(item => item.recipient_id)
+      )));
+      setJoinedGroupIds(Array.from(new Set<string>(joined.map(row => row.group_id))));
     } else {
       setSentRequestRecipientIds([]);
       setJoinedGroupIds([]);
@@ -880,7 +885,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (profileError) {
       setStatus(`Requests loaded, but sender profiles could not be read: ${profileError.message}`);
     }
-    const senderById = new Map((senders ?? []).map((p: any) => [p.id, p]));
+    const senderById = new Map<string, any>((senders ?? []).map((p: any) => [p.id, p] as [string, any]));
     setIncomingRequests(pending.map((r: { id: string; sender_id: string; created_at: string }) => ({
       ...r, sender_nickname: senderById.get(r.sender_id)?.nickname || 'Community member', sender_avatar_url: senderById.get(r.sender_id)?.avatar_url || null, sender_premium_status: senderById.get(r.sender_id)?.premium_status || null, sender_premium_title: senderById.get(r.sender_id)?.premium_title || null
     })));
@@ -2023,8 +2028,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
     }
 
 
-    const senderMap = new Map(
-      (senders ?? []).map(p => [p.id, p])
+    const senderMap = new Map<string, { id: string; nickname: string | null; avatar_url: string | null }>(
+      ((senders ?? []) as Array<{ id: string; nickname: string | null; avatar_url: string | null }>).map(p => [p.id, p] as [string, { id: string; nickname: string | null; avatar_url: string | null }])
     );
 
     const mappedMessages = rows.map(m => ({
