@@ -24,9 +24,25 @@ The debug APK is for testing and direct evaluation. Before broad public distribu
 
 The Android wrapper loads the existing HTTPS Render deployment rather than exporting Next.js as static files. This preserves the existing server-side API routes and backend integrations. An internet connection is required. The website remains the source of truth, so deployed website changes are reflected in the app without reinstalling it.
 
-The APK is a WebView-based Android shell around the live site; it is not yet a fully offline app. Native push-notification delivery, deep links, camera/file upload behavior, and payment-provider return flows should be tested on physical Android devices before release.
+The APK is a WebView-based Android shell around the live site. The service worker caches the app shell and static assets on-device, while the app stores recent conversation lists, recent messages, and public directory/ad data locally for faster reopening and offline viewing. Live changes still synchronize with Supabase when the app is online; sending messages and other server actions require a connection. Microphone access is requested when the user starts a voice note (or taps the microphone permission control). Notifications request the Android runtime permission in the APK and web push permission in supported browsers. Camera is declared as optional for future camera-based features; the app should request it only when a camera feature is actually used.
 
 
 ## Downloading the APK from the website
 
 The supplied test build is also included at `public/MR-RICH-CONNECT.apk`. After deploying this repository, the website's **Download Android App** button downloads it from `/MR-RICH-CONNECT.apk` on Android devices. Users must open the downloaded APK and confirm installation in Android's package installer; browsers and websites cannot silently install APK files. This is a debug/test APK, not a Play Store release.
+
+## Device cache and permissions
+
+- The service worker uses a cache-first strategy for the app shell and same-origin static assets so those files can be reopened without downloading them on every launch.
+- The app stores recent conversations and message history, plus public directory/group/ad data, in device storage for up to seven days. Recent data is reused for three minutes before a background refresh is needed. Private chat cache is cleared when the user signs out or switches accounts.
+- Voice-note recording asks for microphone access when the user starts recording. The Messages heading also has a microphone control for granting the permission ahead of time.
+- The notification control requests browser push permission on the web and Android's runtime notification permission in the Capacitor APK. Native remote-push delivery still requires a configured native push provider; granting permission alone does not configure that provider.
+- Camera access is declared as optional in the generated Android manifest, but is not requested until a camera feature actually needs it. Android's system photo picker handles normal image selection without broad storage permissions.
+
+## Removing uploaded adverts
+
+The `/admin` Adverts tab lists active, disabled, and expired campaigns. An administrator can permanently delete any campaign from this list; the server deletes the database row and then attempts to remove its stored image from the `ad-images` bucket.
+
+## Rebuild after native permission/plugin changes
+
+The Android workflow now installs the Capacitor Local Notifications plugin and patches the generated Android manifest with the required runtime permission declarations. Run **Actions → Build MR RICH CONNECT Android APK → Run workflow**, download the new APK artifact, and replace `public/MR-RICH-CONNECT.apk` with that newly built APK before redeploying if the website's Android download button should serve the updated native build.
