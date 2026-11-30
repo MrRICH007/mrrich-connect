@@ -61,4 +61,4 @@ The Android workflow now installs the Capacitor Local Notifications plugin and p
 ## Launcher icon source and verification
 
 - The Android launcher uses Capacitor Assets custom mode: `assets/icon-only.png`, `assets/icon-foreground.png`, and `assets/icon-background.png` (each 1024×1024). The foreground/background pair is required for Android adaptive icons.
-- The workflow generates Android density-specific and adaptive launcher icon resources after Capacitor sync, verifies those resources and the manifest references, then checks that the built APK contains application icon resources.
+- The workflow generates Android launcher resources after Capacitor sync. Verification checks the 1024px source artwork, launcher and foreground PNGs at all five densities, both adaptive icon XML files, their foreground/background resource references, and the manifest. Capacitor Assets may represent the adaptive background as a shared `@color` resource rather than per-density `ic_launcher_background.png` files; those PNGs are therefore not required.
