@@ -48,33 +48,77 @@ for (const density of densities) {
 
 const adaptiveDir = path.join(resPath, 'mipmap-anydpi-v26');
 const adaptiveFiles = ['ic_launcher.xml', 'ic_launcher_round.xml'];
+
+function xmlAttribute(tag, attribute) {
+  const escaped = attribute.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = tag.match(new RegExp(`\\b${escaped}\\s*=\\s*["']([^"']+)["']`));
+  return match?.[1] ?? null;
+}
+
+function adaptiveDrawable(xml, elementName) {
+  // Android adaptive-icon XML may put android:drawable directly on the
+  // element, or inside a nested <inset> element. Support both layouts.
+  const elementMatch = xml.match(new RegExp(
+    `<${elementName}\\b([^>]*?)(?:\\s*/>|>([\\s\\S]*?)<\\/${elementName}\\s*>)`,
+    'i'
+  ));
+  if (!elementMatch) return null;
+
+  const openingTag = `<${elementName}${elementMatch[1]}>`;
+  const directReference = xmlAttribute(openingTag, 'android:drawable');
+  if (directReference) return directReference;
+
+  const inner = elementMatch[2] ?? '';
+  const drawableMatches = [...inner.matchAll(/<[^>]+\bandroid:drawable\s*=\s*["']([^"']+)["'][^>]*>/gi)];
+  return drawableMatches[0]?.[1] ?? null;
+}
+
+function requireResourceReference(reference, owner) {
+  if (reference.startsWith('@color/')) {
+    const resourceName = reference.slice('@color/'.length);
+    const candidates = [
+      path.join(resPath, 'values', `${resourceName}.xml`),
+      path.join(resPath, 'values-night', `${resourceName}.xml`),
+    ];
+    if (!candidates.some(file => fs.existsSync(file))) {
+      throw new Error(`${owner} references ${reference}, but its Android color resource is missing.`);
+    }
+    return;
+  }
+
+  if (reference.startsWith('@mipmap/') || reference.startsWith('@drawable/')) {
+    const [type, resourceName] = reference.slice(1).split('/');
+    const folders = type === 'mipmap' ? densities.map(d => `mipmap-${d}`) : ['drawable', ...densities.map(d => `drawable-${d}`)];
+    const candidates = folders.flatMap(folder => ['.png', '.xml', ''].map(extension =>
+      path.join(resPath, folder, `${resourceName}${extension}`)
+    ));
+    if (!candidates.some(file => fs.existsSync(file))) {
+      throw new Error(`${owner} references ${reference}, but no matching Android resource exists.`);
+    }
+    return;
+  }
+
+  throw new Error(`${owner} uses an unsupported adaptive icon resource reference: ${reference}`);
+}
+
 for (const name of adaptiveFiles) {
   const file = path.join(adaptiveDir, name);
   if (!fs.existsSync(file)) {
     throw new Error(`Adaptive launcher resource is missing: ${path.relative(root, file)}`);
   }
+
   const xml = fs.readFileSync(file, 'utf8');
-  if (!xml.includes('ic_launcher_foreground')) {
+  const foregroundRef = adaptiveDrawable(xml, 'foreground');
+  if (!foregroundRef || !foregroundRef.includes('ic_launcher_foreground')) {
     throw new Error(`${name} does not reference the generated launcher foreground.`);
   }
-  const backgroundMatch = xml.match(/<background\s+android:drawable="([^"]+)"/);
-  if (!backgroundMatch) throw new Error(`${name} has no adaptive icon background reference.`);
-  const backgroundRef = backgroundMatch[1];
-  if (backgroundRef.startsWith('@color/')) {
-    const colorName = backgroundRef.slice('@color/'.length);
-    const colorFile = path.join(resPath, 'values', `${colorName}.xml`);
-    if (!fs.existsSync(colorFile)) {
-      throw new Error(`${name} references ${backgroundRef}, but ${path.relative(root, colorFile)} is missing.`);
-    }
-  } else if (backgroundRef.startsWith('@mipmap/')) {
-    const resourceName = backgroundRef.slice('@mipmap/'.length);
-    const candidates = densities.map(d => path.join(resPath, `mipmap-${d}`, `${resourceName}.png`));
-    if (!candidates.some(file => fs.existsSync(file))) {
-      throw new Error(`${name} references ${backgroundRef}, but no matching density PNG exists.`);
-    }
-  } else {
-    throw new Error(`${name} uses an unsupported adaptive background reference: ${backgroundRef}`);
+  requireResourceReference(foregroundRef, name);
+
+  const backgroundRef = adaptiveDrawable(xml, 'background');
+  if (!backgroundRef) {
+    throw new Error(`${name} has no adaptive icon background drawable reference.`);
   }
+  requireResourceReference(backgroundRef, name);
 }
 
 // Make the generated launcher resource explicit in the manifest without changing other attributes.
