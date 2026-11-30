@@ -46,3 +46,13 @@ The `/admin` Adverts tab lists active, disabled, and expired campaigns. An admin
 ## Rebuild after native permission/plugin changes
 
 The Android workflow now installs the Capacitor Local Notifications plugin and patches the generated Android manifest with the required runtime permission declarations. Run **Actions → Build MR RICH CONNECT Android APK → Run workflow**, download the new APK artifact, and replace `public/MR-RICH-CONNECT.apk` with that newly built APK before redeploying if the website's Android download button should serve the updated native build.
+
+
+## Latest Android rebuild notes
+
+- The launcher icon is generated from `assets/icon-only.png` (1024×1024) by `npx capacitor-assets generate --android` during the GitHub Actions build. The generated APK, not an already-installed APK, contains the new launcher icon.
+- Each workflow run now increments Android `versionCode` from the GitHub Actions run number. Install the new APK over the existing app; if Android continues showing a cached launcher icon, uninstall the old app and install the new APK.
+- The service worker now uses network-first navigation and a new cache version so a deployed site update is not hidden behind an old cached HTML shell. Static hashed assets remain cached.
+- Messages use a versioned device cache for instant display, then always refresh from Supabase. The chat fetch requests the newest 200 messages and ignores stale overlapping responses.
+- The automatic install nudge has been removed. The explicit Download Android App button remains available.
+- The Admin entry button is visible to signed-in users; `/admin` and its API routes still enforce the Supabase `is_admin()` check. If an authorized account is denied, verify that its user ID exists in `public.admin_users` and that `is_admin()` returns true.
