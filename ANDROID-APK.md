@@ -25,3 +25,8 @@ The debug APK is for testing and direct evaluation. Before broad public distribu
 The Android wrapper loads the existing HTTPS Render deployment rather than exporting Next.js as static files. This preserves the existing server-side API routes and backend integrations. An internet connection is required. The website remains the source of truth, so deployed website changes are reflected in the app without reinstalling it.
 
 The APK is a WebView-based Android shell around the live site; it is not yet a fully offline app. Native push-notification delivery, deep links, camera/file upload behavior, and payment-provider return flows should be tested on physical Android devices before release.
+
+
+## Downloading the APK from the website
+
+The supplied test build is also included at `public/MR-RICH-CONNECT.apk`. After deploying this repository, the website's **Download Android App** button downloads it from `/MR-RICH-CONNECT.apk` on Android devices. Users must open the downloaded APK and confirm installation in Android's package installer; browsers and websites cannot silently install APK files. This is a debug/test APK, not a Play Store release.
