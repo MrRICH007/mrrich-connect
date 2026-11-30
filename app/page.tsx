@@ -611,6 +611,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   // Keep the mobile chat aligned with the visible viewport when the keyboard opens.
   const internalHistoryRef = useRef<Array<{ tab: string; conversationId: string | null }>>([]);
   const conversationListRef = useRef<Conversation[]>([]);
+  const conversationLoadVersionRef = useRef(0);
   conversationListRef.current = conversationList;
   const internalHistorySignatureRef = useRef('');
   const skipInternalHistoryPushRef = useRef(false);
@@ -784,43 +785,57 @@ const voiceChunksRef = useRef<Blob[]>([]);
   }
 
   const refreshCommunity = useCallback(async () => {
-    if (!supabase) return;
-    const cachedPublicProfiles = readDeviceCache<Profile[]>('rc-device-cache-v2:public:profiles');
-    const cachedPublicGroups = readDeviceCache<CommunityGroup[]>('rc-device-cache-v2:public:groups');
-    const cachedPublicAds = readDeviceCache<AdCampaign[]>('rc-device-cache-v2:public:ads');
+    if (!supabase) { setIsAdmin(false); return; }
+    const profileKey = 'rc-device-cache-v2:public:profiles';
+    const groupKey = 'rc-device-cache-v2:public:groups';
+    const adsKey = 'rc-device-cache-v2:public:ads';
+    const cachedPublicProfiles = readDeviceCache<Profile[]>(profileKey);
+    const cachedPublicGroups = readDeviceCache<CommunityGroup[]>(groupKey);
+    const cachedPublicAds = readDeviceCache<AdCampaign[]>(adsKey);
+    // Paint cached public data immediately; refresh independent resources together.
     if (cachedPublicProfiles) setProfiles(cachedPublicProfiles);
     if (cachedPublicGroups) setGroups(cachedPublicGroups);
     if (cachedPublicAds) setActiveAds(cachedPublicAds);
-    const { data: adminResult } = await supabase.rpc('is_admin');
-    setIsAdmin(adminResult === true);
-    if (!cachedPublicProfiles || !isDeviceCacheFresh('rc-device-cache-v2:public:profiles')) {
-      const { data } = await supabase.from('profiles')
-        .select('id,nickname,level,college,school,department,bio,avatar_url,premium_status,premium_title,total_online_seconds,disable_chat_animation').limit(200);
-      if (data) { setProfiles(data as Profile[]); writeDeviceCache('rc-device-cache-v2:public:profiles', data as Profile[]); }
-    }
+
+    const tasks: Promise<any>[] = [supabase.rpc('is_admin')];
+    const profileIndex = tasks.length;
+    tasks.push(!cachedPublicProfiles || !isDeviceCacheFresh(profileKey)
+      ? supabase.from('profiles').select('id,nickname,level,college,school,department,bio,avatar_url,premium_status,premium_title,total_online_seconds,disable_chat_animation').limit(200)
+      : Promise.resolve({ data: null }));
+    const groupIndex = tasks.length;
+    tasks.push(!cachedPublicGroups || !isDeviceCacheFresh(groupKey)
+      ? supabase.from('groups').select('id,name,description,join_closed,conversation_id,avatar_url,created_by,member_limit,allowed_levels,allowed_schools,members_can_message').limit(30)
+      : Promise.resolve({ data: null }));
+    const adsIndex = tasks.length;
+    tasks.push(!cachedPublicAds || !isDeviceCacheFresh(adsKey)
+      ? supabase.from('ad_campaigns').select('id,title,media_type,media_path,target_url,expires_at').eq('is_enabled', true).lte('starts_at', new Date().toISOString()).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(5)
+      : Promise.resolve({ data: null }));
+    let requestsIndex = -1, sentIndex = -1, joinedIndex = -1;
     if (userId) {
-      const { data: req } = await supabase.from('message_requests').select('id')
-        .eq('recipient_id', userId).eq('status', 'pending');
-      setRequests(req?.length ?? 0);
-      const { data: sentRequests } = await supabase.from('message_requests')
-        .select('recipient_id,status').eq('sender_id', userId);
-      setSentRequestRecipientIds([...new Set((sentRequests || []).filter((item: {recipient_id: string; status: string | null}) => item.status !== 'declined').map((item: {recipient_id: string}) => item.recipient_id))]);
+      requestsIndex = tasks.length;
+      tasks.push(supabase.from('message_requests').select('id').eq('recipient_id', userId).eq('status', 'pending'));
+      sentIndex = tasks.length;
+      tasks.push(supabase.from('message_requests').select('recipient_id,status').eq('sender_id', userId));
+      joinedIndex = tasks.length;
+      tasks.push(supabase.from('group_members').select('group_id').eq('user_id', userId));
+    }
+    const results = await Promise.all(tasks);
+    setIsAdmin(results[0]?.data === true);
+    const profiles = results[profileIndex]?.data;
+    if (profiles) { setProfiles(profiles as Profile[]); writeDeviceCache(profileKey, profiles as Profile[]); }
+    const groups = results[groupIndex]?.data;
+    if (groups) { setGroups(groups as CommunityGroup[]); writeDeviceCache(groupKey, groups as CommunityGroup[]); }
+    const ads = results[adsIndex]?.data;
+    if (ads) { setActiveAds(ads as AdCampaign[]); writeDeviceCache(adsKey, ads as AdCampaign[]); }
+    if (userId) {
+      setRequests(results[requestsIndex]?.data?.length ?? 0);
+      const sent = results[sentIndex]?.data ?? [];
+      setSentRequestRecipientIds([...new Set(sent.filter((item: {recipient_id: string; status: string | null}) => item.status !== 'declined').map((item: {recipient_id: string}) => item.recipient_id))]);
+      setJoinedGroupIds([...new Set((results[joinedIndex]?.data ?? []).map((row: { group_id: string }) => row.group_id))]);
     } else {
       setSentRequestRecipientIds([]);
-    }
-    if (!cachedPublicGroups || !isDeviceCacheFresh('rc-device-cache-v2:public:groups')) {
-      const { data: grp } = await supabase.from('groups').select('id,name,description,join_closed,conversation_id,avatar_url,created_by,member_limit,allowed_levels,allowed_schools,members_can_message').limit(30);
-      if (grp) { setGroups(grp as CommunityGroup[]); writeDeviceCache('rc-device-cache-v2:public:groups', grp as CommunityGroup[]); }
-    }
-    if (userId) {
-      const { data: memberships } = await supabase.from('group_members').select('group_id').eq('user_id', userId);
-      setJoinedGroupIds([...new Set((memberships ?? []).map((row: { group_id: string }) => row.group_id))]);
-    } else {
       setJoinedGroupIds([]);
-    }
-    if (!cachedPublicAds || !isDeviceCacheFresh('rc-device-cache-v2:public:ads')) {
-      const { data: ads } = await supabase.from('ad_campaigns').select('id,title,media_type,media_path,target_url,expires_at').eq('is_enabled', true).lte('starts_at', new Date().toISOString()).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(5);
-      if (ads) { setActiveAds(ads as AdCampaign[]); writeDeviceCache('rc-device-cache-v2:public:ads', ads as AdCampaign[]); }
+      setRequests(0);
     }
   }, [supabase, userId]);
 
@@ -929,6 +944,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       const id = data.session?.user.id ?? null;
       if (cacheOwnerUserIdRef.current && cacheOwnerUserIdRef.current !== id) clearDeviceCacheForUser(cacheOwnerUserIdRef.current);
       cacheOwnerUserIdRef.current = id;
+      setIsAdmin(false);
       setUserId(id); setAuthReady(true);
       if (id) void loadProfile(id);
     });
@@ -936,6 +952,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       const id = session?.user.id ?? null;
       if (cacheOwnerUserIdRef.current && cacheOwnerUserIdRef.current !== id) clearDeviceCacheForUser(cacheOwnerUserIdRef.current);
       cacheOwnerUserIdRef.current = id;
+      setIsAdmin(false);
       setUserId(id); setAuthReady(true);
       if (id) void loadProfile(id);
       else {
@@ -1809,23 +1826,20 @@ const voiceChunksRef = useRef<Blob[]>([]);
   }, [supabase, userId]);
   
   const loadConversations = useCallback(async () => {
-    if (!supabase || !userId) { setConversationList([]); return; }
+    if (!supabase || !userId) { setConversationList([]); setIsAdmin(false); return; }
+    const loadVersion = ++conversationLoadVersionRef.current;
     const cacheKey = `rc-device-cache-v2:${userId}:conversations`;
     const savedConversations = readDeviceCache<Conversation[]>(cacheKey);
     if (savedConversations) setConversationList(savedConversations);
     
-    const { data: memberships, error: memberError } = await supabase.from('conversation_members')
-      .select('conversation_id').eq('user_id', userId);
+    const [{ data: memberships, error: memberError }, { data: hiddenRows, error: hiddenError }] = await Promise.all([
+      supabase.from('conversation_members').select('conversation_id').eq('user_id', userId),
+      supabase.from('hidden_conversations').select('conversation_id').eq('user_id', userId)
+    ]);
     if (memberError) {
       setStatus(savedConversations ? 'Showing saved conversations. Connect to the internet to refresh.' : `Could not load conversations: ${memberError.message}`);
       return;
     }
-
-    const { data: hiddenRows, error: hiddenError } = await supabase
-      .from('hidden_conversations')
-      .select('conversation_id')
-      .eq('user_id', userId);
-
     if (hiddenError) {
       setStatus(savedConversations ? 'Showing saved conversations. Connect to the internet to refresh.' : `Could not load hidden conversations: ${hiddenError.message}`);
       return;
@@ -1838,27 +1852,28 @@ const voiceChunksRef = useRef<Blob[]>([]);
         const ids = [...new Set((memberships ?? []).map((m: { conversation_id: string }) => m.conversation_id))]
       .filter(id => !hiddenIds.has(id));
     if (!ids.length) { setConversationList([]); writeDeviceCache(cacheKey, []); return; }
-    const { data: convs, error: convError } = await supabase.from('conversations')
-      .select('id,title,kind').in('id', ids);
+    // Fetch conversation metadata and participants together to avoid serial network waits.
+    const [{ data: convs, error: convError }, { data: allMembers, error: membersError }] = await Promise.all([
+      supabase.from('conversations').select('id,title,kind').in('id', ids),
+      supabase.from('conversation_members').select('conversation_id,user_id').in('conversation_id', ids)
+    ]);
     if (convError) { setStatus(savedConversations ? 'Showing saved conversations. Connect to the internet to refresh.' : `Could not load conversations: ${convError.message}`); return; }
-
-    // Find the other member of each private conversation so the UI can show their nickname.
-    const { data: allMembers, error: membersError } = await supabase.from('conversation_members')
-      .select('conversation_id,user_id').in('conversation_id', ids);
     if (membersError) { setStatus(savedConversations ? 'Showing saved conversations. Connect to the internet to refresh.' : `Could not load conversation members: ${membersError.message}`); return; }
     const privateOtherIds = [...new Set((allMembers ?? [])
       .filter((m: { conversation_id: string; user_id: string }) => m.user_id !== userId)
       .map((m: { conversation_id: string; user_id: string }) => m.user_id))];
     let nicknameById = new Map<string, string>();
     let avatarById = new Map<string, string | null>();
-    if (privateOtherIds.length) {
-      const { data: otherProfiles, error: otherProfileError } = await supabase.from('profiles')
-        .select('id,nickname,avatar_url').in('id', privateOtherIds);
-      if (otherProfileError) setStatus(`Chats loaded, but some participant names could not be read: ${otherProfileError.message}`);
-      nicknameById = new Map((otherProfiles ?? []).map((p: { id: string; nickname: string }) => [p.id, p.nickname]));
-      avatarById = new Map((otherProfiles ?? []).map((p: { id: string; avatar_url: string | null }) => [p.id, p.avatar_url]));
-    }
-    const { data: recentMessages } = await supabase.from('messages').select('id,conversation_id,created_at,body,sender_id').in('conversation_id', ids).is('deleted_at', null).order('created_at', { ascending: false }).limit(500);
+    const [profileResult, messageResult] = await Promise.all([
+      privateOtherIds.length
+        ? supabase.from('profiles').select('id,nickname,avatar_url').in('id', privateOtherIds)
+        : Promise.resolve({ data: [], error: null } as any),
+      supabase.from('messages').select('id,conversation_id,created_at,body,sender_id').in('conversation_id', ids).is('deleted_at', null).order('created_at', { ascending: false }).limit(500)
+    ]);
+    if (profileResult.error) setStatus(`Chats loaded, but some participant names could not be read: ${profileResult.error.message}`);
+    nicknameById = new Map((profileResult.data ?? []).map((p: { id: string; nickname: string }) => [p.id, p.nickname]));
+    avatarById = new Map((profileResult.data ?? []).map((p: { id: string; avatar_url: string | null }) => [p.id, p.avatar_url]));
+    const recentMessages = messageResult.data;
     const latestByConversation = new Map<string, { id: string; created_at: string; body: string; sender_id: string }>();
     for (const message of recentMessages ?? []) if (!latestByConversation.has(message.conversation_id)) latestByConversation.set(message.conversation_id, message);
     const latestMine = [...latestByConversation.values()].filter(m => m.sender_id === userId).map(m => m.id);
@@ -1888,6 +1903,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
         lastMessageDelivered: latestByConversation.get(c.id)?.sender_id === userId && deliveredIds.has(latestByConversation.get(c.id)?.id || '')
       };
     }).sort((a, b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0));
+    if (loadVersion !== conversationLoadVersionRef.current) return;
     setConversationList(mapped);
     writeDeviceCache(cacheKey, mapped);
     setSelectedConversation(current => current ? (mapped.find(c => c.id === current.id) ?? current) : null);
@@ -2680,16 +2696,25 @@ async function playVoiceNote(message: ChatMessage) {
   // Subscribe across conversations so the list updates even when a different chat is open.
   useEffect(() => {
     if (!supabase || !userId) return;
-    const channel = supabase.channel(`all-user-messages-${userId}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+    const channel = supabase.channel(`all-user-messages-${userId}`).on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, payload => {
+      if (payload.eventType === 'DELETE') return;
       const incoming = payload.new as ChatMessage;
-      setConversationList(current => current.map(c => c.id === incoming.conversation_id ? { ...c, lastMessageAt: incoming.created_at } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
+      conversationLoadVersionRef.current += 1;
+      const previewText = (incoming.body || '').replace(/^\[\[RC_REPLY\]\][\s\S]*?\n/, '').replace(/\s+/g, ' ').trim().slice(0, 42);
+      setConversationList(current => {
+        const updated = current.map(c => c.id === incoming.conversation_id
+          ? { ...c, lastMessageAt: incoming.created_at, lastMessagePreview: previewText, lastMessageSenderId: incoming.sender_id, lastMessageRead: false, lastMessageDelivered: false }
+          : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0));
+        writeDeviceCache(`rc-device-cache-v2:${userId}:conversations`, updated);
+        return updated;
+      });
       if (incoming.sender_id === userId) return;
       const active = selectedConversation?.id === incoming.conversation_id;
       // Re-read the database-backed count instead of incrementing locally. This avoids
       // duplicate counts when more than one realtime listener receives the same message.
       if (!active) void loadUnreadCounts();
       if (notificationPermission === 'granted' && !active && document.visibilityState !== 'visible') {
-        const convo = conversationList.find(c => c.id === incoming.conversation_id);
+        const convo = conversationListRef.current.find(c => c.id === incoming.conversation_id);
         void supabase.from('profiles').select('nickname').eq('id', incoming.sender_id).maybeSingle().then(({data}) => {
           try { const sender = data?.nickname ? '@' + data.nickname : 'Someone'; const preview = (incoming.body || '').replace(/^\[\[RC_REPLY\]\][\s\S]*?\n/, '').replace(/\s+/g, ' ').trim(); const shortPreview = preview.length > 90 ? preview.slice(0, 87) + '...' : preview; new Notification('MR RICH CONNECT', { body: `${sender}: '${shortPreview}'`, icon: '/icon-192.png', badge: '/icon-192.png', tag: incoming.conversation_id }); } catch {}
         });
@@ -2697,7 +2722,7 @@ async function playVoiceNote(message: ChatMessage) {
       if (active) void loadChatMessages(incoming.conversation_id);
     }).subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [supabase, userId, selectedConversation?.id, notificationPermission, conversationList, loadChatMessages, loadUnreadCounts]);
+  }, [supabase, userId, selectedConversation?.id, notificationPermission, loadChatMessages, loadUnreadCounts]);
   useEffect(() => {
     if (!supabase || !userId || !selectedConversation) { setChatMessages([]); return; }
 
@@ -3018,7 +3043,7 @@ async function playVoiceNote(message: ChatMessage) {
       <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}<h1>{page.name === 'Messages' ? 'Messages' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
         {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-heading-notification" onClick={() => void requestMicrophonePermission()} title="Allow microphone for voice notes" aria-label="Allow microphone for voice notes"><Mic size={18}/></button>}
         {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-heading-notification" onClick={() => void enableMessageNotifications()} title="Enable message notifications" aria-label="Enable message notifications"><Bell size={18}/></button>}
-        {page.name === 'Messages' && userId && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
+        {page.name === 'Messages' && userId && isAdmin && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
         {page.name === 'Requests' && <button className="rc-icon-btn" aria-label="Refresh message requests" onClick={() => void loadIncomingRequests()}><RefreshCw size={18}/></button>}
         {page.name === 'Groups' && <button className="rc-primary" onClick={() => setShowGroup(true)}><Plus size={17}/> Create group</button>}
         {page.name === 'Discover' && <button className="rc-icon-btn" aria-label="Refresh people" onClick={() => void refreshCommunity()}><RefreshCw size={18}/></button>}
@@ -3656,7 +3681,7 @@ async function playVoiceNote(message: ChatMessage) {
     {groupInfoGroup && <div className="rc-modal-backdrop" onClick={() => setGroupInfoGroup(null)}><section className="rc-modal rc-group-info-modal" onClick={e => e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={() => { setGroupInfoGroup(null); setGroupParticipantActionId(null); }} aria-label="Close"><X size={20}/></button><span className="rc-eyebrow">GROUP DETAILS</span><h2>{groupInfoGroup.name}</h2><p className="rc-group-description">{groupInfoGroup.description?.trim() || 'No group description has been added yet.'}</p><div className="rc-group-participants-heading"><strong>Participants</strong><span>{groupParticipants.length}</span></div>{groupParticipantsLoading ? <p className="rc-muted">Loading participants…</p> : <div className="rc-group-participants-list">{groupParticipants.map(participant => { const canManage = groupInfoGroup.created_by === userId || groupParticipants.some(p => p.user_id === userId && p.role === 'admin') || isAdmin; const eligible = canManage && participant.user_id !== userId && participant.user_id !== groupInfoGroup.created_by; const actionsVisible = eligible && groupParticipantActionId === participant.user_id; return <div className="rc-group-participant-wrap" key={participant.user_id}><div className="rc-group-participant" onPointerDown={() => { if (!eligible) return; if (groupParticipantHoldTimer.current !== null) window.clearTimeout(groupParticipantHoldTimer.current); groupParticipantHoldTimer.current = window.setTimeout(() => setGroupParticipantActionId(participant.user_id), 550); }} onPointerUp={() => { if (groupParticipantHoldTimer.current !== null) window.clearTimeout(groupParticipantHoldTimer.current); groupParticipantHoldTimer.current = null; }} onPointerLeave={() => { if (groupParticipantHoldTimer.current !== null) window.clearTimeout(groupParticipantHoldTimer.current); groupParticipantHoldTimer.current = null; }} onContextMenu={e => { e.preventDefault(); if (eligible) setGroupParticipantActionId(participant.user_id); }}><span className="rc-group-participant-avatar">{participant.avatar_url ? <img src={participant.avatar_url} alt=""/> : (participant.nickname[0] || 'M').toUpperCase()}</span><span className="rc-group-participant-name"><strong>@{participant.nickname}</strong><small>{participant.role === 'admin' || participant.user_id === groupInfoGroup.created_by ? 'Group admin' : 'Participant'}{participant.premium_status === 'active' ? ' · Premium' : ''}</small></span>{eligible && <span className="rc-muted rc-hold-hint">{actionsVisible ? 'Choose an action' : 'Hold to manage'}</span>}</div>{actionsVisible && <div className="rc-group-participant-actions"><button type="button" className="rc-secondary" onClick={() => { setGroupParticipantActionId(null); void manageGroupParticipant(groupInfoGroup, participant, 'admin'); }}>{participant.role === 'admin' ? 'Remove admin' : 'Make admin'}</button><button type="button" className="rc-danger" onClick={() => { setGroupParticipantActionId(null); void manageGroupParticipant(groupInfoGroup, participant, 'remove'); }}>Remove member</button><button type="button" className="rc-icon-btn" aria-label="Close participant actions" onClick={() => setGroupParticipantActionId(null)}><X size={15}/></button></div>}</div>})}</div>}</section></div>}
     {settingsGroup && <div className="rc-modal-backdrop" onClick={() => setSettingsGroup(null)}><form className="rc-modal" onSubmit={saveGroupSettings} onClick={e => e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={() => setSettingsGroup(null)} aria-label="Close"><X size={20}/></button><span className="rc-eyebrow">GROUP ADMINISTRATION</span><h2>{settingsGroup.name} settings</h2><label>Change group image<input type="file" accept="image/*" onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; void changeExistingGroupAvatar(settingsGroup, file); }}/></label><label>Group description<textarea value={groupSettingsForm.description} maxLength={500} rows={3} placeholder="Tell members what this group is about…" onChange={e => setGroupSettingsForm({...groupSettingsForm, description:e.target.value})}/></label><label>Member limit<select value={groupSettingsForm.member_limit} onChange={e => setGroupSettingsForm({...groupSettingsForm, member_limit:e.target.value})}>{[100,200,300,400,500,600,700,800,900,1000].map(n => <option key={n} value={String(n)}>{n} members</option>)}<option value="unlimited">Unlimited</option></select></label><fieldset><legend>Allowed user levels</legend><p className="rc-muted">Leave all unchecked to allow every level.</p>{['100','200','300','400','500','Graduate'].map(level => <label className="rc-setting-check" key={level}><span>{level}</span><input type="checkbox" checked={groupSettingsForm.allowed_levels.includes(level)} onChange={e => setGroupSettingsForm({...groupSettingsForm, allowed_levels:e.target.checked ? [...groupSettingsForm.allowed_levels, level] : groupSettingsForm.allowed_levels.filter(v => v !== level)})}/></label>)}</fieldset><fieldset><legend>Allowed schools</legend><p className="rc-muted">Leave all unchecked to allow every school.</p><input type="search" value={groupSchoolSearch} onChange={e=>setGroupSchoolSearch(e.target.value)} placeholder="Search universities, polytechnics, colleges…" aria-label="Search Nigerian schools"/><div className="rc-school-options">{NIGERIAN_SCHOOLS.filter(school=>school.toLocaleLowerCase().includes(groupSchoolSearch.toLocaleLowerCase())).map(school => <label className="rc-setting-check" key={school}><span>{school}</span><input type="checkbox" checked={groupSettingsForm.allowed_schools.includes(school)} onChange={e => setGroupSettingsForm({...groupSettingsForm, allowed_schools:e.target.checked ? [...groupSettingsForm.allowed_schools, school] : groupSettingsForm.allowed_schools.filter(v => v !== school)})}/></label>)}</div>{groupSettingsForm.allowed_schools.length>0 && <small>{groupSettingsForm.allowed_schools.length} school(s) selected</small>}</fieldset><label className="rc-setting-check"><span>Allow members to send messages (otherwise admin only)</span><input type="checkbox" checked={groupSettingsForm.members_can_message} onChange={e => setGroupSettingsForm({...groupSettingsForm, members_can_message:e.target.checked})}/></label><label className="rc-setting-check"><span>Stop new members from joining (Premium users can still join)</span><input type="checkbox" checked={groupSettingsForm.join_closed} onChange={e => setGroupSettingsForm({...groupSettingsForm, join_closed:e.target.checked})}/></label><button className="rc-primary rc-full" type="submit">Save group settings</button></form></div>}
     {showGroup && <div className="rc-modal-backdrop" onClick={() => setShowGroup(false)}><form className="rc-modal" onSubmit={createGroup} onClick={e => e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={() => setShowGroup(false)} aria-label="Close"><X size={20}/></button><span className="rc-eyebrow">BRING PEOPLE TOGETHER</span><h2>Create a group</h2><p className="rc-muted">Start a space around a course, club or interest.</p><label>Group name<input required maxLength={60} value={groupName} onChange={e => setGroupName(e.target.value)} placeholder="e.g. Campus Creators"/></label><label>Group description<textarea value={groupDescription} onChange={e => setGroupDescription(e.target.value)} maxLength={500} rows={3} placeholder="What is this group for?"/></label><label>Group image (optional)<input type="file" accept="image/*" onChange={e => void uploadGroupAvatar(e.target.files?.[0])} disabled={groupAvatarUploading}/></label>{groupAvatarUploading && <p className="rc-muted">Uploading group image…</p>}{groupAvatarUrl && <div className="rc-avatar-preview"><img src={groupAvatarUrl} alt="Group avatar preview"/><button type="button" className="rc-secondary" onClick={() => setGroupAvatarUrl('')}>Remove image</button></div>}<button className="rc-primary rc-full" type="submit" disabled={groupAvatarUploading}>{groupAvatarUploading ? 'Uploading…' : 'Create group'}</button></form></div>}
-    {!authReady && <div className="rc-loading" aria-label="Loading"/>}
+    {!authReady && <div className="rc-boot-overlay" role="status" aria-label="MR RICH CONNECT is loading"><div className="rc-boot-content"><img src="/icon-192.png" alt="MR RICH CONNECT"/><span>MR RICH CONNECT</span><i/></div></div>}
     <style jsx global>{`
       @keyframes rc-character-enter-exit { 0%{transform:translate3d(115%,0,0);opacity:0} 10%{transform:translate3d(0,0,0);opacity:1} 16%{transform:translate3d(-7px,0,0);opacity:1} 22%,78%{transform:translate3d(0,0,0);opacity:1} 100%{transform:translate3d(-125%,0,0);opacity:0} }
       @keyframes rc-character-walk { 0%,100%{translate:0 0;rotate:0deg} 12%,36%,60%{translate:0 -7px;rotate:-.8deg} 24%,48%,72%{translate:0 2px;rotate:.8deg} }
