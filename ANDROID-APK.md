@@ -11,7 +11,7 @@ This repository now includes a Capacitor Android wrapper for the existing live N
 
 ## Build an installable test APK
 
-The GitHub Actions workflow at `.github/workflows/android-apk.yml` builds a debug APK. It creates the Android project during the workflow, so the Android Gradle project does not need to be checked into this repository.
+The GitHub Actions workflow at `.github/workflows/android-apk.yml` builds a debug APK. It creates the Android project during the workflow, so the Android Gradle project does not need to be checked into this repository. After a successful build on `main`, the workflow also replaces `public/MR-RICH-CONNECT.apk` with that exact APK and commits the update, so the website download does not keep serving an older build.
 
 1. Push these changes to the repository's `main` branch, or open **Actions → Build MR RICH CONNECT Android APK → Run workflow** on GitHub.
 2. Open the completed workflow run.
@@ -50,9 +50,15 @@ The Android workflow now installs the Capacitor Local Notifications plugin and p
 
 ## Latest Android rebuild notes
 
-- The launcher icon is generated from `assets/icon-only.png` (1024×1024) by `npx capacitor-assets generate --android` during the GitHub Actions build. The generated APK, not an already-installed APK, contains the new launcher icon.
+- The launcher icon is generated from `assets/icon-only.png` (1024×1024) by `npx capacitor-assets generate --android` after Capacitor sync during the GitHub Actions build. The generated APK, not an already-installed APK, contains the new launcher icon. The workflow verifies the generated native launcher resources and then publishes the same APK to `public/MR-RICH-CONNECT.apk` on `main`.
 - Each workflow run now increments Android `versionCode` from the GitHub Actions run number. Install the new APK over the existing app; if Android continues showing a cached launcher icon, uninstall the old app and install the new APK.
 - The service worker now uses network-first navigation and a new cache version so a deployed site update is not hidden behind an old cached HTML shell. Static hashed assets remain cached.
 - Messages use a versioned device cache for instant display, then always refresh from Supabase. The chat fetch requests the newest 200 messages and ignores stale overlapping responses.
 - The automatic install nudge has been removed. The explicit Download Android App button remains available.
 - The Admin entry button is visible to signed-in users; `/admin` and its API routes still enforce the Supabase `is_admin()` check. If an authorized account is denied, verify that its user ID exists in `public.admin_users` and that `is_admin()` returns true.
+
+
+## Launcher icon source and verification
+
+- The Android launcher uses Capacitor Assets custom mode: `assets/icon-only.png`, `assets/icon-foreground.png`, and `assets/icon-background.png` (each 1024×1024). The foreground/background pair is required for Android adaptive icons.
+- The workflow generates Android density-specific and adaptive launcher icon resources after Capacitor sync, verifies those resources and the manifest references, then checks that the built APK contains application icon resources.
