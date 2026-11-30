@@ -305,7 +305,7 @@ function isDeviceCacheFresh(key: string) {
 }
 function clearDeviceCacheForUser(userId: string) {
   if (typeof window === 'undefined') return;
-  const prefix = `rc-device-cache:${userId}:`;
+  const prefix = `rc-device-cache-v2:${userId}:`;
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
@@ -371,6 +371,7 @@ export default function Home() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   // Keep recently opened conversations in memory so returning to a chat feels instant.
   const chatMessageCache = useRef<Record<string, ChatMessage[]>>({});
+  const chatFetchSequenceRef = useRef<Record<string, number>>({});
   const chatMessagesCacheConversationIdRef = useRef<string | null>(null);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
   const [showScrollToLatest, setShowScrollToLatest] = useState(false);
@@ -386,7 +387,6 @@ const [savingEdit, setSavingEdit] = useState(false);
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
   const [appIsInstalled, setAppIsInstalled] = useState(false);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
-  const [showInstallNudge, setShowInstallNudge] = useState(false);
 
   useEffect(() => {
     if ('storage' in navigator && 'persist' in navigator.storage) {
@@ -400,7 +400,6 @@ const [savingEdit, setSavingEdit] = useState(false);
     const displayMode = window.matchMedia('(display-mode: standalone)');
     const isStandalone = displayMode.matches || (navigator as any).standalone === true;
     setAppIsInstalled(isStandalone);
-    const nudgeTimer = isStandalone ? null : window.setTimeout(() => setShowInstallNudge(true), 2600);
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPromptEvent(event);
@@ -408,18 +407,15 @@ const [savingEdit, setSavingEdit] = useState(false);
     const handleInstalled = () => {
       setAppIsInstalled(true);
       setInstallPromptEvent(null);
-      setShowInstallNudge(false);
       setShowInstallHelp(false);
     };
     const handleDisplayModeChange = (event: MediaQueryListEvent) => {
       setAppIsInstalled(event.matches);
-      if (event.matches) setShowInstallNudge(false);
     };
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
     window.addEventListener('appinstalled', handleInstalled);
     displayMode.addEventListener?.('change', handleDisplayModeChange);
     return () => {
-      if (nudgeTimer !== null) window.clearTimeout(nudgeTimer);
       window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
       window.removeEventListener('appinstalled', handleInstalled);
       displayMode.removeEventListener?.('change', handleDisplayModeChange);
@@ -427,7 +423,6 @@ const [savingEdit, setSavingEdit] = useState(false);
   }, []);
 
   async function installApp() {
-    setShowInstallNudge(false);
     const isAndroid = /Android/i.test(navigator.userAgent);
 
     // Android browsers cannot silently install an APK. Start the APK download;
@@ -790,18 +785,18 @@ const voiceChunksRef = useRef<Blob[]>([]);
 
   const refreshCommunity = useCallback(async () => {
     if (!supabase) return;
-    const cachedPublicProfiles = readDeviceCache<Profile[]>('rc-device-cache:public:profiles');
-    const cachedPublicGroups = readDeviceCache<CommunityGroup[]>('rc-device-cache:public:groups');
-    const cachedPublicAds = readDeviceCache<AdCampaign[]>('rc-device-cache:public:ads');
+    const cachedPublicProfiles = readDeviceCache<Profile[]>('rc-device-cache-v2:public:profiles');
+    const cachedPublicGroups = readDeviceCache<CommunityGroup[]>('rc-device-cache-v2:public:groups');
+    const cachedPublicAds = readDeviceCache<AdCampaign[]>('rc-device-cache-v2:public:ads');
     if (cachedPublicProfiles) setProfiles(cachedPublicProfiles);
     if (cachedPublicGroups) setGroups(cachedPublicGroups);
     if (cachedPublicAds) setActiveAds(cachedPublicAds);
     const { data: adminResult } = await supabase.rpc('is_admin');
     setIsAdmin(adminResult === true);
-    if (!cachedPublicProfiles || !isDeviceCacheFresh('rc-device-cache:public:profiles')) {
+    if (!cachedPublicProfiles || !isDeviceCacheFresh('rc-device-cache-v2:public:profiles')) {
       const { data } = await supabase.from('profiles')
         .select('id,nickname,level,college,school,department,bio,avatar_url,premium_status,premium_title,total_online_seconds,disable_chat_animation').limit(200);
-      if (data) { setProfiles(data as Profile[]); writeDeviceCache('rc-device-cache:public:profiles', data as Profile[]); }
+      if (data) { setProfiles(data as Profile[]); writeDeviceCache('rc-device-cache-v2:public:profiles', data as Profile[]); }
     }
     if (userId) {
       const { data: req } = await supabase.from('message_requests').select('id')
@@ -813,9 +808,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
     } else {
       setSentRequestRecipientIds([]);
     }
-    if (!cachedPublicGroups || !isDeviceCacheFresh('rc-device-cache:public:groups')) {
+    if (!cachedPublicGroups || !isDeviceCacheFresh('rc-device-cache-v2:public:groups')) {
       const { data: grp } = await supabase.from('groups').select('id,name,description,join_closed,conversation_id,avatar_url,created_by,member_limit,allowed_levels,allowed_schools,members_can_message').limit(30);
-      if (grp) { setGroups(grp as CommunityGroup[]); writeDeviceCache('rc-device-cache:public:groups', grp as CommunityGroup[]); }
+      if (grp) { setGroups(grp as CommunityGroup[]); writeDeviceCache('rc-device-cache-v2:public:groups', grp as CommunityGroup[]); }
     }
     if (userId) {
       const { data: memberships } = await supabase.from('group_members').select('group_id').eq('user_id', userId);
@@ -823,9 +818,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
     } else {
       setJoinedGroupIds([]);
     }
-    if (!cachedPublicAds || !isDeviceCacheFresh('rc-device-cache:public:ads')) {
+    if (!cachedPublicAds || !isDeviceCacheFresh('rc-device-cache-v2:public:ads')) {
       const { data: ads } = await supabase.from('ad_campaigns').select('id,title,media_type,media_path,target_url,expires_at').eq('is_enabled', true).lte('starts_at', new Date().toISOString()).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(5);
-      if (ads) { setActiveAds(ads as AdCampaign[]); writeDeviceCache('rc-device-cache:public:ads', ads as AdCampaign[]); }
+      if (ads) { setActiveAds(ads as AdCampaign[]); writeDeviceCache('rc-device-cache-v2:public:ads', ads as AdCampaign[]); }
     }
   }, [supabase, userId]);
 
@@ -1815,10 +1810,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
   
   const loadConversations = useCallback(async () => {
     if (!supabase || !userId) { setConversationList([]); return; }
-    const cacheKey = `rc-device-cache:${userId}:conversations`;
+    const cacheKey = `rc-device-cache-v2:${userId}:conversations`;
     const savedConversations = readDeviceCache<Conversation[]>(cacheKey);
     if (savedConversations) setConversationList(savedConversations);
-    if (savedConversations && isDeviceCacheFresh(cacheKey)) return;
     
     const { data: memberships, error: memberError } = await supabase.from('conversation_members')
       .select('conversation_id').eq('user_id', userId);
@@ -1864,7 +1858,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       nicknameById = new Map((otherProfiles ?? []).map((p: { id: string; nickname: string }) => [p.id, p.nickname]));
       avatarById = new Map((otherProfiles ?? []).map((p: { id: string; avatar_url: string | null }) => [p.id, p.avatar_url]));
     }
-    const { data: recentMessages } = await supabase.from('messages').select('id,conversation_id,created_at,body,sender_id').in('conversation_id', ids).is('deleted_at', null).order('created_at', { ascending: false });
+    const { data: recentMessages } = await supabase.from('messages').select('id,conversation_id,created_at,body,sender_id').in('conversation_id', ids).is('deleted_at', null).order('created_at', { ascending: false }).limit(500);
     const latestByConversation = new Map<string, { id: string; created_at: string; body: string; sender_id: string }>();
     for (const message of recentMessages ?? []) if (!latestByConversation.has(message.conversation_id)) latestByConversation.set(message.conversation_id, message);
     const latestMine = [...latestByConversation.values()].filter(m => m.sender_id === userId).map(m => m.id);
@@ -1953,20 +1947,19 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (!supabase || !userId) return;
 
     // Render cached messages immediately, then refresh them from Supabase in the background.
-    const cacheKey = `rc-device-cache:${userId}:messages:${conversationId}`;
+    const cacheKey = `rc-device-cache-v2:${userId}:messages:${conversationId}`;
+    const requestSequence = (chatFetchSequenceRef.current[conversationId] || 0) + 1;
+    chatFetchSequenceRef.current[conversationId] = requestSequence;
     const cachedMessages = chatMessageCache.current[conversationId] || readDeviceCache<ChatMessage[]>(cacheKey);
     chatMessagesCacheConversationIdRef.current = conversationId;
-    if (cachedMessages) {
-      chatMessageCache.current[conversationId] = cachedMessages;
-      setChatMessages(cachedMessages);
-      if (isDeviceCacheFresh(cacheKey)) return;
-    }
+    chatMessageCache.current[conversationId] = cachedMessages || [];
+    setChatMessages(cachedMessages || []);
 
     const { data, error } = await supabase.from('messages')
       .select('id,conversation_id,sender_id,body,created_at,message_type,media_path')
       .eq('conversation_id', conversationId)
       .is('deleted_at', null)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(200);
 
     if (error) {
@@ -1974,29 +1967,28 @@ const voiceChunksRef = useRef<Blob[]>([]);
       return;
     }
 
-    const rows = ((data ?? []) as ChatMessage[]).map(decodeChatMessage);
+    const rows = ((data ?? []) as ChatMessage[]).map(decodeChatMessage).reverse();
 
     const messageIds = rows.map(m => m.id);
 
-    const { data: readReceipts, error: readReceiptsError } = messageIds.length
-      ? await supabase.from('message_reads')
-          .select('message_id,user_id')
-          .in('message_id', messageIds)
-      : { data: [], error: null };
-
-    if (readReceiptsError) {
-      console.error('Could not load read receipts:', readReceiptsError.message);
-    }
-
-    const { data: deliveryReceipts, error: deliveryReceiptsError } = messageIds.length
-      ? await supabase.from('message_deliveries')
-          .select('message_id,user_id')
-          .in('message_id', messageIds)
-      : { data: [], error: null };
-
-    if (deliveryReceiptsError) {
-      console.error('Could not load delivery receipts:', deliveryReceiptsError.message);
-    }
+    const senderIds = [...new Set(rows.map(m => m.sender_id))];
+    const [readResult, deliveryResult, senderResult] = await Promise.all([
+      messageIds.length
+        ? supabase.from('message_reads').select('message_id,user_id').in('message_id', messageIds)
+        : Promise.resolve({ data: [], error: null }),
+      messageIds.length
+        ? supabase.from('message_deliveries').select('message_id,user_id').in('message_id', messageIds)
+        : Promise.resolve({ data: [], error: null }),
+      senderIds.length
+        ? supabase.from('profiles').select('id,nickname,avatar_url').in('id', senderIds)
+        : Promise.resolve({ data: [], error: null })
+    ]);
+    const { data: readReceipts, error: readReceiptsError } = readResult;
+    const { data: deliveryReceipts, error: deliveryReceiptsError } = deliveryResult;
+    const { data: senders, error: senderError } = senderResult;
+    if (readReceiptsError) console.error('Could not load read receipts:', readReceiptsError.message);
+    if (deliveryReceiptsError) console.error('Could not load delivery receipts:', deliveryReceiptsError.message);
+    if (senderError) console.error('Could not load sender profiles:', senderError.message);
 
     const readersByMessage: Record<string, string[]> = {};
     for (const receipt of readReceipts ?? []) {
@@ -2015,17 +2007,6 @@ const voiceChunksRef = useRef<Blob[]>([]);
     }
 
 
-    const senderIds = [...new Set(rows.map(m => m.sender_id))];
-    const { data: senders, error: senderError } = senderIds.length
-      ? await supabase.from('profiles')
-          .select('id,nickname,avatar_url')
-          .in('id', senderIds)
-      : { data: [], error: null };
-
-    if (senderError) {
-      console.error('Could not load sender profiles:', senderError.message);
-    }
-
     const senderMap = new Map(
       (senders ?? []).map(p => [p.id, p])
     );
@@ -2038,6 +2019,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       read_by: readersByMessage[m.id] || [],
       delivered_by: deliveryByMessage[m.id] || []
     }));
+    if (chatMessagesCacheConversationIdRef.current !== conversationId || chatFetchSequenceRef.current[conversationId] !== requestSequence) return;
     chatMessageCache.current[conversationId] = mappedMessages;
     writeDeviceCache(cacheKey, mappedMessages);
     setChatMessages(mappedMessages);
@@ -2045,9 +2027,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     const conversationId = chatMessagesCacheConversationIdRef.current;
-    if (!userId || !conversationId || !chatMessages.length) return;
+    if (!userId || !conversationId) return;
     chatMessageCache.current[conversationId] = chatMessages;
-    writeDeviceCache(`rc-device-cache:${userId}:messages:${conversationId}`, chatMessages);
+    writeDeviceCache(`rc-device-cache-v2:${userId}:messages:${conversationId}`, chatMessages);
   }, [chatMessages, userId]);
 
 async function playVoiceNote(message: ChatMessage) {
@@ -2946,12 +2928,6 @@ async function playVoiceNote(message: ChatMessage) {
       </div>,
       document.body
     )}
-    {!appIsInstalled && showInstallNudge && !showInstallHelp && <div className="rc-install-nudge" role="dialog" aria-label="Install MR RICH CONNECT">
-      <span className="rc-install-app-icon"><MessageCircle size={22}/></span>
-      <div className="rc-install-nudge-copy"><strong>Get the MR RICH CONNECT app</strong><small>Install for a faster, app-like experience.</small></div>
-      <button type="button" className="rc-install-nudge-action" onClick={() => void installApp()}>Install</button>
-      <button type="button" className="rc-install-nudge-close" aria-label="Dismiss install prompt" onClick={() => setShowInstallNudge(false)}><X size={16}/></button>
-    </div>}
     {showInstallHelp && <div className="rc-install-backdrop" role="presentation" onClick={() => setShowInstallHelp(false)}>
       <section className="rc-install-dialog" role="dialog" aria-modal="true" aria-labelledby="rc-install-title" onClick={e => e.stopPropagation()}>
         <button type="button" className="rc-install-dialog-close" aria-label="Close" onClick={() => setShowInstallHelp(false)}><X size={18}/></button>
@@ -3042,7 +3018,7 @@ async function playVoiceNote(message: ChatMessage) {
       <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}<h1>{page.name === 'Messages' ? 'Messages' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
         {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-heading-notification" onClick={() => void requestMicrophonePermission()} title="Allow microphone for voice notes" aria-label="Allow microphone for voice notes"><Mic size={18}/></button>}
         {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-heading-notification" onClick={() => void enableMessageNotifications()} title="Enable message notifications" aria-label="Enable message notifications"><Bell size={18}/></button>}
-        {page.name === 'Messages' && isAdmin && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
+        {page.name === 'Messages' && userId && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
         {page.name === 'Requests' && <button className="rc-icon-btn" aria-label="Refresh message requests" onClick={() => void loadIncomingRequests()}><RefreshCw size={18}/></button>}
         {page.name === 'Groups' && <button className="rc-primary" onClick={() => setShowGroup(true)}><Plus size={17}/> Create group</button>}
         {page.name === 'Discover' && <button className="rc-icon-btn" aria-label="Refresh people" onClick={() => void refreshCommunity()}><RefreshCw size={18}/></button>}
