@@ -8,6 +8,8 @@ on:
       - 'app/**'
       - 'lib/**'
       - 'public/icon-*.png'
+      - 'public/sw.js'
+      - 'scripts/**'
       - 'assets/**'
       - 'capacitor.config.ts'
       - 'package.json'
@@ -47,6 +49,9 @@ jobs:
 
       - name: Create Android project
         run: npx cap add android
+
+      - name: Add Android runtime permission declarations
+        run: node scripts/patch-android-permissions.mjs
 
       - name: Generate Android app icons and splash screens
         run: npx capacitor-assets generate --android
