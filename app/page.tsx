@@ -5128,11 +5128,8 @@ async function playVoiceNote(message: ChatMessage) {
       @media(max-width:800px) {
         .rc-shell .rc-inbox-glass { border-left-color:transparent!important;border-right-color:transparent!important; }
       }
-    `}
-
-
-
-/* =========================================
+    `
+    /* =========================================
    MR RICH CONNECT — DEEP LIQUID GLASS
    ========================================= */
 
@@ -5263,6 +5260,8 @@ async function playVoiceNote(message: ChatMessage) {
   background-image: none !important;
   border-bottom: 1px solid rgba(255,255,255,.12) !important;
     }
+    }
+
       
 
 </style>
