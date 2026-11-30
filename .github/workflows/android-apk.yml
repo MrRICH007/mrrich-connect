@@ -64,6 +64,9 @@ jobs:
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
+      - name: Verify native launcher icons use the supplied logo
+        run: node scripts/verify-android-icons.mjs
+
       - name: Build debug APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
