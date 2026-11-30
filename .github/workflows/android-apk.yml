@@ -42,10 +42,6 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Accept any remaining Android SDK licenses
-        shell: bash
-        run: yes | sdkmanager --licenses >/dev/null
-
       - name: Install project dependencies
         run: npm install --no-audit --no-fund
 
