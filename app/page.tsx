@@ -797,7 +797,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (cachedPublicGroups) setGroups(cachedPublicGroups);
     if (cachedPublicAds) setActiveAds(cachedPublicAds);
 
-    const tasks: Promise<any>[] = [supabase.rpc('is_admin')];
+    const tasks: PromiseLike<any>[] = [supabase.rpc('is_admin')];
     const profileIndex = tasks.length;
     tasks.push(!cachedPublicProfiles || !isDeviceCacheFresh(profileKey)
       ? supabase.from('profiles').select('id,nickname,level,college,school,department,bio,avatar_url,premium_status,premium_title,total_online_seconds,disable_chat_animation').limit(200)
