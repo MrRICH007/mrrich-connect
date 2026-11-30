@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
         'id,title,media_type,media_path,target_url,starts_at,expires_at,is_enabled,created_at'
       )
       .order('created_at', { ascending: false })
-      .limit(100);
+      .limit(1000);
 
     if (error) {
       return Response.json({ error: error.message }, { status: 500 });
