@@ -16,7 +16,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -55,14 +55,14 @@ jobs:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: node scripts/patch-android-permissions.mjs
 
-      - name: Generate Android app icons and splash screens
-        run: npx capacitor-assets generate --android
-
       - name: Install Android SDK platform and build tools
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Generate Android app icons and splash screens
+        run: npx capacitor-assets generate --android
 
       - name: Verify native launcher icons use the supplied logo
         run: node scripts/verify-android-icons.mjs
@@ -70,6 +70,27 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify launcher icon is packaged in the APK
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -q "application-icon"
+          echo "APK contains packaged application icon resources."
+
+      - name: Update the APK served by the website
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk public/MR-RICH-CONNECT.apk
+          if git diff --quiet -- public/MR-RICH-CONNECT.apk; then
+            echo "The website APK is already up to date."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/MR-RICH-CONNECT.apk
+            git commit -m "chore: update Android APK download"
+            git push
+          fi
 
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
