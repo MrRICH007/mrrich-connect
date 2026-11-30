@@ -376,6 +376,24 @@ const [savingEdit, setSavingEdit] = useState(false);
   }, []);
 
   async function installApp() {
+    setShowInstallNudge(false);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+
+    // Android browsers cannot silently install an APK. Start the APK download;
+    // Android's package installer will ask the user to confirm installation.
+    if (isAndroid) {
+      const link = document.createElement('a');
+      link.href = '/MR-RICH-CONNECT.apk';
+      link.download = 'MR-RICH-CONNECT.apk';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setShowInstallHelp(true);
+      return;
+    }
+
+    // Keep the browser-native PWA install available on supported desktop browsers.
     if (installPromptEvent) {
       await installPromptEvent.prompt();
       const choice = await installPromptEvent.userChoice;
@@ -383,7 +401,7 @@ const [savingEdit, setSavingEdit] = useState(false);
       setInstallPromptEvent(null);
       return;
     }
-    setShowInstallNudge(false);
+
     setShowInstallHelp(true);
   }
   const [sendingMessage, setSendingMessage] = useState(false);
@@ -2828,13 +2846,13 @@ async function playVoiceNote(message: ChatMessage) {
         <button type="button" className="rc-install-dialog-close" aria-label="Close" onClick={() => setShowInstallHelp(false)}><X size={18}/></button>
         <span className="rc-install-app-icon rc-install-app-icon-large"><MessageCircle size={28}/></span>
         <h2 id="rc-install-title">Install MR RICH CONNECT</h2>
-        {installPromptEvent ? <><p>Install the app on your device for quick access and a cleaner experience.</p><button type="button" className="rc-install-primary" onClick={() => void installApp()}><Download size={17}/> Install app</button></> : <><p>Chrome hasn’t made its one-tap install prompt available for this site yet. You can still add it from Chrome’s menu:</p><ol><li>Tap or click the <strong>⋮ menu</strong> in Chrome.</li><li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li><li>Confirm the installation prompt.</li></ol><button type="button" className="rc-install-primary" onClick={() => setShowInstallHelp(false)}>Got it</button></>}
+        {/Android/i.test(typeof navigator !== 'undefined' ? navigator.userAgent : '') ? <><p>Your MR RICH CONNECT Android app is downloading. When the download finishes:</p><ol><li>Tap <strong>Open</strong> in Chrome's download notification, or open your Downloads folder.</li><li>Tap <strong>MR-RICH-CONNECT.apk</strong>.</li><li>Review the Android installer and tap <strong>Install</strong> to confirm.</li></ol><p className="rc-install-note">Android may ask you to allow Chrome to install apps. Only continue if you trust this APK.</p><button type="button" className="rc-install-primary" onClick={() => setShowInstallHelp(false)}>Got it</button></> : installPromptEvent ? <><p>The Android APK is for Android phones and tablets. On this device, you can install the web app instead.</p><button type="button" className="rc-install-primary" onClick={() => void installApp()}><Download size={17}/> Install web app</button></> : <><p>The downloadable APK is for Android phones and tablets. Open MR RICH CONNECT on an Android device and tap <strong>Download Android App</strong> to download it.</p><button type="button" className="rc-install-primary" onClick={() => setShowInstallHelp(false)}>Got it</button></>}
       </section>
     </div>}
     {(!userId || forceContestAuth) ? (pendingSharedContestId && activeContest && !showContestAuth && !forceContestAuth ? <>
       <header className="rc-mobile-header">
         <div className="rc-brand"><div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div><div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div></div>
-        <>{!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download App</button>}<button className="rc-small-login" onClick={() => { setShowContestAuth(true); setAuthMode('signin'); }}>Sign in</button></>
+        <>{!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}<button className="rc-small-login" onClick={() => { setShowContestAuth(true); setAuthMode('signin'); }}>Sign in</button></>
       </header>
       <section className="rc-contest-screen rc-shared-public-contest">
         <div className="rc-contest-content">
@@ -2858,9 +2876,9 @@ async function playVoiceNote(message: ChatMessage) {
         <div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div>
       </div>
       <div className="rc-header-actions">
-        {!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download App</button>}
+        {!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}
         {userId && <span className="rc-online-pill"><i/> {onlineCount} online</span>}
-        {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <>{!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download App</button>}<button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button></>}
+        {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <>{!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}<button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button></>}
       </div>
     </header>
     <section className="rc-auth-layout">
