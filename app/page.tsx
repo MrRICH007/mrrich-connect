@@ -342,11 +342,14 @@ const [savingEdit, setSavingEdit] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
   const [appIsInstalled, setAppIsInstalled] = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [showInstallNudge, setShowInstallNudge] = useState(false);
 
   useEffect(() => {
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
-      || (navigator as any).standalone === true;
+    const displayMode = window.matchMedia('(display-mode: standalone)');
+    const isStandalone = displayMode.matches || (navigator as any).standalone === true;
     setAppIsInstalled(isStandalone);
+    const nudgeTimer = isStandalone ? null : window.setTimeout(() => setShowInstallNudge(true), 2600);
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPromptEvent(event);
@@ -354,12 +357,21 @@ const [savingEdit, setSavingEdit] = useState(false);
     const handleInstalled = () => {
       setAppIsInstalled(true);
       setInstallPromptEvent(null);
+      setShowInstallNudge(false);
+      setShowInstallHelp(false);
+    };
+    const handleDisplayModeChange = (event: MediaQueryListEvent) => {
+      setAppIsInstalled(event.matches);
+      if (event.matches) setShowInstallNudge(false);
     };
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
     window.addEventListener('appinstalled', handleInstalled);
+    displayMode.addEventListener?.('change', handleDisplayModeChange);
     return () => {
+      if (nudgeTimer !== null) window.clearTimeout(nudgeTimer);
       window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
       window.removeEventListener('appinstalled', handleInstalled);
+      displayMode.removeEventListener?.('change', handleDisplayModeChange);
     };
   }, []);
 
@@ -371,8 +383,8 @@ const [savingEdit, setSavingEdit] = useState(false);
       setInstallPromptEvent(null);
       return;
     }
-    setStatus('To install MR RICH CONNECT, open your browser menu and choose “Install app” or “Add to Home Screen”.');
-    setStatusType('info');
+    setShowInstallNudge(false);
+    setShowInstallHelp(true);
   }
   const [sendingMessage, setSendingMessage] = useState(false);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -2805,6 +2817,20 @@ async function playVoiceNote(message: ChatMessage) {
       </div>,
       document.body
     )}
+    {!appIsInstalled && showInstallNudge && !showInstallHelp && <div className="rc-install-nudge" role="dialog" aria-label="Install MR RICH CONNECT">
+      <span className="rc-install-app-icon"><MessageCircle size={22}/></span>
+      <div className="rc-install-nudge-copy"><strong>Get the MR RICH CONNECT app</strong><small>Install for a faster, app-like experience.</small></div>
+      <button type="button" className="rc-install-nudge-action" onClick={() => void installApp()}>Install</button>
+      <button type="button" className="rc-install-nudge-close" aria-label="Dismiss install prompt" onClick={() => setShowInstallNudge(false)}><X size={16}/></button>
+    </div>}
+    {showInstallHelp && <div className="rc-install-backdrop" role="presentation" onClick={() => setShowInstallHelp(false)}>
+      <section className="rc-install-dialog" role="dialog" aria-modal="true" aria-labelledby="rc-install-title" onClick={e => e.stopPropagation()}>
+        <button type="button" className="rc-install-dialog-close" aria-label="Close" onClick={() => setShowInstallHelp(false)}><X size={18}/></button>
+        <span className="rc-install-app-icon rc-install-app-icon-large"><MessageCircle size={28}/></span>
+        <h2 id="rc-install-title">Install MR RICH CONNECT</h2>
+        {installPromptEvent ? <><p>Install the app on your device for quick access and a cleaner experience.</p><button type="button" className="rc-install-primary" onClick={() => void installApp()}><Download size={17}/> Install app</button></> : <><p>Chrome hasn’t made its one-tap install prompt available for this site yet. You can still add it from Chrome’s menu:</p><ol><li>Tap or click the <strong>⋮ menu</strong> in Chrome.</li><li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li><li>Confirm the installation prompt.</li></ol><button type="button" className="rc-install-primary" onClick={() => setShowInstallHelp(false)}>Got it</button></>}
+      </section>
+    </div>}
     {(!userId || forceContestAuth) ? (pendingSharedContestId && activeContest && !showContestAuth && !forceContestAuth ? <>
       <header className="rc-mobile-header">
         <div className="rc-brand"><div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div><div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div></div>
@@ -5299,7 +5325,7 @@ async function playVoiceNote(message: ChatMessage) {
         position:relative!important;display:block!important;isolation:isolate!important;
         flex:1 1 0!important;width:100%!important;min-width:0!important;min-height:0!important;
         height:100%!important;overflow:hidden!important;box-sizing:border-box!important;
-        border:0!important;border-radius:0!important;background-color:#030817!important;
+        border:0!important;border-radius:0!important;background-color:#000!important;
         background-image:
           radial-gradient(circle at 8% 13%,rgba(255,255,255,.95) 0 1px,transparent 1.8px),
           radial-gradient(circle at 19% 72%,rgba(151,196,255,.9) 0 1px,transparent 1.8px),
@@ -5308,15 +5334,13 @@ async function playVoiceNote(message: ChatMessage) {
           radial-gradient(circle at 59% 17%,rgba(255,255,255,.9) 0 1px,transparent 1.8px),
           radial-gradient(circle at 73% 61%,rgba(160,198,255,.85) 0 1px,transparent 1.8px),
           radial-gradient(circle at 88% 28%,rgba(255,255,255,.9) 0 1.1px,transparent 2px),
-          radial-gradient(circle at 94% 88%,rgba(183,211,255,.8) 0 1px,transparent 1.8px),
-          radial-gradient(ellipse at 50% 0%,rgba(30,65,125,.30),transparent 58%),
-          radial-gradient(ellipse at 50% 100%,rgba(15,34,78,.34),transparent 62%),
-          linear-gradient(155deg,#050b1c 0%,#020611 58%,#071126 100%)!important;
+          radial-gradient(circle at 94% 88%,rgba(183,211,255,.8) 0 1px,transparent 1.8px)!important;
         -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;
       }
       .rc-shell .rc-inbox-space::before {
         content:""!important;position:absolute!important;inset:0!important;z-index:0!important;
         pointer-events:none!important;opacity:.82!important;
+        animation:rc-space-twinkle 4.8s ease-in-out infinite alternate!important;
         background-image:
           radial-gradient(circle at 13% 43%,#fff 0 1px,transparent 1.7px),
           radial-gradient(circle at 25% 9%,rgba(255,255,255,.8) 0 1px,transparent 1.7px),
@@ -5330,7 +5354,11 @@ async function playVoiceNote(message: ChatMessage) {
         content:"✦"!important;position:absolute!important;top:17%!important;right:13%!important;
         z-index:0!important;color:rgba(190,216,255,.72)!important;font-size:17px!important;
         line-height:1!important;text-shadow:0 0 9px rgba(145,190,255,.7)!important;pointer-events:none!important;
+        animation:rc-space-sparkle 3.1s ease-in-out infinite!important;
       }
+      @keyframes rc-space-twinkle { 0%,100%{opacity:.35} 45%{opacity:.95} 70%{opacity:.58} }
+      @keyframes rc-space-sparkle { 0%,100%{opacity:.3;transform:scale(.78) rotate(0deg)} 50%{opacity:1;transform:scale(1.18) rotate(18deg)} }
+      @media(prefers-reduced-motion:reduce){.rc-shell .rc-inbox-space::before,.rc-shell .rc-inbox-space::after{animation:none!important;opacity:.82!important}}
       .rc-shell .rc-inbox-space .rc-inbox-scroll {
         position:absolute!important;z-index:2!important;inset:0!important;
         background:transparent!important;background-color:transparent!important;
@@ -5345,18 +5373,79 @@ async function playVoiceNote(message: ChatMessage) {
         .rc-shell .rc-inbox-space{flex:1 1 0!important;min-height:0!important;height:100%!important;margin:0!important}
       }
 
+      /* Desktop inbox: keep the conversation list beside the selected chat. */
+      @media (min-width:801px) {
+        .rc-shell .rc-messages-layout.has-chat {
+          display:grid!important;grid-template-columns:minmax(250px,32%) minmax(0,1fr)!important;
+          grid-template-rows:minmax(420px,calc(100dvh - 220px))!important;gap:0!important;
+          width:100%!important;height:auto!important;min-height:480px!important;max-height:none!important;
+          overflow:hidden!important;align-items:stretch!important;border:1px solid rgba(148,163,184,.18)!important;
+          border-radius:16px!important;background:#050505!important;
+        }
+        .rc-shell .rc-messages-layout.has-chat .rc-inbox-space {
+          display:block!important;grid-column:1!important;grid-row:1!important;width:100%!important;
+          height:100%!important;min-height:0!important;max-height:none!important;overflow:hidden!important;
+          border-right:1px solid rgba(148,163,184,.18)!important;
+        }
+        .rc-shell .rc-messages-layout.has-chat .rc-chat-panel {
+          display:grid!important;grid-column:2!important;grid-row:1!important;
+          grid-template-columns:minmax(0,1fr)!important;grid-template-rows:64px minmax(0,1fr) auto!important;
+          width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+          overflow:hidden!important;border-radius:0!important;
+        }
+        .rc-shell .rc-messages-layout.has-chat .rc-chat-header{grid-row:1!important;grid-column:1!important}
+        .rc-shell .rc-messages-layout.has-chat .rc-chat-empty{grid-row:2!important;grid-column:1!important}
+        .rc-shell .rc-messages-layout.has-chat .rc-composer-wrap{grid-row:3!important;grid-column:1!important}
+      }
+      /* Mobile: open a chat in the Messages page area, not as a full-screen takeover. */
+      @media (max-width:800px) {
+        .rc-shell .rc-tab-panel:has(.rc-messages-layout.has-chat) {
+          position:relative!important;height:auto!important;min-height:0!important;max-height:none!important;
+          overflow-x:hidden!important;overflow-y:auto!important;padding-bottom:calc(90px + env(safe-area-inset-bottom))!important;
+        }
+        .rc-shell .rc-messages-layout.has-chat {
+          position:relative!important;inset:auto!important;z-index:1!important;display:block!important;
+          width:100%!important;max-width:100%!important;height:calc(100dvh - 245px)!important;
+          min-height:360px!important;max-height:none!important;margin:0!important;border-radius:14px!important;
+          overflow:hidden!important;transform:none!important;
+        }
+        .rc-shell .rc-messages-layout.has-chat .rc-inbox-space{display:none!important}
+        .rc-shell .rc-messages-layout.has-chat .rc-chat-panel {
+          display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+          grid-template-rows:60px minmax(0,1fr) auto!important;width:100%!important;height:100%!important;
+          min-height:0!important;max-height:100%!important;overflow:hidden!important;border-radius:14px!important;
+        }
+        .rc-shell .rc-messages-layout.has-chat .rc-chat-header{grid-row:1!important;grid-column:1!important;height:60px!important;min-height:60px!important;max-height:60px!important}
+        .rc-shell .rc-messages-layout.has-chat .rc-chat-empty{grid-row:2!important;grid-column:1!important;min-height:0!important;overflow-y:auto!important}
+        .rc-shell .rc-messages-layout.has-chat .rc-composer-wrap{grid-row:3!important;grid-column:1!important}
+      }
       /* Web-only install action. */
       .rc-shell .rc-download-app {
         display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
-        min-height:36px!important;padding:0 12px!important;border:1px solid rgba(147,197,253,.38)!important;
-        border-radius:999px!important;background:linear-gradient(135deg,#1d4ed8,#2563eb)!important;
-        color:#fff!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;
-        box-shadow:0 5px 18px rgba(37,99,235,.24)!important;
+        min-height:40px!important;padding:0 16px!important;border:1px solid rgba(191,219,254,.55)!important;
+        border-radius:13px!important;background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 52%,#1e40af 100%)!important;
+        color:#fff!important;font-size:12px!important;font-weight:850!important;letter-spacing:.01em!important;white-space:nowrap!important;
+        box-shadow:0 8px 24px rgba(37,99,235,.32),inset 0 1px 0 rgba(255,255,255,.2)!important;
+        transition:transform .18s ease,box-shadow .18s ease,filter .18s ease!important;cursor:pointer!important;
       }
+      .rc-shell .rc-download-app:hover{transform:translateY(-1px)!important;filter:brightness(1.08)!important;box-shadow:0 11px 28px rgba(37,99,235,.4),inset 0 1px 0 rgba(255,255,255,.22)!important}
+      .rc-shell .rc-download-app:active{transform:scale(.97)!important}
       @media(max-width:800px){
-        .rc-shell .rc-download-app{min-height:32px!important;padding:0 9px!important;font-size:10px!important;gap:5px!important}
+        .rc-shell .rc-download-app{min-height:34px!important;padding:0 10px!important;font-size:10px!important;gap:5px!important;border-radius:11px!important}
         .rc-shell .rc-download-app svg{width:14px!important;height:14px!important}
       }
+
+      .rc-install-nudge{position:fixed!important;right:22px!important;bottom:24px!important;z-index:2147483000!important;display:flex!important;align-items:center!important;gap:12px!important;width:min(410px,calc(100vw - 28px))!important;padding:14px!important;border:1px solid rgba(148,163,184,.26)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(18,28,48,.98),rgba(5,10,22,.98))!important;color:#f8fafc!important;box-shadow:0 18px 55px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.08)!important;backdrop-filter:blur(18px)!important;animation:rc-install-pop .28s cubic-bezier(.2,.8,.2,1) both!important}
+      .rc-install-app-icon{width:42px!important;height:42px!important;flex:0 0 42px!important;display:grid!important;place-items:center!important;border-radius:13px!important;background:linear-gradient(145deg,#2563eb,#1e40af)!important;color:#fff!important;box-shadow:0 6px 18px rgba(37,99,235,.3)!important}
+      .rc-install-nudge-copy{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:3px!important}.rc-install-nudge-copy strong{font-size:13px!important;font-weight:850!important}.rc-install-nudge-copy small{font-size:11px!important;line-height:1.4!important;color:#a9b8d0!important}
+      .rc-install-nudge-action,.rc-install-primary{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;border:0!important;border-radius:11px!important;padding:10px 14px!important;background:linear-gradient(135deg,#3b82f6,#1d4ed8)!important;color:white!important;font-size:12px!important;font-weight:850!important;cursor:pointer!important;box-shadow:0 7px 18px rgba(37,99,235,.25)!important}
+      .rc-install-nudge-close,.rc-install-dialog-close{display:grid!important;place-items:center!important;width:28px!important;height:28px!important;flex:0 0 28px!important;border:0!important;border-radius:9px!important;background:rgba(255,255,255,.07)!important;color:#cbd5e1!important;cursor:pointer!important}
+      .rc-install-backdrop{position:fixed!important;inset:0!important;z-index:2147483001!important;display:grid!important;place-items:center!important;padding:18px!important;background:rgba(0,0,0,.68)!important;backdrop-filter:blur(8px)!important}
+      .rc-install-dialog{position:relative!important;width:min(430px,100%)!important;padding:28px!important;border:1px solid rgba(148,163,184,.24)!important;border-radius:24px!important;background:linear-gradient(155deg,#111c31,#050a14)!important;color:#f8fafc!important;box-shadow:0 28px 90px rgba(0,0,0,.6)!important}
+      .rc-install-dialog-close{position:absolute!important;top:14px!important;right:14px!important}.rc-install-app-icon-large{width:54px!important;height:54px!important;margin-bottom:18px!important}.rc-install-dialog h2{margin:0 0 10px!important;font-size:21px!important;font-weight:900!important;letter-spacing:-.03em!important}.rc-install-dialog p,.rc-install-dialog li{color:#b9c7dc!important;font-size:13px!important;line-height:1.6!important}.rc-install-dialog ol{padding-left:20px!important;margin:12px 0 20px!important}.rc-install-dialog li{padding:3px 0!important}.rc-install-primary{width:100%!important;min-height:44px!important;margin-top:8px!important}
+      @keyframes rc-install-pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+      @media(max-width:800px){.rc-install-nudge{right:12px!important;bottom:calc(86px + env(safe-area-inset-bottom))!important;width:calc(100vw - 24px)!important;gap:9px!important;padding:11px!important}.rc-install-nudge-copy strong{font-size:12px!important}.rc-install-nudge-copy small{font-size:10px!important}.rc-install-nudge-action{padding:9px 11px!important}}
+      @media(prefers-reduced-motion:reduce){.rc-install-nudge{animation:none!important}}
 
       /* Santa cap tucked onto the upper corner of the brand mark. */
       .rc-shell .rc-brand-mark{position:relative!important;overflow:visible!important}
