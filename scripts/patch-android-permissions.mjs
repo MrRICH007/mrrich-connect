@@ -21,4 +21,13 @@ for (const [feature, required] of [['android.hardware.microphone', 'false'], ['a
   }
 }
 fs.writeFileSync(manifestPath, xml);
-console.log('Added optional camera/microphone and notification permissions to Android manifest.');
+
+// Give every CI build a monotonically increasing versionCode so Android accepts it as an update.
+const gradlePath = path.join(process.cwd(), 'android', 'app', 'build.gradle');
+if (!fs.existsSync(gradlePath)) throw new Error(`Android Gradle file not found: ${gradlePath}`);
+let gradle = fs.readFileSync(gradlePath, 'utf8');
+const versionCode = Math.max(2, Number.parseInt(process.env.ANDROID_VERSION_CODE || '2', 10) || 2);
+gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+gradle = gradle.replace(/versionName\s+['"][^'"]+['"]/, 'versionName "1.0.' + versionCode + '"');
+fs.writeFileSync(gradlePath, gradle);
+console.log(`Added Android permissions and set versionCode ${versionCode}.`);
