@@ -50,7 +50,9 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
-      - name: Add Android runtime permission declarations
+      - name: Add Android runtime permissions and update version
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: node scripts/patch-android-permissions.mjs
 
       - name: Generate Android app icons and splash screens
