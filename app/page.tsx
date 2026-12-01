@@ -2982,9 +2982,10 @@ async function playVoiceNote(message: ChatMessage) {
       </section>
     </> : <>
     <header className={`rc-mobile-header ${!userId ? 'rc-auth-header' : ''}`}>
-      <div className={`rc-brand ${isCurrentUserPremium ? 'rc-premium-brand' : ''}`}>
+      <div className="rc-brand">
         <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div>
         <div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div>
+        {isCurrentUserPremium && <BadgeCheck className="rc-premium-header-tick" size={17} aria-label="Premium account" />}
       </div>
       <div className="rc-header-actions">
         {!userId && isMobileWeb && !appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}
@@ -3030,9 +3031,10 @@ async function playVoiceNote(message: ChatMessage) {
         const isSwipeNeighbor = (pageSwipeOffset < 0 && pageIndex === activeIndex + 1) || (pageSwipeOffset > 0 && pageIndex === activeIndex - 1);
         return <section className={`rc-tab-panel ${isActive || isSwipeNeighbor ? 'rc-panel-visible' : 'rc-panel-hidden'}`} key={page.name} aria-hidden={!isActive}>
     <header className="rc-mobile-header">
-      <div className={`rc-brand ${isCurrentUserPremium ? 'rc-premium-brand' : ''}`}>
+      <div className="rc-brand">
         <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div>
         <div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div>
+        {isCurrentUserPremium && <BadgeCheck className="rc-premium-header-tick" size={17} aria-label="Premium account" />}
       </div>
       <div className="rc-header-actions">
         {userId && <span className="rc-online-pill"><i/> {onlineCount} online</span>}
@@ -3525,7 +3527,6 @@ async function playVoiceNote(message: ChatMessage) {
     </div></div>}
 
 
-    {tab !== 'Messages' && <footer className="rc-footer"><span>© {new Date().getFullYear()} MR RICH CONNECT</span><span><ShieldCheck size={13}/> Your campus. Your community.</span></footer>}
 
     {userId && !selectedConversation && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
 
@@ -5617,6 +5618,48 @@ async function playVoiceNote(message: ChatMessage) {
         .rc-shell .rc-auth-header .rc-brand-type span { font-size: 9px !important; letter-spacing: 3px !important; }
         .rc-shell .rc-auth-header .rc-header-actions { gap: 7px !important; }
       }
+
+      /* Global text selection is disabled throughout MR RICH CONNECT. */
+      .rc-shell, .rc-shell * {
+        -webkit-user-select: none !important;
+        user-select: none !important;
+      }
+
+      /* Each tab owns its own vertical scroll position. */
+      .rc-swipe-viewport { height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; }
+      .rc-swipe-stage { height: 100% !important; min-height: 0 !important; align-items: stretch !important; }
+      .rc-tab-panel.rc-panel-visible {
+        height: 100% !important; min-height: 0 !important; max-height: 100% !important;
+        overflow-x: hidden !important; overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important; overscroll-behavior-y: contain !important;
+        padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+      }
+      .rc-tab-panel.rc-panel-hidden { overflow: hidden !important; }
+
+      /* Footer is removed from the interface. */
+      .rc-footer { display: none !important; }
+
+      /* Premium accounts retain the standard brand colours; only the tick is yellow. */
+      .rc-premium-brand .rc-brand-type strong, .rc-premium-brand .rc-brand-type span { color: inherit !important; }
+      .rc-premium-brand .rc-brand-mark { border-color: inherit !important; }
+      .rc-premium-header-tick { color: #facc15 !important; fill: rgba(250,204,21,.14) !important; flex: 0 0 auto !important; margin-left: 2px !important; }
+      .rc-premium-tick { color: #facc15 !important; fill: rgba(250,204,21,.14) !important; }
+
+      /* Profile ranks and premium titles are text-only, without rectangular badges. */
+      .rc-profile-page .rc-rank-newcomer,
+      .rc-profile-page .rc-rank-sharp,
+      .rc-profile-page .rc-rank-sharp-guy,
+      .rc-profile-page .rc-rank-regular,
+      .rc-profile-page .rc-rank-oga,
+      .rc-profile-page .rc-rank-chairman,
+      .rc-profile-page .rc-rank-odogwu,
+      .rc-profile-page .rc-premium-title,
+      .rc-discover-details .rc-premium-title {
+        background: transparent !important; border: 0 !important; box-shadow: none !important;
+        border-radius: 0 !important; padding: 0 !important;
+      }
+      .rc-profile-page .rc-current-rank { border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+      .rc-profile-page .rc-experience-title { background: transparent !important; border: 0 !important; padding: 0 !important; }
 
       /* Santa cap tucked onto the upper corner of the brand mark. */
       .rc-shell .rc-brand-mark{position:relative!important;overflow:visible!important}
