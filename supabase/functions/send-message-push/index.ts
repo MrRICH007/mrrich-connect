@@ -27,8 +27,8 @@ Deno.serve(async (req) => {
     return new Response('Unauthorized', { status: 401 });
   }
 
-  const supabaseUrl = Deno.env.get('PROJECT_URL');
-  const serviceKey = Deno.env.get('SERVICE_ROLE_KEY');
+  const supabaseUrl = Deno.env.get('PROJECT_URL') || Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
   const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
   const subject =
@@ -41,40 +41,32 @@ Deno.serve(async (req) => {
 
   try {
     const payload = await req.json();
-    const message = payload.record;
+    const record = payload.record;
+    const table = payload.table;
 
-    if (
-      payload.type !== 'INSERT' ||
-      payload.table !== 'messages' ||
-      !message?.conversation_id ||
-      !message?.sender_id
-    ) {
-      return new Response('Ignored', {
-        status: 200,
-        headers: corsHeaders,
-      });
+    if (payload.type !== 'INSERT' || !['messages', 'message_requests'].includes(table)) {
+      return new Response('Ignored', { status: 200, headers: corsHeaders });
+    }
+    if (!record?.sender_id || (table === 'messages' ? !record?.conversation_id : !record?.recipient_id)) {
+      return new Response('Ignored: incomplete row', { status: 200, headers: corsHeaders });
     }
 
     const admin = createClient(supabaseUrl, serviceKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
+      auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: members, error: membersError } = await admin
-      .from('conversation_members')
-      .select('user_id')
-      .eq('conversation_id', message.conversation_id)
-      .neq('user_id', message.sender_id);
-
-    if (membersError) throw membersError;
-
-    const recipientIds = [
-      ...new Set(
-        (members || []).map((m: { user_id: string }) => m.user_id)
-      ),
-    ];
+    let recipientIds: string[];
+    if (table === 'message_requests') {
+      recipientIds = [record.recipient_id];
+    } else {
+      const { data: members, error: membersError } = await admin
+        .from('conversation_members')
+        .select('user_id')
+        .eq('conversation_id', record.conversation_id)
+        .neq('user_id', record.sender_id);
+      if (membersError) throw membersError;
+      recipientIds = [...new Set((members || []).map((m: { user_id: string }) => m.user_id))];
+    }
 
     if (!recipientIds.length) {
       return new Response(
@@ -98,7 +90,7 @@ Deno.serve(async (req) => {
       admin
         .from('profiles')
         .select('nickname')
-        .eq('id', message.sender_id)
+        .eq('id', record.sender_id)
         .maybeSingle(),
     ]);
 
@@ -121,15 +113,9 @@ Deno.serve(async (req) => {
 
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
-    const title = 'MR RICH CONNECT';
-    const senderName = sender?.nickname
-      ? `@${sender.nickname}`
-      : 'Someone';
-
-    // Prepare a readable preview without internal reply metadata.
-    const rawBody =
-      typeof message.body === 'string' ? message.body : '';
-
+    const senderName = sender?.nickname ? `@${sender.nickname}` : 'Someone';
+    const isRequest = table === 'message_requests';
+    const rawBody = typeof record.body === 'string' ? record.body : '';
     const messagePreview = rawBody
       .replace(/^\[\[RC_REPLY\]\][\s\S]*?\n/, '')
       .replace(/\s+/g, ' ')
@@ -137,15 +123,15 @@ Deno.serve(async (req) => {
       .slice(0, 140);
 
     const notification = JSON.stringify({
-      title,
-      body: messagePreview
-        ? `${senderName}: ${messagePreview}`
-        : `${senderName} sent you a new message.`,
+      title: isRequest ? 'New message request' : 'MR RICH CONNECT',
+      body: isRequest
+        ? `${senderName} wants to connect with you.`
+        : messagePreview ? `${senderName}: ${messagePreview}` : `${senderName} sent you a new message.`,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: `message-${message.id || crypto.randomUUID()}`,
-      conversation_id: message.conversation_id,
-      url: '/?tab=Messages',
+      tag: isRequest ? `request-${record.id || crypto.randomUUID()}` : `message-${record.id || crypto.randomUUID()}`,
+      conversation_id: isRequest ? null : record.conversation_id,
+      url: isRequest ? '/?tab=Requests' : '/?tab=Messages',
     });
 
     let delivered = 0;
