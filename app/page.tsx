@@ -386,6 +386,8 @@ const [savingEdit, setSavingEdit] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
   const [appIsInstalled, setAppIsInstalled] = useState(false);
+  const [isMobileWeb, setIsMobileWeb] = useState(false);
+  const [installNudgeDismissed, setInstallNudgeDismissed] = useState(false);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
 
   useEffect(() => {
@@ -400,6 +402,7 @@ const [savingEdit, setSavingEdit] = useState(false);
     const displayMode = window.matchMedia('(display-mode: standalone)');
     const isStandalone = displayMode.matches || (navigator as any).standalone === true;
     setAppIsInstalled(isStandalone);
+    setIsMobileWeb(!Capacitor.isNativePlatform() && !isStandalone && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPromptEvent(event);
@@ -2640,16 +2643,6 @@ async function playVoiceNote(message: ChatMessage) {
   }, [supabase, userId, selectedConversation?.id, selectedConversation?.kind, selectedConversation?.otherUserId]);
 
   useEffect(() => { if (typeof window !== 'undefined' && 'Notification' in window) setNotificationPermission(Notification.permission); }, []);
-  async function requestMicrophonePermission() {
-    if (!navigator.mediaDevices?.getUserMedia) { setStatus('Microphone access is not supported in this browser.'); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => track.stop());
-      setStatus('Microphone permission is enabled. Voice notes can now use your microphone.');
-    } catch (error) {
-      setStatus(`Microphone permission was not granted: ${error instanceof Error ? error.message : 'Please check device settings.'}`);
-    }
-  }
   async function enableMessageNotifications() {
     if (Capacitor.isNativePlatform()) {
       try {
@@ -2958,6 +2951,7 @@ async function playVoiceNote(message: ChatMessage) {
       </div>,
       document.body
     )}
+    {isMobileWeb && !appIsInstalled && !installNudgeDismissed && !showInstallHelp && <div className="rc-install-nudge" role="region" aria-label="Install MR RICH CONNECT"><span className="rc-install-app-icon"><MessageCircle size={22}/></span><div className="rc-install-nudge-copy"><strong>Get the MR RICH CONNECT app</strong><small>Install for a faster, app-like experience.</small></div><button type="button" className="rc-install-nudge-action" onClick={() => void installApp()}>Install</button><button type="button" className="rc-install-nudge-close" aria-label="Dismiss install prompt" onClick={() => setInstallNudgeDismissed(true)}><X size={16}/></button></div>}
     {showInstallHelp && <div className="rc-install-backdrop" role="presentation" onClick={() => setShowInstallHelp(false)}>
       <section className="rc-install-dialog" role="dialog" aria-modal="true" aria-labelledby="rc-install-title" onClick={e => e.stopPropagation()}>
         <button type="button" className="rc-install-dialog-close" aria-label="Close" onClick={() => setShowInstallHelp(false)}><X size={18}/></button>
@@ -2969,7 +2963,7 @@ async function playVoiceNote(message: ChatMessage) {
     {(!userId || forceContestAuth) ? (pendingSharedContestId && activeContest && !showContestAuth && !forceContestAuth ? <>
       <header className="rc-mobile-header">
         <div className="rc-brand"><div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div><div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div></div>
-        <>{!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}<button className="rc-small-login" onClick={() => { setShowContestAuth(true); setAuthMode('signin'); }}>Sign in</button></>
+        <>{isMobileWeb && !appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}<button className="rc-small-login" onClick={() => { setShowContestAuth(true); setAuthMode('signin'); }}>Sign in</button></>
       </header>
       <section className="rc-contest-screen rc-shared-public-contest">
         <div className="rc-contest-content">
@@ -2987,15 +2981,15 @@ async function playVoiceNote(message: ChatMessage) {
         </div>
       </section>
     </> : <>
-    <header className="rc-mobile-header">
+    <header className={`rc-mobile-header ${!userId ? 'rc-auth-header' : ''}`}>
       <div className={`rc-brand ${isCurrentUserPremium ? 'rc-premium-brand' : ''}`}>
         <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div>
         <div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div>
       </div>
       <div className="rc-header-actions">
-        {!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}
+        {!userId && isMobileWeb && !appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}
         {userId && <span className="rc-online-pill"><i/> {onlineCount} online</span>}
-        {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <>{!appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}<button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button></>}
+        {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button>}
       </div>
     </header>
     <section className="rc-auth-layout">
@@ -3046,7 +3040,6 @@ async function playVoiceNote(message: ChatMessage) {
       </div>
     </header>
       <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}<h1>{page.name === 'Messages' ? 'Messages' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
-        {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-heading-notification" onClick={() => void requestMicrophonePermission()} title="Allow microphone for voice notes" aria-label="Allow microphone for voice notes"><Mic size={18}/></button>}
         {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-heading-notification" onClick={() => void enableMessageNotifications()} title="Enable message notifications" aria-label="Enable message notifications"><Bell size={18}/></button>}
         {page.name === 'Messages' && userId && isAdmin && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
         {page.name === 'Requests' && <button className="rc-icon-btn" aria-label="Refresh message requests" onClick={() => void loadIncomingRequests()}><RefreshCw size={18}/></button>}
@@ -5582,6 +5575,48 @@ async function playVoiceNote(message: ChatMessage) {
       @keyframes rc-install-pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
       @media(max-width:800px){.rc-install-nudge{right:12px!important;bottom:calc(86px + env(safe-area-inset-bottom))!important;width:calc(100vw - 24px)!important;gap:9px!important;padding:11px!important}.rc-install-nudge-copy strong{font-size:12px!important}.rc-install-nudge-copy small{font-size:10px!important}.rc-install-nudge-action{padding:9px 11px!important}}
       @media(prefers-reduced-motion:reduce){.rc-install-nudge{animation:none!important}}
+
+      /* Remove Android/WebKit blue tap flashes without removing keyboard focus visibility. */
+      .rc-shell, .rc-shell * { -webkit-tap-highlight-color: transparent !important; }
+      .rc-shell button:focus:not(:focus-visible), .rc-shell a:focus:not(:focus-visible) { outline: none !important; }
+
+      /* Keep chat message text selectable for copy/paste. */
+      .rc-shell .rc-message-row,
+      .rc-shell .rc-message-row .rc-message-bubble,
+      .rc-shell .rc-message-row .rc-message-body,
+      .rc-shell .rc-message-row .rc-message-sender,
+      .rc-shell .rc-message-row .rc-message-time {
+        -webkit-user-select: text !important;
+        user-select: text !important;
+      }
+
+      /* Prevent Android WebView long-press callouts/haptic selection on status media. */
+      .rc-shell .rc-status-viewer,
+      .rc-shell .rc-status-viewer * {
+        -webkit-touch-callout: none !important;
+        -webkit-user-select: none !important;
+        user-select: none !important;
+      }
+      .rc-shell .rc-status-viewer { touch-action: pan-y !important; }
+      .rc-shell .rc-status-image { -webkit-user-drag: none !important; user-drag: none !important; }
+
+      /* Keep the sign-in header's logo and actions on separate, non-overlapping flex tracks. */
+      .rc-shell .rc-auth-header {
+        height: auto !important;
+        min-height: 84px !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        row-gap: 10px !important;
+      }
+      .rc-shell .rc-auth-header .rc-brand { flex: 1 1 190px !important; min-width: 0 !important; }
+      .rc-shell .rc-auth-header .rc-header-actions { flex: 0 1 auto !important; flex-wrap: wrap !important; justify-content: flex-end !important; min-width: 0 !important; }
+      @media(max-width:600px) {
+        .rc-shell .rc-auth-header { padding: 12px 14px !important; }
+        .rc-shell .rc-auth-header .rc-brand-mark { width: 44px !important; height: 44px !important; }
+        .rc-shell .rc-auth-header .rc-brand-type strong { font-size: 18px !important; }
+        .rc-shell .rc-auth-header .rc-brand-type span { font-size: 9px !important; letter-spacing: 3px !important; }
+        .rc-shell .rc-auth-header .rc-header-actions { gap: 7px !important; }
+      }
 
       /* Santa cap tucked onto the upper corner of the brand mark. */
       .rc-shell .rc-brand-mark{position:relative!important;overflow:visible!important}
