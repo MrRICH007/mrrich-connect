@@ -384,6 +384,8 @@ const [savingEdit, setSavingEdit] = useState(false);
   const [draggingMessageId, setDraggingMessageId] = useState<string | null>(null);
   const [dragOffsets, setDragOffsets] = useState<Record<string, number>>({});
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
+  const [notificationPromptDismissed, setNotificationPromptDismissed] = useState(false);
+  const [notificationPermissionChecked, setNotificationPermissionChecked] = useState(false);
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
   const [appIsInstalled, setAppIsInstalled] = useState(false);
   const [isMobileWeb, setIsMobileWeb] = useState(false);
@@ -2642,14 +2644,54 @@ async function playVoiceNote(message: ChatMessage) {
     return () => { active = false; };
   }, [supabase, userId, selectedConversation?.id, selectedConversation?.kind, selectedConversation?.otherUserId]);
 
-  useEffect(() => { if (typeof window !== 'undefined' && 'Notification' in window) setNotificationPermission(Notification.permission); }, []);
+  useEffect(() => {
+    let active = true;
+    const readPermission = async () => {
+      if (Capacitor.isNativePlatform()) {
+        try {
+          const permission = await LocalNotifications.checkPermissions();
+          if (active) { setNotificationPermission(permission.display === 'granted' ? 'granted' : 'default'); setNotificationPermissionChecked(true); }
+        } catch (error) {
+          console.warn('Could not check Android notification permission:', error);
+          if (active) setNotificationPermissionChecked(true);
+        }
+      } else if (typeof window !== 'undefined' && 'Notification' in window && active) {
+        setNotificationPermission(Notification.permission);
+        setNotificationPermissionChecked(true);
+      } else if (active) {
+        setNotificationPermissionChecked(true);
+      }
+    };
+    void readPermission();
+    const onResume = () => { void readPermission(); };
+    document.addEventListener('visibilitychange', onResume);
+    return () => { active = false; document.removeEventListener('visibilitychange', onResume); };
+  }, []);
+
+  const scheduleNativeNotification = useCallback(async (title: string, body: string, tag: string) => {
+    if (!Capacitor.isNativePlatform() || notificationPermission !== 'granted') return;
+    try {
+      const id = Math.floor(Date.now() % 2147483000);
+      await LocalNotifications.schedule({ notifications: [{
+        id,
+        title,
+        body,
+        schedule: { at: new Date(Date.now() + 350) },
+        extra: { tag },
+      }] });
+    } catch (error) {
+      console.warn('Could not schedule local notification:', error);
+    }
+  }, [notificationPermission]);
+
   async function enableMessageNotifications() {
     if (Capacitor.isNativePlatform()) {
       try {
         const permission = await LocalNotifications.requestPermissions();
-        if (permission.display !== 'granted') { setStatus('Notification permission was not granted. You can enable it in Android Settings.'); return; }
+        if (permission.display !== 'granted') { setNotificationPermission('default'); setStatus('Notification permission was not granted. You can enable notifications in Android Settings.'); return; }
         setNotificationPermission('granted');
-        setStatus('Android notification permission granted.');
+        setNotificationPromptDismissed(false);
+        setStatus('Notifications enabled on this Android device.');
         return;
       } catch (error) {
         setStatus(`Could not request Android notifications: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -2712,15 +2754,45 @@ async function playVoiceNote(message: ChatMessage) {
       // duplicate counts when more than one realtime listener receives the same message.
       if (!active) void loadUnreadCounts();
       if (notificationPermission === 'granted' && !active && document.visibilityState !== 'visible') {
-        const convo = conversationListRef.current.find(c => c.id === incoming.conversation_id);
         void supabase.from('profiles').select('nickname').eq('id', incoming.sender_id).maybeSingle().then(({data}) => {
-          try { const sender = data?.nickname ? '@' + data.nickname : 'Someone'; const preview = (incoming.body || '').replace(/^\[\[RC_REPLY\]\][\s\S]*?\n/, '').replace(/\s+/g, ' ').trim(); const shortPreview = preview.length > 90 ? preview.slice(0, 87) + '...' : preview; new Notification('MR RICH CONNECT', { body: `${sender}: '${shortPreview}'`, icon: '/icon-192.png', badge: '/icon-192.png', tag: incoming.conversation_id }); } catch {}
+          const sender = data?.nickname ? '@' + data.nickname : 'Someone';
+          const preview = (incoming.body || '').replace(/^\[\[RC_REPLY\]\][\s\S]*?\n/, '').replace(/\s+/g, ' ').trim();
+          const shortPreview = preview.length > 90 ? preview.slice(0, 87) + '...' : preview;
+          if (Capacitor.isNativePlatform()) {
+            void scheduleNativeNotification('MR RICH CONNECT', `${sender}: ${shortPreview || 'Sent you a message.'}`, incoming.conversation_id);
+          } else {
+            try { new Notification('MR RICH CONNECT', { body: `${sender}: '${shortPreview}'`, icon: '/icon-192.png', badge: '/icon-192.png', tag: incoming.conversation_id }); } catch {}
+          }
         });
       }
       if (active) void loadChatMessages(incoming.conversation_id);
     }).subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [supabase, userId, selectedConversation?.id, notificationPermission, loadChatMessages, loadUnreadCounts]);
+  }, [supabase, userId, selectedConversation?.id, notificationPermission, loadChatMessages, loadUnreadCounts, scheduleNativeNotification]);
+
+  // Notify the recipient when a new message request arrives while the app is backgrounded.
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    const channel = supabase.channel(`rc-message-requests-notifications-${userId}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'message_requests', filter: `recipient_id=eq.${userId}`
+      }, payload => {
+        const request = payload.new as { id?: string; sender_id?: string; recipient_id?: string };
+        if (!request?.sender_id || request.recipient_id !== userId) return;
+        void loadIncomingRequests();
+        if (notificationPermission !== 'granted' || document.visibilityState === 'visible') return;
+        void supabase.from('profiles').select('nickname').eq('id', request.sender_id).maybeSingle().then(({ data }) => {
+          const sender = data?.nickname ? `@${data.nickname}` : 'Someone';
+          if (Capacitor.isNativePlatform()) {
+            void scheduleNativeNotification('New message request', `${sender} wants to connect with you.`, request.id || `request-${Date.now()}`);
+          } else if ('Notification' in window && Notification.permission === 'granted') {
+            try { new Notification('New message request', { body: `${sender} wants to connect with you.`, icon: '/icon-192.png', badge: '/icon-192.png', tag: request.id || 'message-request', data: { url: '/?tab=Requests' } }); } catch {}
+          }
+        });
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [supabase, userId, notificationPermission, loadIncomingRequests, scheduleNativeNotification]);
+
   useEffect(() => {
     if (!supabase || !userId || !selectedConversation) { setChatMessages([]); return; }
 
@@ -2952,6 +3024,7 @@ async function playVoiceNote(message: ChatMessage) {
       document.body
     )}
     {isMobileWeb && !appIsInstalled && !installNudgeDismissed && !showInstallHelp && <div className="rc-install-nudge" role="region" aria-label="Install MR RICH CONNECT"><span className="rc-install-app-icon"><MessageCircle size={22}/></span><div className="rc-install-nudge-copy"><strong>Get the MR RICH CONNECT app</strong><small>Install for a faster, app-like experience.</small></div><button type="button" className="rc-install-nudge-action" onClick={() => void installApp()}>Install</button><button type="button" className="rc-install-nudge-close" aria-label="Dismiss install prompt" onClick={() => setInstallNudgeDismissed(true)}><X size={16}/></button></div>}
+    {userId && Capacitor.isNativePlatform() && notificationPermissionChecked && notificationPermission !== 'granted' && !notificationPromptDismissed && <aside className="rc-native-notification-prompt" role="region" aria-label="Enable app notifications"><span className="rc-native-notification-icon"><Bell size={20}/></span><div className="rc-native-notification-copy"><strong>Stay updated</strong><small>Enable notifications for new messages and requests.</small></div><button type="button" className="rc-native-notification-enable" onClick={() => void enableMessageNotifications()}>Enable</button><button type="button" className="rc-native-notification-dismiss" aria-label="Dismiss notification prompt" onClick={() => setNotificationPromptDismissed(true)}><X size={16}/></button></aside>}
     {showInstallHelp && <div className="rc-install-backdrop" role="presentation" onClick={() => setShowInstallHelp(false)}>
       <section className="rc-install-dialog" role="dialog" aria-modal="true" aria-labelledby="rc-install-title" onClick={e => e.stopPropagation()}>
         <button type="button" className="rc-install-dialog-close" aria-label="Close" onClick={() => setShowInstallHelp(false)}><X size={18}/></button>
@@ -3042,7 +3115,6 @@ async function playVoiceNote(message: ChatMessage) {
       </div>
     </header>
       <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}<h1>{page.name === 'Messages' ? 'Messages' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
-        {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-heading-notification" onClick={() => void enableMessageNotifications()} title="Enable message notifications" aria-label="Enable message notifications"><Bell size={18}/></button>}
         {page.name === 'Messages' && userId && isAdmin && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
         {page.name === 'Requests' && <button className="rc-icon-btn" aria-label="Refresh message requests" onClick={() => void loadIncomingRequests()}><RefreshCw size={18}/></button>}
         {page.name === 'Groups' && <button className="rc-primary" onClick={() => setShowGroup(true)}><Plus size={17}/> Create group</button>}
@@ -5681,6 +5753,18 @@ async function playVoiceNote(message: ChatMessage) {
         position:absolute!important;top:-1px!important;right:0!important;width:5px!important;height:5px!important;
         border-radius:50%!important;background:#fff!important;box-shadow:0 0 4px rgba(255,255,255,.55)!important;
       }
+      .rc-native-notification-prompt {
+        position:fixed;z-index:1200;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);
+        display:flex;align-items:center;gap:10px;padding:12px;border:1px solid rgba(255,255,255,.16);
+        border-radius:16px;background:rgba(17,25,43,.96);box-shadow:0 12px 36px rgba(0,0,0,.38);backdrop-filter:blur(18px);
+      }
+      .rc-native-notification-icon { width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;background:rgba(245,190,55,.16);color:#f5c84b; }
+      .rc-native-notification-copy { min-width:0;flex:1;display:flex;flex-direction:column;gap:3px; }
+      .rc-native-notification-copy strong { font-size:13px;color:#fff; }
+      .rc-native-notification-copy small { font-size:11px;line-height:1.35;color:#c5ccda; }
+      .rc-native-notification-enable { border:0;border-radius:10px;padding:9px 13px;background:#f2c34b;color:#171717;font-weight:750; }
+      .rc-native-notification-dismiss { width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border:0;background:transparent;color:#b9c1d0; }
+      @media(min-width:700px) { .rc-native-notification-prompt { left:auto;right:22px;bottom:22px;width:min(390px,calc(100vw - 44px)); } }
 
       `
     }
