@@ -54,3 +54,18 @@ create table if not exists public.push_subscriptions (
 alter table public.push_subscriptions enable row level security;
 -- Intentionally no client policies: only the authenticated API route using the service role can manage subscriptions.
 create index if not exists push_subscriptions_user_id_idx on public.push_subscriptions(user_id);
+
+-- Ensure recipients can receive realtime INSERT events for incoming message requests.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'message_requests'
+     ) then
+    alter publication supabase_realtime add table public.message_requests;
+  end if;
+end;
+$$;
