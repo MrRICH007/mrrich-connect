@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { FormEvent, TouchEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { createClient } from '@/lib/supabase';
 import {
@@ -340,26 +341,44 @@ function ProfileAvatarScene({ profile, compact = false }: { profile: Profile; co
           {profile.avatar_url ? (
             <img className="rc-holo-custom-avatar" src={profile.avatar_url} alt={`${profile.nickname}'s avatar`} />
           ) : (
-            <svg viewBox="0 0 220 390" role="img" aria-label="Default white 3D mannequin avatar" className="rc-holo-mannequin">
+            <svg viewBox="0 0 240 430" role="img" aria-label="Default white 3D mannequin avatar wearing casual streetwear" className="rc-holo-mannequin">
               <defs>
-                <linearGradient id="rc-mannequin-white" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#fff"/><stop offset=".48" stopColor="#e8edf5"/><stop offset="1" stopColor="#aeb9c9"/></linearGradient>
-                <linearGradient id="rc-outfit-top" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={outfit.top}/><stop offset="1" stopColor="#64748b"/></linearGradient>
-                <linearGradient id="rc-outfit-bottom" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={outfit.bottom}/><stop offset="1" stopColor="#0f172a"/></linearGradient>
-                <filter id="rc-mannequin-shadow"><feGaussianBlur stdDeviation="4"/></filter>
+                <linearGradient id="rc-mannequin-white" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset=".42" stopColor="#edf2fa"/><stop offset=".76" stopColor="#cbd5e1"/><stop offset="1" stopColor="#8b9bb2"/></linearGradient>
+                <linearGradient id="rc-mannequin-shadow" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#f8fbff"/><stop offset=".52" stopColor="#dce5f1"/><stop offset="1" stopColor="#8998ad"/></linearGradient>
+                <linearGradient id="rc-outfit-top" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={outfit.top}/><stop offset=".55" stopColor={outfit.top}/><stop offset="1" stopColor="#334155"/></linearGradient>
+                <linearGradient id="rc-outfit-bottom" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={outfit.bottom}/><stop offset=".6" stopColor="#172033"/><stop offset="1" stopColor="#070d19"/></linearGradient>
+                <linearGradient id="rc-shoe" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={outfit.shoes}/><stop offset="1" stopColor="#9aa8ba"/></linearGradient>
+                <filter id="rc-mannequin-shadow-blur"><feGaussianBlur stdDeviation="5"/></filter>
               </defs>
-              <ellipse cx="110" cy="376" rx="65" ry="8" fill="#020617" opacity=".5" filter="url(#rc-mannequin-shadow)"/>
-              <path d="M91 75 Q110 88 129 75 L132 105 Q110 119 88 105Z" fill="url(#rc-mannequin-white)"/>
-              <ellipse cx="110" cy="49" rx="34" ry="43" fill="url(#rc-mannequin-white)" />
-              <path d="M77 120 Q61 126 54 151 L43 220 Q42 232 53 235 Q65 237 69 224 L85 174 L87 247 L133 247 L135 174 L151 224 Q155 237 167 235 Q178 232 177 220 L166 151 Q159 126 143 120 Q110 108 77 120Z" fill="url(#rc-outfit-top)" stroke="#ffffff" strokeOpacity=".42" strokeWidth="2"/>
-              <path d="M84 121 Q110 147 136 121 L126 153 L94 153Z" fill="#fff" opacity=".28"/>
-              <path d="M87 246 L133 246 L141 333 Q143 345 130 348 L112 348 L108 278 L101 348 L82 348 Q69 345 71 333Z" fill="url(#rc-outfit-bottom)" stroke="#ffffff" strokeOpacity=".2" strokeWidth="2"/>
-              <path d="M82 348 L108 348 L107 363 Q105 371 93 371 L69 371 Q62 367 68 359Z" fill={outfit.shoes} stroke="#94a3b8" strokeWidth="2"/>
-              <path d="M112 348 L137 348 L153 359 Q159 367 151 371 L119 371 Q109 370 109 362Z" fill={outfit.shoes} stroke="#94a3b8" strokeWidth="2"/>
-              <path d="M53 151 Q39 175 30 204 Q27 214 37 219 Q48 222 53 211 L73 168" fill="none" stroke="url(#rc-mannequin-white)" strokeWidth="17" strokeLinecap="round"/>
-              <path d="M167 151 Q181 175 190 204 Q193 214 183 219 Q172 222 167 211 L147 168" fill="none" stroke="url(#rc-mannequin-white)" strokeWidth="17" strokeLinecap="round"/>
-              <path d="M30 204 Q22 219 34 225 L49 219" fill="none" stroke="url(#rc-mannequin-white)" strokeWidth="14" strokeLinecap="round"/>
-              <path d="M190 204 Q198 219 186 225 L171 219" fill="none" stroke="url(#rc-mannequin-white)" strokeWidth="14" strokeLinecap="round"/>
-              <path d="M93 135 Q110 143 127 135" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="2"/>
+              <ellipse cx="120" cy="416" rx="73" ry="8" fill="#020617" opacity=".62" filter="url(#rc-mannequin-shadow-blur)"/>
+              <path d="M101 76 Q120 91 139 76 L143 112 Q120 128 97 112Z" fill="url(#rc-mannequin-white)"/>
+              <ellipse cx="120" cy="48" rx="35" ry="43" fill="url(#rc-mannequin-white)" stroke="#fff" strokeOpacity=".62" strokeWidth="1.2"/>
+              <path d="M91 42 Q95 13 120 10 Q146 12 150 43" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round"/>
+              <path d="M91 113 Q92 91 120 89 Q148 91 149 113 L160 137 L80 137Z" fill="#17243b" stroke="#ffffff" strokeOpacity=".25" strokeWidth="2"/>
+              <path d="M101 111 Q120 126 139 111 L145 133 Q120 150 95 133Z" fill="#243b5d" stroke="#ffffff" strokeOpacity=".22"/>
+              <path d="M84 123 Q68 128 60 151 L42 219 Q38 235 52 241 Q65 246 72 231 L91 177 L91 258 Q120 272 149 258 L149 177 L168 231 Q175 246 188 241 Q202 235 198 219 L180 151 Q172 128 156 123 Q120 108 84 123Z" fill="url(#rc-outfit-top)" stroke="#ffffff" strokeOpacity=".38" strokeWidth="2"/>
+              <path d="M90 126 Q120 151 150 126 L145 156 Q120 173 95 156Z" fill="#ffffff" opacity=".13"/>
+              <path d="M107 132 L105 174 M133 132 L135 174" stroke="#dbeafe" strokeOpacity=".9" strokeWidth="2.2" strokeLinecap="round"/>
+              <circle cx="105" cy="176" r="2.4" fill="#dbeafe"/><circle cx="135" cy="176" r="2.4" fill="#dbeafe"/>
+              <path d="M91 204 Q120 197 149 204 L149 247 Q120 256 91 247Z" fill="#0b1426" opacity=".34" stroke="#dbeafe" strokeOpacity=".28" strokeWidth="1.5"/>
+              <path d="M98 210 Q120 216 142 210 M98 239 Q120 245 142 239" fill="none" stroke="#dbeafe" strokeOpacity=".25" strokeWidth="1.4"/>
+              <path d="M72 158 Q64 184 58 211 M168 158 Q176 184 182 211" fill="none" stroke="#ffffff" strokeOpacity=".18" strokeWidth="3" strokeLinecap="round"/>
+              <path d="M83 250 Q120 263 157 250 L155 270 Q120 283 85 270Z" fill="#263650" stroke="#ffffff" strokeOpacity=".3" strokeWidth="1.5"/>
+              <path d="M49 220 Q43 237 55 249 Q65 257 73 242 L83 213" fill="none" stroke="url(#rc-mannequin-shadow)" strokeWidth="17" strokeLinecap="round"/>
+              <path d="M191 220 Q197 237 185 249 Q175 257 167 242 L157 213" fill="none" stroke="url(#rc-mannequin-shadow)" strokeWidth="17" strokeLinecap="round"/>
+              <path d="M54 245 Q64 254 75 242 M186 245 Q176 254 165 242" fill="none" stroke="#e8eef7" strokeWidth="7" strokeLinecap="round"/>
+              <path d="M56 252 Q48 264 59 270 Q70 273 78 260 M184 252 Q192 264 181 270 Q170 273 162 260" fill="url(#rc-mannequin-white)"/>
+              <path d="M87 268 Q120 278 153 268 L161 373 Q162 386 148 388 L126 388 L120 311 L114 388 L91 388 Q78 386 79 373Z" fill="url(#rc-outfit-bottom)" stroke="#a9b8cc" strokeOpacity=".28" strokeWidth="1.5"/>
+              <path d="M120 281 L120 385" stroke="#aebdd0" strokeOpacity=".22" strokeWidth="1.5"/>
+              <path d="M86 302 L105 298 L103 342 L82 347Z M135 298 L154 302 L158 347 L137 342Z" fill="#0b1423" stroke="#aab9cc" strokeOpacity=".42" strokeWidth="1.5"/>
+              <path d="M85 304 L105 300 L104 312 L84 316Z M136 300 L155 304 L156 316 L136 312Z" fill="#26364f" stroke="#aab9cc" strokeOpacity=".34"/>
+              <path d="M87 368 Q99 376 113 370 M127 370 Q141 376 154 368" fill="none" stroke="#aab9cc" strokeOpacity=".3" strokeWidth="2"/>
+              <path d="M91 384 L113 384 L116 400 Q115 410 101 412 L67 412 Q59 409 66 399 L82 389Z" fill="url(#rc-shoe)" stroke="#ffffff" strokeWidth="1.6"/>
+              <path d="M127 384 L149 384 L158 391 L176 400 Q183 409 172 412 L136 412 Q123 411 124 401Z" fill="url(#rc-shoe)" stroke="#ffffff" strokeWidth="1.6"/>
+              <path d="M66 403 Q91 410 115 403 M126 403 Q151 410 176 403" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round"/>
+              <path d="M84 390 L103 390 M136 390 L154 390" stroke="#64748b" strokeOpacity=".65" strokeWidth="1.5"/>
+              <path d="M86 393 L102 400 M92 391 L107 398 M137 393 L153 400 M143 391 L158 398" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round"/>
+              <path d="M70 408 L111 408 M135 408 L172 408" stroke="#ffffff" strokeOpacity=".7" strokeWidth="1.4"/>
             </svg>
           )}
         </div>
@@ -683,6 +702,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   conversationListRef.current = conversationList;
   const internalHistorySignatureRef = useRef('');
   const skipInternalHistoryPushRef = useRef(false);
+  const exitBackTapAtRef = useRef(0);
 
   useEffect(() => {
     const currentSignature = `${tab}|${selectedConversation?.id || ''}`;
@@ -737,6 +757,47 @@ const voiceChunksRef = useRef<Blob[]>([]);
     internalHistoryRef.current.push({ tab, conversationId: selectedConversation?.id || null });
     window.history.pushState({ mrRichConnectInternal: true }, '', window.location.href);
   }, [tab, selectedConversation?.id]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: { remove: () => Promise<void> } | null = null;
+    let cancelled = false;
+    void App.addListener('backButton', () => {
+      if (publicProfile) { setPublicProfile(null); return; }
+      if (showProfile) { setShowProfile(false); setEditingProfile(false); return; }
+      if (groupInfoGroup) { setGroupInfoGroup(null); setGroupParticipantActionId(null); return; }
+      if (settingsGroup) { setSettingsGroup(null); return; }
+      if (inviteOpen) { setInviteOpen(false); return; }
+      if (announcementOpen) { setAnnouncementOpen(false); setAnnouncementComposerOpen(false); return; }
+      if (statusViewerOpen) { setStatusViewerOpen(false); return; }
+      if (statusComposerOpen) { setStatusComposerOpen(false); return; }
+      if (marketplaceOpen) { setMarketplaceOpen(false); return; }
+      if (showEmojiPicker) { setShowEmojiPicker(false); return; }
+      if (internalHistoryRef.current.length > 1) {
+        exitBackTapAtRef.current = 0;
+        window.history.back();
+        return;
+      }
+      if (selectedConversation) { closeConversationWithMotion(); return; }
+      if (tab !== 'Messages') { setTab('Messages'); return; }
+      const now = Date.now();
+      if (now - exitBackTapAtRef.current <= 2000) {
+        exitBackTapAtRef.current = 0;
+        void App.exitApp();
+        return;
+      }
+      exitBackTapAtRef.current = now;
+      setStatus('Press back again within 2 seconds to exit MR RICH CONNECT.');
+      setStatusType('info');
+    }).then(handle => {
+      if (cancelled) void handle.remove();
+      else listener = handle;
+    }).catch(error => console.warn('Android back-button listener unavailable:', error));
+    return () => {
+      cancelled = true;
+      if (listener) void listener.remove();
+    };
+  }, [tab, selectedConversation?.id, publicProfile, showProfile, groupInfoGroup, settingsGroup, inviteOpen, announcementOpen, statusViewerOpen, statusComposerOpen, marketplaceOpen, showEmojiPicker]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -3227,7 +3288,34 @@ async function playVoiceNote(message: ChatMessage) {
                     setReplyTo(null);
                   }}
                 >
-                  <span className="rc-inbox-avatar">
+                  <span
+                    className="rc-inbox-avatar rc-inbox-avatar-trigger"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={convo.kind === 'group' ? `Open ${convo.title} group details` : `View ${convo.title}'s profile`}
+                    onClick={e => {
+                      e.stopPropagation();
+                      if (convo.kind === 'person' && convo.otherUserId) {
+                        const member = profiles.find(p => p.id === convo.otherUserId);
+                        setPublicProfile(member || { id: convo.otherUserId, nickname: convo.title, level: null, college: null, school: null, department: null, avatar_url: convo.avatarUrl || null, premium_status: 'inactive', premium_title: null, total_online_seconds: 0 });
+                      } else {
+                        const group = groups.find(g => g.conversation_id === convo.id);
+                        if (group) void openGroupInfo(group);
+                      }
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault(); e.stopPropagation();
+                        if (convo.kind === 'person' && convo.otherUserId) {
+                          const member = profiles.find(p => p.id === convo.otherUserId);
+                          setPublicProfile(member || { id: convo.otherUserId, nickname: convo.title, level: null, college: null, school: null, department: null, avatar_url: convo.avatarUrl || null, premium_status: 'inactive', premium_title: null, total_online_seconds: 0 });
+                        } else {
+                          const group = groups.find(g => g.conversation_id === convo.id);
+                          if (group) void openGroupInfo(group);
+                        }
+                      }
+                    }}
+                  >
                     {convo.avatarUrl ? <img src={convo.avatarUrl} alt="" /> : convo.kind === 'group' ? <Users size={21}/> : <MessageCircle size={21}/>}
                   </span>
                   <span className="rc-inbox-copy">
@@ -3301,6 +3389,8 @@ async function playVoiceNote(message: ChatMessage) {
   ) : null;
 })()}
 </header><div ref={chatMessagesRef}
+           onCopy={e => { if (!(e.target as HTMLElement).closest('input,textarea,[contenteditable="true"]')) e.preventDefault(); }}
+           onCut={e => { if (!(e.target as HTMLElement).closest('input,textarea,[contenteditable="true"]')) e.preventDefault(); }}
            onScroll={handleChatScroll} className={`rc-chat-empty ${chatMessages.length === 0 ? 'is-empty' : ''}`} style={{display:'flex', flexDirection:'column', alignItems: chatMessages.length ? 'stretch' : 'center', gap:'12px', overflowY:'auto', justifyContent: chatMessages.length ? 'flex-start' : 'center'}}>{chatMessages.length === 0 ? <><MessageCircle size={28}/><strong>Your chat starts here</strong><p>Send the first message to begin.</p></> : chatMessages.map(message => {
           const mine = message.sender_id === userId;
           const groupChat = selectedConversation.kind === 'group';
@@ -3632,7 +3722,7 @@ async function playVoiceNote(message: ChatMessage) {
       {page.name === 'Requests' && <section className="rc-content-section">
         {incomingRequests.length > 0 ? <div className="rc-group-list">{incomingRequests.map(request => <article className="rc-person-card rc-request-slim" key={request.id}><div className="rc-request-top"><button type="button" className="rc-avatar rc-avatar-large rc-request-profile-trigger" onClick={() => setPublicProfile(profiles.find(p => p.id === request.sender_id) || { id: request.sender_id, nickname: request.sender_nickname, level: null, college: null, school: null, avatar_url: request.sender_avatar_url || null, premium_status: request.sender_premium_status || 'inactive', premium_title: request.sender_premium_title || null })}>{request.sender_avatar_url ? <img src={request.sender_avatar_url} alt=""/> : request.sender_nickname[0]?.toUpperCase() || 'M'}</button><div className="rc-request-details"><h3>@{request.sender_nickname}{request.sender_premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={15}/>} {request.sender_premium_status === 'active' && request.sender_premium_title && <small className="rc-premium-title">{request.sender_premium_title}</small>}</h3><p>Wants to start a private conversation.</p><small>{new Date(request.created_at).toLocaleDateString()}</small></div></div><div className="rc-request-actions"><button className="rc-secondary" disabled={requestBusy === request.id} onClick={() => void respondToRequest(request.id, 'decline')}>Decline</button><button className="rc-primary" disabled={requestBusy === request.id} onClick={() => void respondToRequest(request.id, 'accept')}>{requestBusy === request.id ? 'Please wait…' : 'Accept'}</button></div></article>)}</div> : <div className="rc-empty-state"><div className="rc-empty-icon"><Bell size={27}/></div><h2>{requests ? `${requests} pending request${requests === 1 ? '' : 's'}` : 'No new requests'}</h2><p>{requests ? 'A request exists, but the request details could not be loaded. Check the status message above and your Supabase policies.' : 'When someone sends you a message request, it will appear here.'}</p></div>}</section>}
 
-      {page.name === 'My Profile' && <section className="rc-profile-page">{profileExists ? <><div className="rc-profile-card rc-profile-card-holo"><ProfileAvatarScene profile={{ id: userId || 'self', nickname: nickname || profileForm.nickname, level: profileForm.level || null, college: profileForm.college || null, school: profileForm.school || null, department: profileForm.department || null, avatar_url: profileForm.avatar_url || null, premium_status: profiles.find(p => p.id === userId)?.premium_status || 'inactive', premium_title: profileForm.premium_title, total_online_seconds: profiles.find(p => p.id === userId)?.total_online_seconds || 0 }} /><label className="rc-avatar-upload-action"><Pencil size={15}/> {avatarUploading ? 'Uploading…' : 'Update avatar image'}<input className="rc-hidden-file" type="file" accept="image/*" onChange={e => void uploadAvatar(e.target.files?.[0])} disabled={avatarUploading}/></label><span className="rc-eyebrow">COMMUNITY PROFILE</span><h2>@{nickname}{profiles.find(p => p.id === userId)?.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{profiles.find(p => p.id === userId)?.premium_status === 'active' && profileForm.premium_title && <p className="rc-premium-title">{profileForm.premium_title}</p>}<div className="rc-lifetime-summary"><strong className={`rc-experience-title rc-rank-${getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds)}</strong><strong className="rc-lifetime-hours">{Math.floor((profiles.find(p => p.id === userId)?.total_online_seconds || 0) / 3600)} <span>lifetime hours</span></strong></div><div className="rc-referral-summary"><span>People invited</span><strong>{myReferralCount}</strong></div><button className="rc-primary" onClick={() => { setEditingProfile(true); setShowProfile(true); }}><Pencil size={16}/> Edit profile</button></div><div className="rc-privacy-card"><ShieldCheck size={20}/><div><strong>Your information stays private</strong><p>Your name, phone number, department and email aren't shown on your public profile.</p></div></div></> : <div className="rc-empty-state"><div className="rc-empty-icon"><UserRound size={27}/></div><h2>Create your profile</h2><p>Choose a nickname and add your school details to join the community.</p><button className="rc-primary" onClick={openProfileEditor}>Create profile <Plus size={16}/></button></div>}{<section className="rc-content-section rc-online-rankings"><div className="rc-section-title"><div><h2>Community rankings</h2><p>Members ranked by recorded online hours.</p></div></div><div className="rc-group-list">{(() => { const ranked = [...profiles].sort((a,b)=>rankingSeconds(b)-rankingSeconds(a)); const top = ranked.slice(0,10); const meIndex = ranked.findIndex(p => p.id === userId); if (meIndex >= 10 && meIndex >= 0) top.push(ranked[meIndex]); return top.map(p => { const rank = ranked.findIndex(r => r.id === p.id) + 1; return <div className={`rc-group-row ${p.id === userId ? 'rc-current-rank' : ''}`} key={p.id}><span className="rc-group-icon">#{rank > 999 ? '999+' : rank}</span><span className="rc-group-info"><strong>@{p.nickname}{p.premium_status === 'active' ? ' ★' : ''}</strong><small className={`rc-rank-${getExperienceTitle(p.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(p.total_online_seconds)}{p.premium_status === 'active' && p.premium_title ? ` · ${p.premium_title}` : ''}</small></span><span className="rc-arrow">{Math.floor(rankingSeconds(p)/3600)}<span className="rc-hour-unit">h</span></span></div>; }); })()}</div></section>}</section>}
+      {page.name === 'My Profile' && <section className="rc-profile-page">{profileExists ? <><div className="rc-profile-card rc-profile-card-holo"><ProfileAvatarScene profile={{ id: userId || 'self', nickname: nickname || profileForm.nickname, level: profileForm.level || null, college: profileForm.college || null, school: profileForm.school || null, department: profileForm.department || null, avatar_url: profileForm.avatar_url || null, premium_status: profiles.find(p => p.id === userId)?.premium_status || 'inactive', premium_title: profileForm.premium_title, total_online_seconds: profiles.find(p => p.id === userId)?.total_online_seconds || 0 }} /><div className="rc-profile-avatar-actions"><label className="rc-avatar-upload-action"><Pencil size={15}/> {avatarUploading ? 'Uploading…' : 'Update Avatar Image'}<input className="rc-hidden-file" type="file" accept="image/*" onChange={e => void uploadAvatar(e.target.files?.[0])} disabled={avatarUploading}/></label><span className="rc-eyebrow">COMMUNITY PROFILE</span></div><h2>@{nickname}{profiles.find(p => p.id === userId)?.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{profiles.find(p => p.id === userId)?.premium_status === 'active' && profileForm.premium_title && <p className="rc-premium-title">{profileForm.premium_title}</p>}<div className="rc-lifetime-summary"><strong className={`rc-experience-title rc-rank-${getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds)}</strong><strong className="rc-lifetime-hours">{Math.floor((profiles.find(p => p.id === userId)?.total_online_seconds || 0) / 3600)} <span>lifetime hours</span></strong></div><div className="rc-referral-summary"><span>People invited</span><strong>{myReferralCount}</strong></div><button className="rc-primary" onClick={() => { setEditingProfile(true); setShowProfile(true); }}><Pencil size={16}/> Edit profile</button></div><div className="rc-privacy-card"><ShieldCheck size={20}/><div><strong>Your information stays private</strong><p>Your name, phone number, department and email aren't shown on your public profile.</p></div></div></> : <div className="rc-empty-state"><div className="rc-empty-icon"><UserRound size={27}/></div><h2>Create your profile</h2><p>Choose a nickname and add your school details to join the community.</p><button className="rc-primary" onClick={openProfileEditor}>Create profile <Plus size={16}/></button></div>}{<section className="rc-content-section rc-online-rankings"><div className="rc-section-title"><div><h2>Community rankings</h2><p>Members ranked by recorded online hours.</p></div></div><div className="rc-group-list">{(() => { const ranked = [...profiles].sort((a,b)=>rankingSeconds(b)-rankingSeconds(a)); const top = ranked.slice(0,10); const meIndex = ranked.findIndex(p => p.id === userId); if (meIndex >= 10 && meIndex >= 0) top.push(ranked[meIndex]); return top.map(p => { const rank = ranked.findIndex(r => r.id === p.id) + 1; return <div className={`rc-group-row ${p.id === userId ? 'rc-current-rank' : ''}`} key={p.id}><span className="rc-group-icon">#{rank > 999 ? '999+' : rank}</span><span className="rc-group-info"><strong>@{p.nickname}{p.premium_status === 'active' ? ' ★' : ''}</strong><small className={`rc-rank-${getExperienceTitle(p.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(p.total_online_seconds)}{p.premium_status === 'active' && p.premium_title ? ` · ${p.premium_title}` : ''}</small></span><span className="rc-arrow">{Math.floor(rankingSeconds(p)/3600)}<span className="rc-hour-unit">h</span></span></div>; }); })()}</div></section>}</section>}
 
       {page.name === 'Premium' && <section className="rc-content-section rc-premium-page">
         <button className="rc-secondary rc-premium-back" onClick={() => setTab('My Profile')}><ArrowLeft size={16}/> Back to profile</button>
@@ -3837,8 +3927,10 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-holo-tag-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
       .rc-holo-tag-copy small{color:#a9dfff;font-size:8px;font-weight:800;letter-spacing:.9px}
       .rc-holo-tag-copy strong{color:#e7f4ff;font-size:clamp(11px,1.6vw,14px);font-weight:750;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 0 8px rgba(70,166,255,.2)}
-      .rc-avatar-upload-action{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:9px auto 3px;padding:8px 12px;border:1px solid rgba(58,157,255,.35);border-radius:999px;background:rgba(14,38,78,.38);color:#cbeaff;font-size:11px;font-weight:700;cursor:pointer}
+      .rc-profile-avatar-actions{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;margin:8px auto 4px;text-align:center}
+      .rc-avatar-upload-action{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:0 auto 5px;padding:8px 12px;border:1px solid rgba(58,157,255,.35);border-radius:999px;background:rgba(14,38,78,.38);color:#cbeaff;font-size:11px;font-weight:700;cursor:pointer}
       .rc-avatar-upload-action input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+      .rc-profile-avatar-actions .rc-eyebrow{display:block;margin:0 auto;text-align:center;font-size:9px;letter-spacing:1.8px;color:#8dbdf4}
       .rc-profile-card-holo h2{margin:9px 0 5px;font-size:21px!important}
       .rc-profile-card-holo .rc-lifetime-summary{margin-top:10px!important}
       .rc-public-profile-card-holo{width:min(100%,590px)!important;padding:14px!important;background:#03050d!important;border-color:rgba(65,145,255,.42)!important;box-shadow:0 0 28px rgba(0,102,255,.14)!important}
@@ -5642,7 +5734,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell .rc-inbox-space::before {
         content:""!important;position:absolute!important;inset:0!important;z-index:0!important;
         pointer-events:none!important;opacity:.82!important;
-        animation:rc-space-twinkle 4.8s ease-in-out infinite alternate!important;
+        animation:rc-space-drift 34s linear infinite,rc-space-twinkle 4.8s ease-in-out infinite alternate!important;
         background-image:
           radial-gradient(circle at 13% 43%,#fff 0 1px,transparent 1.7px),
           radial-gradient(circle at 25% 9%,rgba(255,255,255,.8) 0 1px,transparent 1.7px),
@@ -5658,6 +5750,7 @@ async function playVoiceNote(message: ChatMessage) {
         line-height:1!important;text-shadow:0 0 9px rgba(145,190,255,.7)!important;pointer-events:none!important;
         animation:rc-space-sparkle 3.1s ease-in-out infinite!important;
       }
+      @keyframes rc-space-drift { 0%{background-position:0 0} 100%{background-position:110px 150px} }
       @keyframes rc-space-twinkle { 0%,100%{opacity:.35} 45%{opacity:.95} 70%{opacity:.58} }
       @keyframes rc-space-sparkle { 0%,100%{opacity:.3;transform:scale(.78) rotate(0deg)} 50%{opacity:1;transform:scale(1.18) rotate(18deg)} }
       @media(prefers-reduced-motion:reduce){.rc-shell .rc-inbox-space::before,.rc-shell .rc-inbox-space::after{animation:none!important;opacity:.82!important}}
