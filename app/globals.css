@@ -250,3 +250,6 @@
 .rc-feed-comments-page form input{flex:1;min-width:0;border:1px solid #29364b;border-radius:14px;padding:13px 14px;background:#151c2b;color:#fff;font-size:14px;outline:none}
 .rc-feed-comments-page form button{width:46px;flex:0 0 46px;border:0;border-radius:13px;background:#2878ff;color:#fff;display:grid;place-items:center}
 .rc-feed-comments-page form button:disabled{opacity:.45}
+
+/* Campus feed viewer owns vertical gestures so the filmstrip follows the finger. */
+.rc-status-viewer { touch-action: none; }
