@@ -8,7 +8,7 @@ import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { createClient } from '@/lib/supabase';
 import {
-  Bell, Crown, Hash, LogIn, LogOut, MessageCircle, Search, ShieldCheck,
+  Bell, Crown, Hash, Heart, MessageSquare, Repeat, Newspaper, LogIn, LogOut, MessageCircle, Search, ShieldCheck,
   Users, UserRound, Wifi, Pencil, Plus, Send, Smile, ArrowLeft, RefreshCw,
   X, Sparkles, Zap, ArrowDown, Store, Settings, CircleDot, Check, Megaphone, BadgeCheck,
   Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download
@@ -107,6 +107,7 @@ const NAV_ITEMS = [
   { name: 'Messages', icon: MessageCircle, hint: 'Your Conversations Will Appear Here.' },
   { name: 'Discover', icon: Search, hint: 'Find People Online' },
   { name: 'Groups', icon: Users, hint: 'Find Your Community' },
+  { name: 'Feed', icon: Newspaper, hint: 'Campus Feed' },
   { name: 'Requests', icon: Bell, hint: 'Your Message Requests' },
   { name: 'My Profile', icon: UserRound, hint: 'Your Profile' },
   { name: 'Premium', icon: Crown, hint: 'Unlock Premium Membership' },
@@ -611,6 +612,14 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [statusPaused, setStatusPaused] = useState(false);
   const [statusRemainingMs, setStatusRemainingMs] = useState(5000);
   const [statusProgressRun, setStatusProgressRun] = useState(0);
+  const [feedLikeCounts, setFeedLikeCounts] = useState<Record<string, number>>({});
+  const [feedLikedIds, setFeedLikedIds] = useState<string[]>([]);
+  const [feedCommentCounts, setFeedCommentCounts] = useState<Record<string, number>>({});
+  const [feedComments, setFeedComments] = useState<any[]>([]);
+  const [feedCommentDraft, setFeedCommentDraft] = useState('');
+  const [feedCommentOpen, setFeedCommentOpen] = useState(false);
+  const [feedActionBusy, setFeedActionBusy] = useState(false);
+  const feedTouchStart = useRef<{x:number;y:number}|null>(null);
   const statusStartedAt = useRef<number>(0);
   const statusTimer = useRef<number | null>(null);
   const [marketplaceOpen, setMarketplaceOpen] = useState(false);
@@ -1045,7 +1054,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     if (userId && tab === 'Requests') void loadIncomingRequests();
-  }, [userId, tab, loadIncomingRequests]);
+    if (userId && tab === 'Feed') void loadStatuses();
+  }, [userId, tab, loadIncomingRequests, loadStatuses]);
 
   const loadProfile = useCallback(async (id: string) => {
     if (!supabase) return;
@@ -1434,7 +1444,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
 
   const currentRankTitle = getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds);
   const canPostStatus = Boolean(userId);
-  async function loadStatuses() {
+  const loadStatuses = useCallback(async () => {
     if (!supabase) return;
     // Keep this query independent of PostgREST relationship inference so a
     // profile foreign-key ambiguity cannot make a successful status invisible.
@@ -1449,7 +1459,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       return;
     }
     setStatusRows(data || []);
-  }
+    }, [supabase]);
 
   async function publishStatus() {
     if (!supabase || !userId) {
@@ -1479,6 +1489,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
     }
 
     setStatusBusy(true);
+    const optimisticId = `pending-${Date.now()}`;
+    const optimisticPreview = URL.createObjectURL(statusImage);
+    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,image_preview:optimisticPreview,caption:statusCaption.trim().slice(0,200),created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
     let uploadedPath = '';
     try {
       // Normalize phone-camera formats to WebP/JPEG where the browser can decode
@@ -1521,7 +1534,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
         .insert({
           user_id: userId,
           image_path: path,
-          caption: statusCaption.trim().slice(0, 500),
+          caption: statusCaption.trim().slice(0, 200),
           link_url: statusLink.trim() || null
         });
 
@@ -1538,10 +1551,14 @@ const voiceChunksRef = useRef<Blob[]>([]);
       setStatusLink('');
       setStatusImage(null);
       await loadStatuses();
+      setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
+      URL.revokeObjectURL(optimisticPreview);
       setStatusType('success');
-      setStatus('Status published successfully. It will remain visible for 12 hours.');
+      setStatus('Feed published successfully. It will remain visible for 12 hours.');
     } catch (error) {
       if (uploadedPath) { try { await supabase.storage.from('status-images').remove([uploadedPath]); } catch {} }
+      setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
+      URL.revokeObjectURL(optimisticPreview);
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
       setStatusType('error');
       setStatus(`Status was not published. ${message}`);
@@ -1598,13 +1615,69 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (!supabase || !userId) return;
     // The feed already contains the rows permitted by RLS. Re-querying here
     // can fail under a stricter per-row policy and leave the viewer unopened.
-    const activeRows = statusRows
-      .filter((row:any) => row.user_id === userIdToView && new Date(row.expires_at).getTime() > Date.now())
-      .sort((a:any,b:any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-    if (!activeRows.length) { setStatus('No active status available.'); setStatusType('error'); return; }
-    setStatusViewerItems(activeRows);
-    setStatusViewerIndex(0);setStatusViewerOpen(true);
-    void supabase.from('status_views').upsert(activeRows.map((row:any)=>({status_id:row.id,viewer_id:userId})),{onConflict:'status_id,viewer_id'});
+    const activeRows = statusRows.filter((row:any) => new Date(row.expires_at).getTime() > Date.now());
+    const userOrder = Array.from(new Set(activeRows.map((row:any)=>row.user_id)));
+    const orderedUsers = [userIdToView, ...userOrder.filter((id:any)=>id!==userIdToView)];
+    const orderedRows = orderedUsers.flatMap((id:any)=>activeRows.filter((row:any)=>row.user_id===id).sort((a:any,b:any)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime()));
+    const startIndex = orderedRows.findIndex((row:any)=>row.user_id===userIdToView);
+    if (startIndex < 0) { setStatus('No active feed available.'); setStatusType('error'); return; }
+    setStatusViewerItems(orderedRows);
+    setStatusViewerIndex(startIndex);setStatusViewerOpen(true);
+    void supabase.from('status_views').upsert(orderedRows.filter((row:any)=>row.user_id===userIdToView).map((row:any)=>({status_id:row.id,viewer_id:userId})),{onConflict:'status_id,viewer_id'});
+  }
+  async function loadFeedEngagement(statusId:string) {
+    if (!supabase || !statusId) return;
+    const [{data:likes},{data:comments},{data:mine}] = await Promise.all([
+      supabase.from('feed_likes').select('id').eq('status_id',statusId),
+      supabase.from('feed_comments').select('id').eq('status_id',statusId),
+      supabase.from('feed_likes').select('id').eq('status_id',statusId).eq('user_id',userId)
+    ]);
+    setFeedLikeCounts(old=>({...old,[statusId]:likes?.length||0}));
+    setFeedCommentCounts(old=>({...old,[statusId]:comments?.length||0}));
+    setFeedLikedIds(old=>mine?.length?[...new Set([...old,statusId])]:old.filter(id=>id!==statusId));
+  }
+  async function toggleFeedLike() {
+    const item=statusViewerItems[statusViewerIndex]; if(!supabase||!userId||!item||feedActionBusy)return;
+    const liked=feedLikedIds.includes(item.id);
+    setFeedLikedIds(old=>liked?old.filter(id=>id!==item.id):[...old,item.id]);
+    setFeedLikeCounts(old=>({...old,[item.id]:Math.max(0,(old[item.id]||0)+(liked?-1:1))}));
+    const result=liked
+      ? await supabase.from('feed_likes').delete().eq('status_id',item.id).eq('user_id',userId)
+      : await supabase.from('feed_likes').insert({status_id:item.id,user_id:userId});
+    if(result.error){setStatus(`Could not update like: ${result.error.message}`);setStatusType('error');void loadFeedEngagement(item.id);}
+  }
+  async function openFeedComments() {
+    const item=statusViewerItems[statusViewerIndex]; if(!supabase||!item)return;
+    const {data,error}=await supabase.from('feed_comments').select('id,user_id,body,created_at').eq('status_id',item.id).order('created_at',{ascending:true});
+    if(error){setStatus(`Could not load comments: ${error.message}`);setStatusType('error');return;}
+    const ids=[...new Set((data||[]).map((c:any)=>c.user_id))];
+    const {data:authors}=ids.length?await supabase.from('profiles').select('id,nickname,avatar_url').in('id',ids):{data:[] as any[]};
+    const names=new Map((authors||[]).map((p:any)=>[p.id,p.nickname]));
+    setFeedComments((data||[]).map((c:any)=>({...c,nickname:names.get(c.user_id)||'Member'})));
+    setFeedCommentOpen(true);
+  }
+  async function postFeedComment() {
+    const item=statusViewerItems[statusViewerIndex]; const body=feedCommentDraft.trim();
+    if(!supabase||!userId||!item||!body||feedActionBusy)return;
+    setFeedActionBusy(true);
+    const {error}=await supabase.from('feed_comments').insert({status_id:item.id,user_id:userId,body:body.slice(0,200)});
+    if(error){setStatus(`Could not post comment: ${error.message}`);setStatusType('error');}
+    else{setFeedCommentDraft('');await openFeedComments();setFeedCommentCounts(old=>({...old,[item.id]:(old[item.id]||0)+1}));}
+    setFeedActionBusy(false);
+  }
+  async function repostFeed() {
+    const item=statusViewerItems[statusViewerIndex]; if(!supabase||!userId||!item||feedActionBusy)return;
+    setFeedActionBusy(true);
+    const optimisticId=`pending-repost-${Date.now()}`;
+    setStatusRows(old=>[{...item,id:optimisticId,user_id:userId,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
+    const destination=`${userId}/${Date.now()}-repost-${item.id}.jpg`;
+    setStatus('Reposting feed…');setStatusType('info');
+    const {error:copyError}=await supabase.storage.from('status-images').copy(item.image_path,destination);
+    if(copyError){setStatusRows(old=>old.filter(row=>row.id!==optimisticId));setStatus(`Could not repost feed: ${copyError.message}`);setStatusType('error');setFeedActionBusy(false);return;}
+    const {error}=await supabase.from('user_statuses').insert({user_id:userId,image_path:destination,caption:item.caption,link_url:item.link_url||null});
+    if(error){await supabase.storage.from('status-images').remove([destination]);setStatusRows(old=>old.filter(row=>row.id!==optimisticId));setStatus(`Could not repost feed: ${error.message}`);setStatusType('error');}
+    else{setStatus('Feed reposted to your feed.');setStatusType('success');await loadStatuses();setStatusRows(old=>old.filter(row=>row.id!==optimisticId));}
+    setFeedActionBusy(false);
   }
   const loadAnnouncements = useCallback(async () => {
     if (!supabase) return;
@@ -3238,7 +3311,8 @@ async function playVoiceNote(message: ChatMessage) {
         {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button>}
       </div>
     </header>
-      <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}<h1>{page.name === 'Messages' ? 'Messages' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
+      <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile', 'Feed'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Requests' && <button type="button" className="rc-icon-btn rc-requests-back-button" aria-label="Back to Messages" onClick={() => setTab('Messages')}><ArrowLeft size={18}/></button>}{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}<h1>{page.name === 'Messages' ? 'Messages' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Feed' ? 'Campus Feed' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
+        {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-message-requests-button" aria-label={`Message requests${requests ? `, ${requests} pending` : ''}`} onClick={() => { setTab('Requests'); void loadIncomingRequests(); }}><Bell size={19}/>{requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}</button>}
         {page.name === 'Messages' && userId && isAdmin && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
         {page.name === 'Requests' && <button className="rc-icon-btn" aria-label="Refresh message requests" onClick={() => void loadIncomingRequests()}><RefreshCw size={18}/></button>}
         {page.name === 'Groups' && <button className="rc-primary" onClick={() => setShowGroup(true)}><Plus size={17}/> Create group</button>}
@@ -3719,6 +3793,27 @@ async function playVoiceNote(message: ChatMessage) {
 </div>)}</div>{groups.length === 0 &&
 <div className="rc-empty-state"><div className="rc-empty-icon"><Users size={27}/></div><h2>No groups yet</h2><p>Create the first group for your community.</p><button className="rc-primary" onClick={() => setShowGroup(true)}><Plus size={16}/> Create group</button></div>}</section>}
 
+      {page.name === 'Feed' && <section className="rc-content-section rc-campus-feed-list">
+        {(() => {
+          const grouped = Array.from(new Map(statusRows.reduce((acc:any[], row:any) => {
+            if (!acc.some(x => x.user_id === row.user_id)) acc.push(row);
+            return acc;
+          }, []).map((row:any) => [row.user_id, row])).values()) as any[];
+          if (userId && !grouped.some((row:any)=>row.user_id===userId)) grouped.unshift({id:null,user_id:userId,image_path:null,created_at:new Date().toISOString()});
+          grouped.sort((a:any,b:any) => a.user_id === userId ? -1 : b.user_id === userId ? 1 : new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
+          return grouped.length ? grouped.map((row:any) => {
+            const member = profiles.find(p => p.id === row.user_id);
+            const avatar = row.image_preview || (row.image_path ? supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl : null) || member?.avatar_url;
+            return <button type="button" className="rc-campus-feed-row" key={row.user_id} onClick={() => row.pending ? undefined : row.id ? void openStatusViewer(row.user_id) : (setStatusOpen(true),setStatusComposerOpen(true))}>
+              <span className="rc-campus-feed-avatar">{avatar ? <img src={avatar} alt=""/> : <UserRound size={24}/>}</span>
+              <span className="rc-campus-feed-identity"><strong>{row.user_id === userId ? 'Your Feed' : `@${member?.nickname || 'Member'}`}</strong><small>@{member?.nickname || 'Member'} · {member?.level || 'Campus member'}</small>{row.pending && <small className="rc-campus-feed-pending">Sending feed…</small>}</span>
+              <span className="rc-campus-feed-preview">{row.image_preview ? <img src={row.image_preview} alt=""/> : row.image_path ? <img src={supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl} alt=""/> : null}</span>
+            </button>;
+          }) : <div className="rc-empty-state"><div className="rc-empty-icon"><Newspaper size={26}/></div><h2>Your campus feed is quiet</h2><p>Share a moment or check back when your community posts.</p><button type="button" onClick={() => {setStatusOpen(true);void loadStatuses();}}>Create a feed <Plus size={15}/></button></div>;
+        })()}
+        <button type="button" className="rc-feature-fab" onClick={() => {setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={19}/> Add Feed</button>
+      </section>}
+
       {page.name === 'Requests' && <section className="rc-content-section">
         {incomingRequests.length > 0 ? <div className="rc-group-list">{incomingRequests.map(request => <article className="rc-person-card rc-request-slim" key={request.id}><div className="rc-request-top"><button type="button" className="rc-avatar rc-avatar-large rc-request-profile-trigger" onClick={() => setPublicProfile(profiles.find(p => p.id === request.sender_id) || { id: request.sender_id, nickname: request.sender_nickname, level: null, college: null, school: null, avatar_url: request.sender_avatar_url || null, premium_status: request.sender_premium_status || 'inactive', premium_title: request.sender_premium_title || null })}>{request.sender_avatar_url ? <img src={request.sender_avatar_url} alt=""/> : request.sender_nickname[0]?.toUpperCase() || 'M'}</button><div className="rc-request-details"><h3>@{request.sender_nickname}{request.sender_premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={15}/>} {request.sender_premium_status === 'active' && request.sender_premium_title && <small className="rc-premium-title">{request.sender_premium_title}</small>}</h3><p>Wants to start a private conversation.</p><small>{new Date(request.created_at).toLocaleDateString()}</small></div></div><div className="rc-request-actions"><button className="rc-secondary" disabled={requestBusy === request.id} onClick={() => void respondToRequest(request.id, 'decline')}>Decline</button><button className="rc-primary" disabled={requestBusy === request.id} onClick={() => void respondToRequest(request.id, 'accept')}>{requestBusy === request.id ? 'Please wait…' : 'Accept'}</button></div></article>)}</div> : <div className="rc-empty-state"><div className="rc-empty-icon"><Bell size={27}/></div><h2>{requests ? `${requests} pending request${requests === 1 ? '' : 's'}` : 'No new requests'}</h2><p>{requests ? 'A request exists, but the request details could not be loaded. Check the status message above and your Supabase policies.' : 'When someone sends you a message request, it will appear here.'}</p></div>}</section>}
 
@@ -3753,12 +3848,12 @@ async function playVoiceNote(message: ChatMessage) {
 
 
 
-    {userId && !selectedConversation && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
+    {userId && !selectedConversation && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium' && item.name !== 'Requests').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
 
     {userId && tab === 'My Profile' && !selectedConversation && !showProfile && !showGroup && !marketplaceOpen && <button className="rc-floating-premium" onClick={() => setTab('Premium')}><Crown size={17}/> Premium</button>}
     {userId && !selectedConversation && !showProfile && !showGroup && !showEmojiPicker && !marketplaceOpen && !inviteOpen && <div className="rc-features-wrap" style={invitePosition ? { left: invitePosition.x, top: invitePosition.y, right: 'auto', bottom: 'auto' } : undefined}>
       <button type="button" className="rc-features-button" onPointerDown={e => { inviteWasDragged.current=false; const r=e.currentTarget.getBoundingClientRect(); inviteDrag.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:invitePosition?.x??r.left,originY:invitePosition?.y??r.top}; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e=>{const d=inviteDrag.current;if(!d||d.pointerId!==e.pointerId)return;if(Math.abs(e.clientX-d.startX)>5||Math.abs(e.clientY-d.startY)>5)inviteWasDragged.current=true;const r=e.currentTarget.getBoundingClientRect();const minY=Math.min(220,Math.max(8,window.innerHeight-r.height-8));setInvitePosition({x:Math.max(8,Math.min(window.innerWidth-r.width-8,d.originX+e.clientX-d.startX)),y:Math.max(minY,Math.min(window.innerHeight-r.height-8,d.originY+e.clientY-d.startY))});}} onPointerUp={e=>{if(inviteDrag.current?.pointerId===e.pointerId)inviteDrag.current=null;}} onPointerCancel={()=>{inviteDrag.current=null;}} onClick={()=>{if(inviteWasDragged.current){inviteWasDragged.current=false;return;}setFeaturesMenuOpen(v=>!v);}} aria-label="Open Features menu" aria-expanded={featuresMenuOpen}><Sparkles size={22}/>{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount>99?'99+':unreadAnnouncementCount}</i>}</button>
-      {featuresMenuOpen&&<div className="rc-features-menu"><button onClick={()=>{setFeaturesMenuOpen(false);setMatchMakerOpen(true);setMatchGenerated(false);}}> <Users size={17}/> Match Maker</button><button onClick={()=>{setFeaturesMenuOpen(false);setContestOpen(true);setActiveContest(null);setContestResults(null);void loadContests();}}> <Trophy size={17}/> Contest</button><button onClick={()=>{setFeaturesMenuOpen(false);setStatusOpen(true);void loadStatuses();}}> <CircleDot size={17}/> Status</button><button onClick={()=>{setFeaturesMenuOpen(false);setMarketplaceOpen(true);}}><Store size={17}/> Marketplace</button><button onClick={()=>{setFeaturesMenuOpen(false);void openInviteCard();}}><UserPlus size={17}/> Invite</button><button onClick={()=>{setFeaturesMenuOpen(false);void loadAnnouncements();setAnnouncementOpen(true);setUnreadAnnouncementCount(0);}}><Megaphone size={17}/> Announcements{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount}</i>}</button></div>}
+      {featuresMenuOpen&&<div className="rc-features-menu"><button onClick={()=>{setFeaturesMenuOpen(false);setMatchMakerOpen(true);setMatchGenerated(false);}}> <Users size={17}/> Match Maker</button><button onClick={()=>{setFeaturesMenuOpen(false);setContestOpen(true);setActiveContest(null);setContestResults(null);void loadContests();}}> <Trophy size={17}/> Contest</button><button onClick={()=>{setFeaturesMenuOpen(false);setStatusOpen(true);void loadStatuses();}}> <CircleDot size={17}/> Feed</button><button onClick={()=>{setFeaturesMenuOpen(false);setMarketplaceOpen(true);}}><Store size={17}/> Marketplace</button><button onClick={()=>{setFeaturesMenuOpen(false);void openInviteCard();}}><UserPlus size={17}/> Invite</button><button onClick={()=>{setFeaturesMenuOpen(false);void loadAnnouncements();setAnnouncementOpen(true);setUnreadAnnouncementCount(0);}}><Megaphone size={17}/> Announcements{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount}</i>}</button></div>}
     </div>}
 
 
@@ -3799,23 +3894,21 @@ async function playVoiceNote(message: ChatMessage) {
         >
           {statusViewerItems[statusViewerIndex] && <>
             <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/>
-            <div className="rc-status-progress-track" aria-hidden="true">
-              <span key={statusProgressRun} className="rc-status-progress-bar" style={{ animationDuration: '5000ms', animationPlayState: statusPaused ? 'paused' : 'running' }}/>
+            <div className="rc-status-progress-track rc-feed-progress-track" aria-hidden="true">
+              {statusViewerItems.filter((item:any)=>item.user_id===statusViewerItems[statusViewerIndex].user_id).map((item:any, index:number, arr:any[]) => { const currentIndex=arr.findIndex(x=>x.id===statusViewerItems[statusViewerIndex].id); return <span className={`rc-feed-progress-segment ${index < currentIndex ? 'is-complete' : ''}`} key={item.id}><i className={index === currentIndex ? 'is-current' : ''} key={`${item.id}-${statusProgressRun}`} style={index === currentIndex ? {animationDuration:'5000ms',animationPlayState:statusPaused?'paused':'running'} : undefined}/></span>; })}
             </div>
+            {(() => { const poster = profiles.find(p => p.id === statusViewerItems[statusViewerIndex].user_id); return <div className="rc-feed-poster"><strong>@{poster?.nickname || 'Member'}</strong><span>{poster?.level || 'Campus member'} · {poster?.department || poster?.college || ''}</span></div>; })()}
             <button type="button" className="rc-status-close" onClick={() => setStatusViewerOpen(false)} aria-label="Close status"><X size={22}/></button>
             <button type="button" className="rc-status-tap-zone previous" aria-label="Previous status" onClick={() => moveStatusViewer(-1)}/>
             <button type="button" className="rc-status-tap-zone next" aria-label="Next status" onClick={() => moveStatusViewer(1)}/>
-            <div className="rc-status-caption">
-              <p>{statusViewerItems[statusViewerIndex].caption}</p>
+            <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>
+            <div className="rc-feed-actions" onPointerDown={e=>e.stopPropagation()}>
+              <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();void toggleFeedLike();}}><Heart size={25} fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'currentColor':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
+              <button type="button" aria-label="Comment on feed" onClick={e=>{e.stopPropagation();void openFeedComments();}}><MessageSquare size={24}/><small>{feedCommentCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
+              <button type="button" aria-label="Repost feed" onClick={e=>{e.stopPropagation();void repostFeed();}}><Repeat size={24}/><small>Repost</small></button>
+              {(() => { const poster=profiles.find(p=>p.id===statusViewerItems[statusViewerIndex].user_id); return <span className="rc-feed-poster-avatar">{poster?.avatar_url?<img src={poster.avatar_url} alt=""/>:<UserRound size={21}/>}</span>; })()}
             </div>
-            <a
-              className={`rc-status-visit-link ${!statusViewerItems[statusViewerIndex].link_url ? 'is-disabled' : ''}`}
-              href={statusViewerItems[statusViewerIndex].link_url || undefined}
-              target="_blank"
-              rel="noreferrer"
-              aria-disabled={!statusViewerItems[statusViewerIndex].link_url}
-              onClick={e => { e.stopPropagation(); if (!statusViewerItems[statusViewerIndex].link_url) e.preventDefault(); }}
-            >Visit Link</a>
+            {statusViewerItems[statusViewerIndex].link_url && <a className="rc-status-visit-link" href={statusViewerItems[statusViewerIndex].link_url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Visit Link</a>}
           </>}
         </section>
       </div>,
@@ -3824,23 +3917,23 @@ async function playVoiceNote(message: ChatMessage) {
     {statusOpen && <div className="rc-status-page">
       <header className="rc-status-page-header">
         <button type="button" className="rc-icon-btn" onClick={()=>{if(statusComposerOpen){setStatusComposerOpen(false);}else{setStatusOpen(false);}}} aria-label="Back"><ArrowLeft size={20}/></button>
-        <div><h1>Status</h1><p>Share a moment with your community</p></div>
+        <div><h1>Campus Feed</h1><p>Share a moment with your community</p></div>
       </header>
       <div className="rc-status-page-content">
-        {statusComposerOpen && <div className="rc-feature-compose-page"><div className="rc-feature-compose-top"><button type="button" className="rc-icon-btn" onClick={()=>setStatusComposerOpen(false)} aria-label="Back to statuses"><ArrowLeft size={20}/></button><strong>New status</strong></div><form className="rc-status-compose-page" onSubmit={e=>{e.preventDefault();void publishStatus();}}>
-          <h2>Create status</h2>
+        {statusComposerOpen && <div className="rc-feature-compose-page"><div className="rc-feature-compose-top"><button type="button" className="rc-icon-btn" onClick={()=>setStatusComposerOpen(false)} aria-label="Back to statuses"><ArrowLeft size={20}/></button><strong>New feed</strong></div><form className="rc-status-compose-page" onSubmit={e=>{e.preventDefault();void publishStatus();}}>
+          <h2>Create a feed post</h2>
           {canPostStatus ? <>
             <input ref={statusFileInputRef} className="rc-status-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/*" onChange={e=>setStatusImage(e.target.files?.[0]||null)} required />
             <button type="button" className={`rc-status-photo-button ${statusImage ? 'has-image' : ''}`} onClick={()=>statusFileInputRef.current?.click()}>
               <ImagePlus size={22}/><span>{statusImage ? statusImage.name : 'Add a photo'}</span>
             </button>
-            <label className="rc-status-caption-field">Caption<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value)} maxLength={500} placeholder="Write a caption…" required/></label>
+            <label className="rc-status-caption-field">Caption<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value)} maxLength={200} placeholder="Write a caption…" required/></label>
             <button type="button" className={`rc-status-link-toggle ${statusLinkOpen || statusLink ? 'active' : ''}`} onClick={()=>setStatusLinkOpen(v=>!v)}><Link2 size={18}/>{statusLink ? 'Edit link' : 'Add link'}</button>
             {statusLinkOpen && <label className="rc-status-link-field">Link<input type="url" value={statusLink} onChange={e=>setStatusLink(e.target.value)} placeholder="https://example.com"/></label>}
             <button className="rc-primary rc-status-publish-button" type="submit" disabled={statusBusy || !statusImage || !statusCaption.trim()}>{statusBusy ? 'Publishing…' : 'Publish status'}</button>
           </> : <p className="rc-status-eligibility-note">Please sign in to publish a status.</p>}
         </form></div>}
-        {!statusComposerOpen && <><section className="rc-status-members-section"><h2>Recent statuses</h2>
+        {!statusComposerOpen && <><section className="rc-status-members-section"><h2>Recent feeds</h2>
           {(() => {
             const latestByUser = Array.from(new Map(statusRows.reduce((acc:any[], row:any)=>{ if(!acc.some(x=>x.user_id===row.user_id)) acc.push(row); return acc; },[]).map((row:any)=>[row.user_id,row])).values()) as any[];
             latestByUser.sort((a:any,b:any)=>{
@@ -3991,7 +4084,7 @@ async function playVoiceNote(message: ChatMessage) {
 .rc-swipe-stage {
   display: flex;
   align-items: flex-start;
-  width: 600%;
+  width: 700%;
   position: relative;
   min-height: 0;
   will-change: transform;
@@ -4505,13 +4598,13 @@ async function playVoiceNote(message: ChatMessage) {
         overflow: hidden !important;
       }
       .rc-swipe-stage {
-        width: 600% !important;
+        width: 700% !important;
         max-width: none !important;
-        flex: 0 0 600% !important;
+        flex: 0 0 700% !important;
       }
       .rc-tab-panel {
-        flex: 0 0 16.6666667% !important;
-        width: 16.6666667% !important;
+        flex: 0 0 14.2857143% !important;
+        width: 14.2857143% !important;
         min-width: 0 !important;
         max-width: none !important;
       }
@@ -4532,7 +4625,7 @@ async function playVoiceNote(message: ChatMessage) {
         .rc-tab-panel:has(.rc-messages-layout) {
           display: flex !important;
           flex-direction: column !important;
-          width: 16.6666667% !important;
+          width: 14.2857143% !important;
           height: 100dvh !important;
           max-height: 100dvh !important;
           overflow: hidden !important;
@@ -4605,7 +4698,7 @@ async function playVoiceNote(message: ChatMessage) {
           position: relative !important;
           display: flex !important;
           flex-direction: column !important;
-          width: 16.6666667% !important;
+          width: 14.2857143% !important;
           height: 100dvh !important;
           max-height: 100dvh !important;
           min-height: 0 !important;
@@ -4640,7 +4733,7 @@ async function playVoiceNote(message: ChatMessage) {
           box-sizing: border-box !important;
         }
         /* The chat overlays only the current viewport-sized page panel, never
-           the 600%-wide swipe stage. */
+           the 700%-wide swipe stage. */
         .rc-tab-panel:has(.rc-messages-layout.has-chat) { position: relative !important; }
         .rc-tab-panel:has(.rc-messages-layout) .rc-messages-layout.has-chat {
           position: absolute !important;
@@ -4668,8 +4761,8 @@ async function playVoiceNote(message: ChatMessage) {
       /* Keep the swipe stage wide for gestures while each panel stays exactly
          one viewport wide. Prevent chat content from creating horizontal scroll. */
       .rc-swipe-viewport { width: 100% !important; max-width: 100% !important; overflow: hidden !important; }
-      .rc-swipe-stage { width: 600% !important; max-width: none !important; flex: 0 0 600% !important; }
-      .rc-tab-panel { flex: 0 0 16.6666667% !important; width: 16.6666667% !important; min-width: 0 !important; box-sizing: border-box !important; }
+      .rc-swipe-stage { width: 700% !important; max-width: none !important; flex: 0 0 700% !important; }
+      .rc-tab-panel { flex: 0 0 14.2857143% !important; width: 14.2857143% !important; min-width: 0 !important; box-sizing: border-box !important; }
       .rc-messages-layout.has-chat, .rc-messages-layout.has-chat * { min-width: 0; }
       .rc-messages-layout.has-chat .rc-chat-panel,
       .rc-messages-layout.has-chat .rc-chat-header,
