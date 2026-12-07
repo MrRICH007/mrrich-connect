@@ -618,6 +618,10 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [feedComments, setFeedComments] = useState<any[]>([]);
   const [feedCommentDraft, setFeedCommentDraft] = useState('');
   const [feedCommentOpen, setFeedCommentOpen] = useState(false);
+  const [feedCommentStatus, setFeedCommentStatus] = useState<any | null>(null);
+  const [feedFabPosition, setFeedFabPosition] = useState<{x:number;y:number}|null>(null);
+  const feedFabDrag = useRef<{pointerId:number;startX:number;startY:number;originX:number;originY:number}|null>(null);
+  const feedFabWasDragged = useRef(false);
   const [feedActionBusy, setFeedActionBusy] = useState(false);
   const feedTouchStart = useRef<{x:number;y:number}|null>(null);
   const statusStartedAt = useRef<number>(0);
@@ -1461,6 +1465,15 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (userId && tab === 'Feed') void loadStatuses();
   }, [userId, tab, loadIncomingRequests, loadStatuses]);
 
+  useEffect(() => {
+    if (!userId || tab !== 'Feed') return;
+    const refresh = window.setInterval(() => { void loadStatuses(); }, 20000);
+    const channel = supabase?.channel('campus-feed-live')
+      .on('postgres_changes', {event:'*', schema:'public', table:'user_statuses'}, () => { void loadStatuses(); })
+      .subscribe();
+    return () => { window.clearInterval(refresh); if (channel) void supabase?.removeChannel(channel); };
+  }, [userId, tab, loadStatuses]);
+
   async function publishStatus() {
     if (!supabase || !userId) {
       setStatus('Please sign in before publishing a status.');
@@ -1544,13 +1557,17 @@ const voiceChunksRef = useRef<Blob[]>([]);
         throw new Error(`Could not save your status: ${insertError.message}`);
       }
 
+      // The database insert is committed at this point. Never delete the uploaded
+      // image because a later UI refresh or notification step fails.
+      uploadedPath = '';
+
       // Close the composer before showing confirmation; otherwise the toast
       // can sit behind the modal and make a successful publish look unresponsive.
       setStatusComposerOpen(false);
       setStatusCaption('');
       setStatusLink('');
       setStatusImage(null);
-      await loadStatuses();
+      try { await loadStatuses(); } catch (refreshError) { console.warn('Feed saved, but refreshing the feed failed:', refreshError); }
       setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
       URL.revokeObjectURL(optimisticPreview);
       setStatusType('success');
@@ -1571,6 +1588,18 @@ const voiceChunksRef = useRef<Blob[]>([]);
     setStatusRemainingMs(5000);
     setStatusProgressRun(run => run + 1);
   }, [statusViewerOpen, statusViewerIndex]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!statusViewerOpen || !statusViewerItems.length || !client) return;
+    const refreshEngagement = () => { void Promise.all(statusViewerItems.map((row:any)=>loadFeedEngagement(row.id))); };
+    const timer = window.setInterval(refreshEngagement, 12000);
+    const channel = client.channel('campus-feed-engagement-live')
+      .on('postgres_changes', {event:'*', schema:'public', table:'feed_likes'}, refreshEngagement)
+      .on('postgres_changes', {event:'*', schema:'public', table:'feed_comments'}, refreshEngagement)
+      .subscribe();
+    return () => { window.clearInterval(timer); void client.removeChannel(channel); };
+  }, [statusViewerOpen, statusViewerItems, supabase]);
 
   useEffect(() => {
     if (!statusViewerOpen || statusPaused || statusViewerItems.length < 1) return;
@@ -1623,6 +1652,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (startIndex < 0) { setStatus('No active feed available.'); setStatusType('error'); return; }
     setStatusViewerItems(orderedRows);
     setStatusViewerIndex(startIndex);setStatusViewerOpen(true);
+    void Promise.all(orderedRows.map((row:any)=>loadFeedEngagement(row.id)));
     void supabase.from('status_views').upsert(orderedRows.filter((row:any)=>row.user_id===userIdToView).map((row:any)=>({status_id:row.id,viewer_id:userId})),{onConflict:'status_id,viewer_id'});
   }
   async function loadFeedEngagement(statusId:string) {
@@ -1654,15 +1684,16 @@ const voiceChunksRef = useRef<Blob[]>([]);
     const {data:authors}=ids.length?await supabase.from('profiles').select('id,nickname,avatar_url').in('id',ids):{data:[] as any[]};
     const names=new Map((authors||[]).map((p:any)=>[p.id,p.nickname]));
     setFeedComments((data||[]).map((c:any)=>({...c,nickname:names.get(c.user_id)||'Member'})));
+    setFeedCommentStatus(item);
     setFeedCommentOpen(true);
   }
   async function postFeedComment() {
-    const item=statusViewerItems[statusViewerIndex]; const body=feedCommentDraft.trim();
+    const item=feedCommentStatus || statusViewerItems[statusViewerIndex]; const body=feedCommentDraft.trim();
     if(!supabase||!userId||!item||!body||feedActionBusy)return;
     setFeedActionBusy(true);
     const {error}=await supabase.from('feed_comments').insert({status_id:item.id,user_id:userId,body:body.slice(0,200)});
     if(error){setStatus(`Could not post comment: ${error.message}`);setStatusType('error');}
-    else{setFeedCommentDraft('');await openFeedComments();setFeedCommentCounts(old=>({...old,[item.id]:(old[item.id]||0)+1}));}
+    else{setFeedCommentDraft('');const {data}=await supabase.from('feed_comments').select('id,user_id,body,created_at').eq('status_id',item.id).order('created_at',{ascending:true});const ids=[...new Set((data||[]).map((c:any)=>c.user_id))];const {data:authors}=ids.length?await supabase.from('profiles').select('id,nickname,avatar_url').in('id',ids):{data:[] as any[]};const names=new Map((authors||[]).map((p:any)=>[p.id,p.nickname]));setFeedComments((data||[]).map((c:any)=>({...c,nickname:names.get(c.user_id)||'Member'})));setFeedCommentCounts(old=>({...old,[item.id]:(data||[]).length}));}
     setFeedActionBusy(false);
   }
   async function repostFeed() {
@@ -3811,7 +3842,7 @@ async function playVoiceNote(message: ChatMessage) {
             </button>;
           }) : <div className="rc-empty-state"><div className="rc-empty-icon"><Newspaper size={26}/></div><h2>Your campus feed is quiet</h2><p>Share a moment or check back when your community posts.</p><button type="button" onClick={() => {setStatusOpen(true);void loadStatuses();}}>Create a feed <Plus size={15}/></button></div>;
         })()}
-        <button type="button" className="rc-feature-fab" onClick={() => {setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={19}/> Add Feed</button>
+        <button type="button" className="rc-feature-fab rc-feed-add-fab" style={{"--feed-fab-left":feedFabPosition?`${feedFabPosition.x}px`:undefined,"--feed-fab-top":feedFabPosition?`${feedFabPosition.y}px`:undefined,"--feed-fab-bottom":feedFabPosition?"auto":undefined} as any} onPointerDown={e=>{feedFabWasDragged.current=false;const r=e.currentTarget.getBoundingClientRect();feedFabDrag.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:feedFabPosition?.x??r.left,originY:feedFabPosition?.y??r.top};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const d=feedFabDrag.current;if(!d||d.pointerId!==e.pointerId)return;if(Math.abs(e.clientX-d.startX)>5||Math.abs(e.clientY-d.startY)>5)feedFabWasDragged.current=true;const r=e.currentTarget.getBoundingClientRect();setFeedFabPosition({x:Math.max(8,Math.min(window.innerWidth-r.width-8,d.originX+e.clientX-d.startX)),y:Math.max(90,Math.min(window.innerHeight-r.height-12,d.originY+e.clientY-d.startY))});}} onPointerUp={e=>{if(feedFabDrag.current?.pointerId===e.pointerId)feedFabDrag.current=null;}} onPointerCancel={()=>{feedFabDrag.current=null;}} onClick={()=>{if(feedFabWasDragged.current){feedFabWasDragged.current=false;return;}setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={19}/> Add Feed</button>
       </section>}
 
       {page.name === 'Requests' && <section className="rc-content-section">
@@ -3890,6 +3921,8 @@ async function playVoiceNote(message: ChatMessage) {
           onPointerUp={resumeStatusViewer}
           onPointerCancel={resumeStatusViewer}
           onContextMenu={e => e.preventDefault()}
+          onTouchStart={e=>{const t=e.touches[0];feedTouchStart.current={x:t.clientX,y:t.clientY};}}
+          onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.changedTouches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;if(Math.abs(dy)<65||Math.abs(dy)<Math.abs(dx)*1.2)return;const users:string[]=Array.from(new Set<string>(statusViewerItems.map((row:any)=>String(row.user_id))));const currentUser=statusViewerItems[statusViewerIndex].user_id;const current=users.indexOf(currentUser);const next=users[Math.max(0,Math.min(users.length-1,current+(dy<0?1:-1)))];if(!next||next===currentUser)return;const nextIndex=statusViewerItems.findIndex((row:any)=>row.user_id===next);if(nextIndex>=0)setStatusViewerIndex(nextIndex);}}
           aria-label="Status viewer"
         >
           {statusViewerItems[statusViewerIndex] && <>
@@ -3903,7 +3936,7 @@ async function playVoiceNote(message: ChatMessage) {
             <button type="button" className="rc-status-tap-zone next" aria-label="Next status" onClick={() => moveStatusViewer(1)}/>
             <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>
             <div className="rc-feed-actions" onPointerDown={e=>e.stopPropagation()}>
-              <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();void toggleFeedLike();}}><Heart size={25} fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'currentColor':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
+              <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();void toggleFeedLike();}}><Heart size={25} color="#2785ff" fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'#2785ff':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
               <button type="button" aria-label="Comment on feed" onClick={e=>{e.stopPropagation();void openFeedComments();}}><MessageSquare size={24}/><small>{feedCommentCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
               <button type="button" aria-label="Repost feed" onClick={e=>{e.stopPropagation();void repostFeed();}}><Repeat size={24}/><small>Repost</small></button>
               {(() => { const poster=profiles.find(p=>p.id===statusViewerItems[statusViewerIndex].user_id); return <span className="rc-feed-poster-avatar">{poster?.avatar_url?<img src={poster.avatar_url} alt=""/>:<UserRound size={21}/>}</span>; })()}
@@ -3955,6 +3988,8 @@ async function playVoiceNote(message: ChatMessage) {
         </section><button type="button" className="rc-feature-fab" onClick={()=>setStatusComposerOpen(true)}><Plus size={19}/> Add Status</button></>}
       </div>
     </div>}
+
+    {feedCommentOpen && feedCommentStatus && <div className="rc-feed-comments-page"><header><button type="button" className="rc-icon-btn" onClick={()=>setFeedCommentOpen(false)} aria-label="Back to feed"><ArrowLeft size={20}/></button><div><h1>Comments</h1><p>Join the conversation</p></div></header><article className="rc-comment-feed-preview"><div className="rc-comment-feed-preview-image">{feedCommentStatus.image_path && <img src={supabase?.storage.from('status-images').getPublicUrl(feedCommentStatus.image_path).data.publicUrl} alt="Feed preview"/>}</div><div className="rc-comment-feed-preview-copy"><strong>@{profiles.find(p=>p.id===feedCommentStatus.user_id)?.nickname || 'Member'}</strong><p>{feedCommentStatus.caption || 'Shared a feed'}</p></div></article><div className="rc-feed-comments-list rc-feed-comments-page-list">{feedComments.length?feedComments.map((comment:any)=><p key={comment.id}><b>@{comment.nickname}</b>{comment.body}<small>{new Date(comment.created_at).toLocaleString()}</small></p>):<p className="rc-comments-empty">No comments yet. Be the first to comment.</p>}</div><form onSubmit={e=>{e.preventDefault();void postFeedComment();}}><input value={feedCommentDraft} onChange={e=>setFeedCommentDraft(e.target.value)} placeholder="Write a comment…" maxLength={200}/><button type="submit" disabled={feedActionBusy||!feedCommentDraft.trim()}><Send size={18}/></button></form></div>}
 
     {announcementOpen && <div className="rc-announcement-screen"><header className="rc-announcement-header"><button className="rc-icon-btn" onClick={() => { setAnnouncementOpen(false); setAnnouncementComposerOpen(false); }} aria-label="Back"><ArrowLeft size={19}/></button><div><h1>Announcements</h1><p>Offers, updates and news from the community</p></div></header><div className="rc-announcement-content">{announcementComposerOpen ? <section className="rc-announcement-compose-page"><div className="rc-announcement-compose-top"><button type="button" className="rc-icon-btn" onClick={() => setAnnouncementComposerOpen(false)} aria-label="Back to announcements"><ArrowLeft size={19}/></button><strong>New announcement</strong></div>{isCurrentUserPremium ? <form className="rc-announcement-compose" onSubmit={e => { e.preventDefault(); void publishAnnouncement(); }}><span className="rc-eyebrow">PREMIUM PUBLISHER</span><h2>Share an announcement</h2><label>Image<input type="file" accept="image/*" onChange={e => setAnnouncementImage(e.target.files?.[0] || null)} required/></label>{announcementImage && <small className="rc-muted">Selected image: {announcementImage.name}</small>}<label>Caption<textarea value={announcementCaption} onChange={e => setAnnouncementCaption(e.target.value)} maxLength={500} placeholder="Write your offer, update or announcement…" required/></label><button className="rc-primary rc-full" type="submit" disabled={announcementBusy}>{announcementBusy ? 'Publishing…' : 'Publish announcement'}</button></form> : <p className="rc-announcement-view-note">Announcement publishing is available to Premium members.</p>}</section> : <>{announcements.length ? announcements.map(item => <article className="rc-announcement-card" key={item.id}><img src={item.image_url} alt="Community announcement"/><div><strong>@{item.author_nickname}</strong><p>{item.caption}</p><small>{new Date(item.created_at).toLocaleString()}</small></div></article>) : <div className="rc-empty-state"><Megaphone size={30}/><h2>No announcements yet</h2><p>New offers and updates will appear here.</p></div>}<button type="button" className="rc-announcement-fab" onClick={() => { setAnnouncementComposerOpen(true); setAnnouncementImage(null); setAnnouncementCaption(''); }}> <Plus size={19}/> Add Announcement</button></>}</div></div>}
     {publicProfile && <div className="rc-public-profile-backdrop" onClick={() => setPublicProfile(null)}><section className="rc-public-profile-card rc-public-profile-card-holo" onClick={e => e.stopPropagation()}><button className="rc-modal-close" onClick={() => setPublicProfile(null)} aria-label="Close profile"><X size={20}/></button><ProfileAvatarScene profile={publicProfile} compact/><h2>@{publicProfile.nickname}{publicProfile.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{publicProfile.premium_status === 'active' && publicProfile.premium_title && <strong className="rc-public-premium-title">{publicProfile.premium_title}</strong>}{publicProfile.bio && <div className="rc-public-profile-bio">{publicProfile.bio}</div>}<div className="rc-public-profile-hours"><strong>{getExperienceTitle(publicProfile.total_online_seconds)}</strong><span>{Math.floor((publicProfile.total_online_seconds || 0)/3600)} lifetime hours</span></div>{publicProfile.id !== userId && <button className="rc-primary rc-full" onClick={() => { const convo = conversationList.find(c => c.kind === 'person' && c.otherUserId === publicProfile.id); if (convo) { setSelectedConversation(convo); setTab('Messages'); void markConversationRead(convo.id); } else { void sendRequest(publicProfile.id); } setPublicProfile(null); }}>{conversationList.some(c => c.kind === 'person' && c.otherUserId === publicProfile.id) ? 'Message' : 'Connect'}</button>}</section></div>}
