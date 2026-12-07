@@ -1052,11 +1052,6 @@ const voiceChunksRef = useRef<Blob[]>([]);
     await refreshCommunity();
   }
 
-  useEffect(() => {
-    if (userId && tab === 'Requests') void loadIncomingRequests();
-    if (userId && tab === 'Feed') void loadStatuses();
-  }, [userId, tab, loadIncomingRequests, loadStatuses]);
-
   const loadProfile = useCallback(async (id: string) => {
     if (!supabase) return;
     const { data, error } = await supabase.from('profiles')
@@ -1460,6 +1455,11 @@ const voiceChunksRef = useRef<Blob[]>([]);
     }
     setStatusRows(data || []);
     }, [supabase]);
+
+  useEffect(() => {
+    if (userId && tab === 'Requests') void loadIncomingRequests();
+    if (userId && tab === 'Feed') void loadStatuses();
+  }, [userId, tab, loadIncomingRequests, loadStatuses]);
 
   async function publishStatus() {
     if (!supabase || !userId) {
