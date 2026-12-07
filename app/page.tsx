@@ -1607,36 +1607,55 @@ const voiceChunksRef = useRef<Blob[]>([]);
     return () => { window.clearInterval(timer); void client.removeChannel(channel); };
   }, [statusViewerOpen, statusViewerItems, supabase]);
 
+  function beginFeedSwipeTransition(targetIndex:number, direction:-1|1, finalIndex=targetIndex, afterTransition?:()=>void) {
+    if (targetIndex < 0 || targetIndex >= statusViewerItems.length) return;
+    if (feedSwipeSettleTimer.current !== null) window.clearTimeout(feedSwipeSettleTimer.current);
+    feedSwipeTargetRef.current = targetIndex;
+    setFeedSwipeTargetIndex(targetIndex);
+    setFeedSwipeOffset(direction < 0 ? -window.innerHeight : window.innerHeight);
+    setStatusPaused(true);
+    feedSwipeSettleTimer.current = window.setTimeout(() => {
+      afterTransition?.();
+      setStatusViewerIndex(finalIndex);
+      setFeedSwipeOffset(0);
+      setFeedSwipeTargetIndex(null);
+      feedSwipeTargetRef.current = null;
+      feedSwipeSettleTimer.current = null;
+      setStatusRemainingMs(5000);
+      setStatusPaused(false);
+    }, 230);
+  }
+
   useEffect(() => {
     if (!statusViewerOpen || statusPaused || statusViewerItems.length < 1) return;
     statusStartedAt.current = Date.now();
     statusTimer.current = window.setTimeout(() => {
       statusTimer.current = null;
-      setStatusRemainingMs(5000);
-      if (statusViewerIndex < statusViewerItems.length - 1) {
-        const current = statusViewerItems[statusViewerIndex];
-        const next = statusViewerItems[statusViewerIndex + 1];
-        // Progress normally through this user's own series. At the end of
-        // that series, automatically slide DOWN into the next user's first feed.
-        if (current?.user_id !== next?.user_id) {
-          // Once a non-personal user's whole series has played, rotate that
-          // series to the end. Keep the personal series pinned at the top.
-          if (current?.user_id !== userId) {
-            setStatusViewerItems(items => {
-              const completedUser = current?.user_id;
-              const completed = items.filter((row:any) => row.user_id === completedUser);
-              const rest = items.filter((row:any) => row.user_id !== completedUser);
-              return [...rest, ...completed];
-            });
-          }
-        }
-        if (current?.user_id !== next?.user_id && current?.user_id !== userId) {
-          const completedSeriesStart = statusViewerItems.findIndex((row:any) => row.user_id === current?.user_id);
-          setStatusViewerIndex(Math.max(0, completedSeriesStart));
-        } else {
-          setStatusViewerIndex(index => index + 1);
-        }
-      } else setStatusViewerOpen(false);
+      const current = statusViewerItems[statusViewerIndex];
+      const next = statusViewerItems[statusViewerIndex + 1];
+      if (!current) { setStatusViewerOpen(false); return; }
+      if (!next) { setStatusViewerOpen(false); return; }
+
+      // Same-user feeds advance normally. Crossing a user boundary always
+      // performs the exact same vertical swipe transition as a manual swipe.
+      if (String(current.user_id) === String(next.user_id)) {
+        setStatusViewerIndex(index => index + 1);
+        return;
+      }
+
+      const nextUserIndex = statusViewerIndex + 1;
+      if (String(current.user_id) !== String(userId)) {
+        const completedUser = String(current.user_id);
+        const completedSeriesStart = statusViewerItems.findIndex((row:any) => String(row.user_id) === completedUser);
+        const completed = statusViewerItems.filter((row:any) => String(row.user_id) === completedUser);
+        const rest = statusViewerItems.filter((row:any) => String(row.user_id) !== completedUser);
+        const reordered = [...rest, ...completed];
+        // Keep the old order visible during the swipe; rotate the completed
+        // series only after the incoming user's feed has fully arrived.
+        beginFeedSwipeTransition(nextUserIndex, -1, Math.max(0, completedSeriesStart), () => setStatusViewerItems(reordered));
+      } else {
+        beginFeedSwipeTransition(nextUserIndex, -1);
+      }
     }, Math.max(0, statusRemainingMs));
     return () => {
       if (statusTimer.current !== null) {
@@ -1644,7 +1663,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
         statusTimer.current = null;
       }
     };
-  }, [statusViewerOpen, statusPaused, statusViewerIndex, statusViewerItems.length, statusRemainingMs]);
+  }, [statusViewerOpen, statusPaused, statusViewerIndex, statusViewerItems, statusRemainingMs, userId]);
 
   function pauseStatusViewer() {
     if (!statusViewerOpen || statusPaused) return;
@@ -1663,10 +1682,19 @@ const voiceChunksRef = useRef<Blob[]>([]);
   }
 
   function moveStatusViewer(direction: -1 | 1) {
-    setStatusViewerIndex(index => {
-      const next = Math.max(0, Math.min(statusViewerItems.length - 1, index + direction));
-      return next;
-    });
+    const current = statusViewerItems[statusViewerIndex];
+    if (!current) return;
+    const currentUser = String(current.user_id);
+    const sameUserIndexes = statusViewerItems
+      .map((row:any, index:number) => ({row, index}))
+      .filter(({row}:any) => String(row.user_id) === currentUser)
+      .map(({index}:any) => index);
+    const first = Math.min(...sameUserIndexes);
+    const last = Math.max(...sameUserIndexes);
+    const next = statusViewerIndex + direction;
+    // Tap navigation is deliberately confined to this user's series.
+    if (next < first || next > last || String(statusViewerItems[next]?.user_id) !== currentUser) return;
+    setStatusViewerIndex(next);
   }
   async function openStatusViewer(userIdToView: string) {
     if (!supabase || !userId) return;
@@ -3954,7 +3982,7 @@ async function playVoiceNote(message: ChatMessage) {
           onContextMenu={e => e.preventDefault()}
           onTouchStart={e=>{const t=e.touches[0];feedTouchStart.current={x:t.clientX,y:t.clientY};feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);pauseStatusViewer();}}
           onTouchMove={e=>{const start=feedTouchStart.current;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.touches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;if(Math.abs(dy)<Math.abs(dx)*1.15)return;e.preventDefault();const users:string[]=Array.from(new Set<string>(statusViewerItems.map((row:any)=>String(row.user_id))));const currentUser=String(statusViewerItems[statusViewerIndex].user_id);const current=users.indexOf(currentUser);const nextUserIndex=Math.max(0,Math.min(users.length-1,current+(dy<0?1:-1)));const targetUser=users[nextUserIndex];if(!targetUser||targetUser===currentUser){feedSwipeTargetRef.current=null;setFeedSwipeTargetIndex(null);setFeedSwipeOffset(0);return;}const targetRows=statusViewerItems.map((row:any,index:number)=>({row,index})).filter(({row}:any)=>String(row.user_id)===targetUser);const target=dy<0?targetRows[0]?.index:targetRows[targetRows.length-1]?.index;feedSwipeTargetRef.current=target??null;setFeedSwipeTargetIndex(target??null);setFeedSwipeOffset(Math.max(-window.innerHeight,Math.min(window.innerHeight,dy)));}}
-          onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start)return;const t=e.changedTouches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;const target=feedSwipeTargetRef.current;feedSwipeTargetRef.current=null;if(Math.abs(dy)<65||Math.abs(dy)<Math.abs(dx)*1.2||target===null||target===undefined){setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();return;}setFeedSwipeOffset(dy<0?-window.innerHeight:window.innerHeight);if(feedSwipeSettleTimer.current!==null)window.clearTimeout(feedSwipeSettleTimer.current);feedSwipeSettleTimer.current=window.setTimeout(()=>{setStatusViewerIndex(target);setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);feedSwipeSettleTimer.current=null;setStatusPaused(false);setStatusRemainingMs(5000);},220);}}
+          onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start)return;const t=e.changedTouches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;const target=feedSwipeTargetRef.current;if(Math.abs(dy)<65||Math.abs(dy)<Math.abs(dx)*1.2||target===null||target===undefined){feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();return;}beginFeedSwipeTransition(target,dy<0?-1:1);}}
           onTouchCancel={()=>{feedTouchStart.current=null;feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();}}
           aria-label="Status viewer"
         >
