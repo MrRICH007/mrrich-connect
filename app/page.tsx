@@ -614,6 +614,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [statusProgressRun, setStatusProgressRun] = useState(0);
   const [feedSwipeOffset, setFeedSwipeOffset] = useState(0);
   const [feedSwipeTargetIndex, setFeedSwipeTargetIndex] = useState<number | null>(null);
+  const [feedSwipeAnimating, setFeedSwipeAnimating] = useState(false);
   const feedSwipeSettleTimer = useRef<number | null>(null);
   const [feedLikeCounts, setFeedLikeCounts] = useState<Record<string, number>>({});
   const [feedLikedIds, setFeedLikedIds] = useState<string[]>([]);
@@ -1607,32 +1608,40 @@ const voiceChunksRef = useRef<Blob[]>([]);
     return () => { window.clearInterval(timer); void client.removeChannel(channel); };
   }, [statusViewerOpen, statusViewerItems, supabase]);
 
-  function beginFeedSwipeTransition(targetIndex:number, direction:-1|1, finalIndex=targetIndex, afterTransition?:()=>void, animateFromRest=false) {
+  function beginFeedSwipeTransition(targetIndex:number, direction:-1|1, finalIndex=targetIndex, afterTransition?:()=>void) {
     if (targetIndex < 0 || targetIndex >= statusViewerItems.length) return;
     if (feedSwipeSettleTimer.current !== null) window.clearTimeout(feedSwipeSettleTimer.current);
+
+    // Manual swipes already have both layers following the finger. Automatic
+    // transitions first mount the incoming layer below the viewer, then move
+    // the outgoing and incoming layers together on the next animation frame.
+    const continuingGesture = feedSwipeTargetRef.current === targetIndex && Math.abs(feedSwipeOffset) > 0;
+    const destination = direction < 0 ? -window.innerHeight : window.innerHeight;
     feedSwipeTargetRef.current = targetIndex;
     setFeedSwipeTargetIndex(targetIndex);
+    setFeedSwipeAnimating(true);
     setStatusPaused(true);
-    const destinationOffset = direction < 0 ? -window.innerHeight : window.innerHeight;
-    if (animateFromRest) {
-      // Mount the incoming series just outside the viewport first, then move
-      // both layers together on the next frame. This makes auto-advance use
-      // the same visible swipe motion as a finger-driven transition.
-      setFeedSwipeOffset(0);
-      window.requestAnimationFrame(() => setFeedSwipeOffset(destinationOffset));
+
+    if (continuingGesture) {
+      setFeedSwipeOffset(destination);
     } else {
-      setFeedSwipeOffset(destinationOffset);
+      setFeedSwipeOffset(0);
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => setFeedSwipeOffset(destination));
+      });
     }
+
     feedSwipeSettleTimer.current = window.setTimeout(() => {
       afterTransition?.();
       setStatusViewerIndex(finalIndex);
       setFeedSwipeOffset(0);
       setFeedSwipeTargetIndex(null);
+      setFeedSwipeAnimating(false);
       feedSwipeTargetRef.current = null;
       feedSwipeSettleTimer.current = null;
       setStatusRemainingMs(5000);
       setStatusPaused(false);
-    }, 250);
+    }, 270);
   }
 
   useEffect(() => {
@@ -1641,34 +1650,29 @@ const voiceChunksRef = useRef<Blob[]>([]);
     statusTimer.current = window.setTimeout(() => {
       statusTimer.current = null;
       const current = statusViewerItems[statusViewerIndex];
+      const next = statusViewerItems[statusViewerIndex + 1];
       if (!current) { setStatusViewerOpen(false); return; }
+      if (!next) { setStatusViewerOpen(false); return; }
 
-      const currentUser = String(current.user_id);
-      const currentSeriesLastIndex = statusViewerItems.reduce((last:number, row:any, index:number) =>
-        String(row.user_id) === currentUser ? index : last, -1);
-
-      // A series is exhausted only when its final feed has completed its
-      // display duration. Feeds inside the same user's series never swipe.
-      if (statusViewerIndex < currentSeriesLastIndex) {
-        setStatusViewerIndex(statusViewerIndex + 1);
+      // Same-user feeds advance normally. Crossing a user boundary always
+      // performs the exact same vertical swipe transition as a manual swipe.
+      if (String(current.user_id) === String(next.user_id)) {
+        setStatusViewerIndex(index => index + 1);
         return;
       }
 
-      // The current user's series is now exhausted. Only now may the viewer
-      // automatically swipe to the first feed in the next user's series.
-      const nextUserIndex = statusViewerItems.findIndex((row:any, index:number) =>
-        index > statusViewerIndex && String(row.user_id) !== currentUser);
-      if (nextUserIndex < 0) { setStatusViewerOpen(false); return; }
-
-      if (currentUser !== String(userId)) {
-        const completedSeriesStart = statusViewerItems.findIndex((row:any) => String(row.user_id) === currentUser);
-        const completed = statusViewerItems.filter((row:any) => String(row.user_id) === currentUser);
-        const rest = statusViewerItems.filter((row:any) => String(row.user_id) !== currentUser);
+      const nextUserIndex = statusViewerIndex + 1;
+      if (String(current.user_id) !== String(userId)) {
+        const completedUser = String(current.user_id);
+        const completedSeriesStart = statusViewerItems.findIndex((row:any) => String(row.user_id) === completedUser);
+        const completed = statusViewerItems.filter((row:any) => String(row.user_id) === completedUser);
+        const rest = statusViewerItems.filter((row:any) => String(row.user_id) !== completedUser);
         const reordered = [...rest, ...completed];
-        const nextIndexAfterRotation = Math.max(0, completedSeriesStart);
-        beginFeedSwipeTransition(nextUserIndex, -1, nextIndexAfterRotation, () => setStatusViewerItems(reordered), true);
+        // Keep the old order visible during the swipe; rotate the completed
+        // series only after the incoming user's feed has fully arrived.
+        beginFeedSwipeTransition(nextUserIndex, -1, Math.max(0, completedSeriesStart), () => setStatusViewerItems(reordered));
       } else {
-        beginFeedSwipeTransition(nextUserIndex, -1, nextUserIndex, undefined, true);
+        beginFeedSwipeTransition(nextUserIndex, -1);
       }
     }, Math.max(0, statusRemainingMs));
     return () => {
@@ -4001,7 +4005,7 @@ async function playVoiceNote(message: ChatMessage) {
           aria-label="Status viewer"
         >
           {statusViewerItems[statusViewerIndex] && <>
-          <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(0, ${feedSwipeOffset}px, 0)`,transition:feedSwipeSettleTimer.current!==null?'transform 210ms cubic-bezier(.22,.72,.2,1)':'none'}}>
+          <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(0, ${feedSwipeOffset}px, 0)`,transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none'}}>
             <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/>
             <div className="rc-status-progress-track rc-feed-progress-track" aria-hidden="true">
               {statusViewerItems.filter((item:any)=>item.user_id===statusViewerItems[statusViewerIndex].user_id).map((item:any, index:number, arr:any[]) => { const currentIndex=arr.findIndex(x=>x.id===statusViewerItems[statusViewerIndex].id); return <span className={`rc-feed-progress-segment ${index < currentIndex ? 'is-complete' : ''}`} key={item.id}><i className={index === currentIndex ? 'is-current' : ''} key={`${item.id}-${statusProgressRun}`} style={index === currentIndex ? {animationDuration:'5000ms',animationPlayState:statusPaused?'paused':'running'} : undefined}/></span>; })}
@@ -4019,7 +4023,7 @@ async function playVoiceNote(message: ChatMessage) {
             </div>
             {statusViewerItems[statusViewerIndex].link_url && <a className="rc-status-visit-link" href={statusViewerItems[statusViewerIndex].link_url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Visit Link</a>}
           </div>
-          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeSettleTimer.current!==null?'transform 210ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(0, ${feedSwipeOffset+(feedSwipeOffset<0?window.innerHeight:-window.innerHeight)}px, 0)`}} aria-hidden="true"><img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/></div>}
+          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(0, ${feedSwipeOffset+(feedSwipeOffset<0?window.innerHeight:-window.innerHeight)}px, 0)`}} aria-hidden="true"><img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/></div>}
           </>}
         </section>
       </div>,
