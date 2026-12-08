@@ -1607,13 +1607,22 @@ const voiceChunksRef = useRef<Blob[]>([]);
     return () => { window.clearInterval(timer); void client.removeChannel(channel); };
   }, [statusViewerOpen, statusViewerItems, supabase]);
 
-  function beginFeedSwipeTransition(targetIndex:number, direction:-1|1, finalIndex=targetIndex, afterTransition?:()=>void) {
+  function beginFeedSwipeTransition(targetIndex:number, direction:-1|1, finalIndex=targetIndex, afterTransition?:()=>void, animateFromRest=false) {
     if (targetIndex < 0 || targetIndex >= statusViewerItems.length) return;
     if (feedSwipeSettleTimer.current !== null) window.clearTimeout(feedSwipeSettleTimer.current);
     feedSwipeTargetRef.current = targetIndex;
     setFeedSwipeTargetIndex(targetIndex);
-    setFeedSwipeOffset(direction < 0 ? -window.innerHeight : window.innerHeight);
     setStatusPaused(true);
+    const destinationOffset = direction < 0 ? -window.innerHeight : window.innerHeight;
+    if (animateFromRest) {
+      // Mount the incoming series just outside the viewport first, then move
+      // both layers together on the next frame. This makes auto-advance use
+      // the same visible swipe motion as a finger-driven transition.
+      setFeedSwipeOffset(0);
+      window.requestAnimationFrame(() => setFeedSwipeOffset(destinationOffset));
+    } else {
+      setFeedSwipeOffset(destinationOffset);
+    }
     feedSwipeSettleTimer.current = window.setTimeout(() => {
       afterTransition?.();
       setStatusViewerIndex(finalIndex);
@@ -1623,7 +1632,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       feedSwipeSettleTimer.current = null;
       setStatusRemainingMs(5000);
       setStatusPaused(false);
-    }, 230);
+    }, 250);
   }
 
   useEffect(() => {
@@ -1632,29 +1641,34 @@ const voiceChunksRef = useRef<Blob[]>([]);
     statusTimer.current = window.setTimeout(() => {
       statusTimer.current = null;
       const current = statusViewerItems[statusViewerIndex];
-      const next = statusViewerItems[statusViewerIndex + 1];
       if (!current) { setStatusViewerOpen(false); return; }
-      if (!next) { setStatusViewerOpen(false); return; }
 
-      // Same-user feeds advance normally. Crossing a user boundary always
-      // performs the exact same vertical swipe transition as a manual swipe.
-      if (String(current.user_id) === String(next.user_id)) {
-        setStatusViewerIndex(index => index + 1);
+      const currentUser = String(current.user_id);
+      const currentSeriesLastIndex = statusViewerItems.reduce((last:number, row:any, index:number) =>
+        String(row.user_id) === currentUser ? index : last, -1);
+
+      // A series is exhausted only when its final feed has completed its
+      // display duration. Feeds inside the same user's series never swipe.
+      if (statusViewerIndex < currentSeriesLastIndex) {
+        setStatusViewerIndex(statusViewerIndex + 1);
         return;
       }
 
-      const nextUserIndex = statusViewerIndex + 1;
-      if (String(current.user_id) !== String(userId)) {
-        const completedUser = String(current.user_id);
-        const completedSeriesStart = statusViewerItems.findIndex((row:any) => String(row.user_id) === completedUser);
-        const completed = statusViewerItems.filter((row:any) => String(row.user_id) === completedUser);
-        const rest = statusViewerItems.filter((row:any) => String(row.user_id) !== completedUser);
+      // The current user's series is now exhausted. Only now may the viewer
+      // automatically swipe to the first feed in the next user's series.
+      const nextUserIndex = statusViewerItems.findIndex((row:any, index:number) =>
+        index > statusViewerIndex && String(row.user_id) !== currentUser);
+      if (nextUserIndex < 0) { setStatusViewerOpen(false); return; }
+
+      if (currentUser !== String(userId)) {
+        const completedSeriesStart = statusViewerItems.findIndex((row:any) => String(row.user_id) === currentUser);
+        const completed = statusViewerItems.filter((row:any) => String(row.user_id) === currentUser);
+        const rest = statusViewerItems.filter((row:any) => String(row.user_id) !== currentUser);
         const reordered = [...rest, ...completed];
-        // Keep the old order visible during the swipe; rotate the completed
-        // series only after the incoming user's feed has fully arrived.
-        beginFeedSwipeTransition(nextUserIndex, -1, Math.max(0, completedSeriesStart), () => setStatusViewerItems(reordered));
+        const nextIndexAfterRotation = Math.max(0, completedSeriesStart);
+        beginFeedSwipeTransition(nextUserIndex, -1, nextIndexAfterRotation, () => setStatusViewerItems(reordered), true);
       } else {
-        beginFeedSwipeTransition(nextUserIndex, -1);
+        beginFeedSwipeTransition(nextUserIndex, -1, nextUserIndex, undefined, true);
       }
     }, Math.max(0, statusRemainingMs));
     return () => {
