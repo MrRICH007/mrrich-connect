@@ -1613,8 +1613,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (feedSwipeSettleTimer.current !== null) window.clearTimeout(feedSwipeSettleTimer.current);
 
     // Manual swipes already have both layers following the finger. Automatic
-    // transitions first mount the incoming layer below the viewer, then move
-    // the outgoing and incoming layers together on the next animation frame.
+    // transitions mount the incoming layer on the opposite side of the viewer,
+    // then move both layers together in the selected direction.
     const continuingGesture = feedSwipeTargetRef.current === targetIndex && Math.abs(feedSwipeOffset) > 0;
     const destination = direction < 0 ? -window.innerHeight : window.innerHeight;
     feedSwipeTargetRef.current = targetIndex;
@@ -1670,9 +1670,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
         const reordered = [...rest, ...completed];
         // Keep the old order visible during the swipe; rotate the completed
         // series only after the incoming user's feed has fully arrived.
-        beginFeedSwipeTransition(nextUserIndex, 1, Math.max(0, completedSeriesStart), () => setStatusViewerItems(reordered));
+        beginFeedSwipeTransition(nextUserIndex, -1, Math.max(0, completedSeriesStart), () => setStatusViewerItems(reordered));
       } else {
-        beginFeedSwipeTransition(nextUserIndex, 1);
+        beginFeedSwipeTransition(nextUserIndex, -1);
       }
     }, Math.max(0, statusRemainingMs));
     return () => {
