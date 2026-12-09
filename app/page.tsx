@@ -614,6 +614,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [statusProgressRun, setStatusProgressRun] = useState(0);
   const [feedSwipeOffset, setFeedSwipeOffset] = useState(0);
   const [feedSwipeTargetIndex, setFeedSwipeTargetIndex] = useState<number | null>(null);
+  const [feedSwipeDirection, setFeedSwipeDirection] = useState<-1 | 1>(-1);
   const [feedSwipeAnimating, setFeedSwipeAnimating] = useState(false);
   const feedSwipeSettleTimer = useRef<number | null>(null);
   const [feedLikeCounts, setFeedLikeCounts] = useState<Record<string, number>>({});
@@ -1617,6 +1618,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     // then move both layers together in the selected direction.
     const continuingGesture = feedSwipeTargetRef.current === targetIndex && Math.abs(feedSwipeOffset) > 0;
     const destination = direction < 0 ? -window.innerHeight : window.innerHeight;
+    setFeedSwipeDirection(direction);
     feedSwipeTargetRef.current = targetIndex;
     setFeedSwipeTargetIndex(targetIndex);
     setFeedSwipeAnimating(true);
@@ -3999,7 +4001,7 @@ async function playVoiceNote(message: ChatMessage) {
           onPointerCancel={e => { if (e.pointerType !== 'touch') resumeStatusViewer(); }}
           onContextMenu={e => e.preventDefault()}
           onTouchStart={e=>{const t=e.touches[0];feedTouchStart.current={x:t.clientX,y:t.clientY};feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);pauseStatusViewer();}}
-          onTouchMove={e=>{const start=feedTouchStart.current;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.touches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;if(Math.abs(dy)<Math.abs(dx)*1.15)return;e.preventDefault();const users:string[]=Array.from(new Set<string>(statusViewerItems.map((row:any)=>String(row.user_id))));const currentUser=String(statusViewerItems[statusViewerIndex].user_id);const current=users.indexOf(currentUser);const nextUserIndex=Math.max(0,Math.min(users.length-1,current+(dy<0?1:-1)));const targetUser=users[nextUserIndex];if(!targetUser||targetUser===currentUser){feedSwipeTargetRef.current=null;setFeedSwipeTargetIndex(null);setFeedSwipeOffset(0);return;}const targetRows=statusViewerItems.map((row:any,index:number)=>({row,index})).filter(({row}:any)=>String(row.user_id)===targetUser);const target=dy<0?targetRows[0]?.index:targetRows[targetRows.length-1]?.index;feedSwipeTargetRef.current=target??null;setFeedSwipeTargetIndex(target??null);setFeedSwipeOffset(Math.max(-window.innerHeight,Math.min(window.innerHeight,dy)));}}
+          onTouchMove={e=>{const start=feedTouchStart.current;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.touches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;if(Math.abs(dy)<Math.abs(dx)*1.15)return;e.preventDefault();setFeedSwipeDirection(dy<0?-1:1);const users:string[]=Array.from(new Set<string>(statusViewerItems.map((row:any)=>String(row.user_id))));const currentUser=String(statusViewerItems[statusViewerIndex].user_id);const current=users.indexOf(currentUser);const nextUserIndex=Math.max(0,Math.min(users.length-1,current+(dy<0?1:-1)));const targetUser=users[nextUserIndex];if(!targetUser||targetUser===currentUser){feedSwipeTargetRef.current=null;setFeedSwipeTargetIndex(null);setFeedSwipeOffset(0);return;}const targetRows=statusViewerItems.map((row:any,index:number)=>({row,index})).filter(({row}:any)=>String(row.user_id)===targetUser);const target=dy<0?targetRows[0]?.index:targetRows[targetRows.length-1]?.index;feedSwipeTargetRef.current=target??null;setFeedSwipeTargetIndex(target??null);setFeedSwipeOffset(Math.max(-window.innerHeight,Math.min(window.innerHeight,dy)));}}
           onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start)return;const t=e.changedTouches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;const target=feedSwipeTargetRef.current;if(Math.abs(dy)<65||Math.abs(dy)<Math.abs(dx)*1.2||target===null||target===undefined){feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();return;}beginFeedSwipeTransition(target,dy<0?-1:1);}}
           onTouchCancel={()=>{feedTouchStart.current=null;feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();}}
           aria-label="Status viewer"
@@ -4023,7 +4025,7 @@ async function playVoiceNote(message: ChatMessage) {
             </div>
             {statusViewerItems[statusViewerIndex].link_url && <a className="rc-status-visit-link" href={statusViewerItems[statusViewerIndex].link_url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Visit Link</a>}
           </div>
-          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(0, ${feedSwipeOffset+(feedSwipeOffset<0?window.innerHeight:-window.innerHeight)}px, 0)`}} aria-hidden="true"><img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/></div>}
+          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(0, ${feedSwipeOffset+(feedSwipeDirection<0?window.innerHeight:-window.innerHeight)}px, 0)`}} aria-hidden="true"><img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/></div>}
           </>}
         </section>
       </div>,
