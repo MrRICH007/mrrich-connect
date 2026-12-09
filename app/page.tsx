@@ -1670,9 +1670,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
         const reordered = [...rest, ...completed];
         // Keep the old order visible during the swipe; rotate the completed
         // series only after the incoming user's feed has fully arrived.
-        beginFeedSwipeTransition(nextUserIndex, -1, Math.max(0, completedSeriesStart), () => setStatusViewerItems(reordered));
+        beginFeedSwipeTransition(nextUserIndex, 1, Math.max(0, completedSeriesStart), () => setStatusViewerItems(reordered));
       } else {
-        beginFeedSwipeTransition(nextUserIndex, -1);
+        beginFeedSwipeTransition(nextUserIndex, 1);
       }
     }, Math.max(0, statusRemainingMs));
     return () => {
