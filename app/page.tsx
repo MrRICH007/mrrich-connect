@@ -455,7 +455,7 @@ export default function Home() {
   // Keep recently opened conversations in memory so returning to a chat feels instant.
   const chatMessageCache = useRef<Record<string, ChatMessage[]>>({});
   const chatFetchSequenceRef = useRef<Record<string, number>>({});
-  const chatReceiptRefreshTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const chatReceiptRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatMessagesCacheConversationIdRef = useRef<string | null>(null);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
   const [showScrollToLatest, setShowScrollToLatest] = useState(false);
