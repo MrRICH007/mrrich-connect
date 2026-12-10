@@ -455,6 +455,7 @@ export default function Home() {
   // Keep recently opened conversations in memory so returning to a chat feels instant.
   const chatMessageCache = useRef<Record<string, ChatMessage[]>>({});
   const chatFetchSequenceRef = useRef<Record<string, number>>({});
+  const chatReceiptRefreshTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
   const chatMessagesCacheConversationIdRef = useRef<string | null>(null);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
   const [showScrollToLatest, setShowScrollToLatest] = useState(false);
@@ -3072,7 +3073,8 @@ async function playVoiceNote(message: ChatMessage) {
           }
         });
       }
-      if (active) void loadChatMessages(incoming.conversation_id);
+      // The selected-conversation channel handles active message insertion; avoid a second full history fetch.
+
     }).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [supabase, userId, selectedConversation?.id, notificationPermission, loadChatMessages, loadUnreadCounts, scheduleNativeNotification]);
@@ -3127,10 +3129,18 @@ async function playVoiceNote(message: ChatMessage) {
       })
       // Listen for inserts and updates: an existing receipt may be updated rather than inserted.
       .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reads' }, () => {
-        void loadChatMessages(selectedConversation.id);
+        if (chatReceiptRefreshTimerRef.current) window.clearTimeout(chatReceiptRefreshTimerRef.current);
+        chatReceiptRefreshTimerRef.current = window.setTimeout(() => {
+          chatReceiptRefreshTimerRef.current = null;
+          void loadChatMessages(selectedConversation.id);
+        }, 350);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'message_deliveries' }, () => {
-        void loadChatMessages(selectedConversation.id);
+        if (chatReceiptRefreshTimerRef.current) window.clearTimeout(chatReceiptRefreshTimerRef.current);
+        chatReceiptRefreshTimerRef.current = window.setTimeout(() => {
+          chatReceiptRefreshTimerRef.current = null;
+          void loadChatMessages(selectedConversation.id);
+        }, 350);
       }).subscribe();
 
     // Recover from missed Realtime events when the browser throttles or suspends a tab.
@@ -3156,6 +3166,10 @@ async function playVoiceNote(message: ChatMessage) {
       window.removeEventListener('focus', refreshActiveChat);
       document.removeEventListener('visibilitychange', refreshActiveChat);
       window.clearInterval(refreshInterval);
+      if (chatReceiptRefreshTimerRef.current) {
+        window.clearTimeout(chatReceiptRefreshTimerRef.current);
+        chatReceiptRefreshTimerRef.current = null;
+      }
       void supabase.removeChannel(channel);
     };
   
