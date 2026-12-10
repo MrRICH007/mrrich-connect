@@ -2289,6 +2289,10 @@ const voiceChunksRef = useRef<Blob[]>([]);
     chatMessageCache.current[conversationId] = cachedMessages || [];
     setChatMessages(cachedMessages || []);
 
+    // A recently synchronized local snapshot is authoritative for opening the chat.
+    // Realtime keeps it current; focus/visibility recovery performs a later sync.
+    if (cachedMessages && isDeviceCacheFresh(cacheKey)) return;
+
     const { data, error } = await supabase.from('messages')
       .select('id,conversation_id,sender_id,body,created_at,message_type,media_path')
       .eq('conversation_id', conversationId)
@@ -3114,9 +3118,45 @@ async function playVoiceNote(message: ChatMessage) {
       void markConversationRead(selectedConversation.id);
     }
 
+    const refreshVisibleReceipts = async () => {
+      const current = chatMessageCache.current[selectedConversation.id] || [];
+      const ids = current.map(message => message.id);
+      if (!ids.length) return;
+      const [{ data: reads }, { data: deliveries }] = await Promise.all([
+        supabase.from('message_reads').select('message_id,user_id').in('message_id', ids),
+        supabase.from('message_deliveries').select('message_id,user_id').in('message_id', ids)
+      ]);
+      const readMap: Record<string, string[]> = {};
+      const deliveryMap: Record<string, string[]> = {};
+      for (const row of reads ?? []) (readMap[row.message_id] ||= []).push(row.user_id);
+      for (const row of deliveries ?? []) (deliveryMap[row.message_id] ||= []).push(row.user_id);
+      setChatMessages(previous => previous.map(message => ({
+        ...message,
+        read_by: readMap[message.id] || [],
+        delivered_by: deliveryMap[message.id] || []
+      })));
+    };
+    const scheduleReceiptRefresh = () => {
+      if (chatReceiptRefreshTimerRef.current) window.clearTimeout(chatReceiptRefreshTimerRef.current);
+      chatReceiptRefreshTimerRef.current = window.setTimeout(() => {
+        chatReceiptRefreshTimerRef.current = null;
+        void refreshVisibleReceipts();
+      }, 250);
+    };
+
     const channel = supabase.channel(`messages-${selectedConversation.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${selectedConversation.id}` }, payload => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `conversation_id=eq.${selectedConversation.id}` }, payload => {
+        if (payload.eventType === 'DELETE') {
+          const removedId = (payload.old as { id?: string }).id;
+          if (removedId) setChatMessages(old => old.filter(message => message.id !== removedId));
+          return;
+        }
         const incoming = payload.new as ChatMessage;
+        if (payload.eventType === 'UPDATE') {
+          setChatMessages(old => old.map(message => message.id === incoming.id
+            ? { ...message, ...decodeChatMessage(incoming) } : message));
+          return;
+        }
         void (async () => {
           const { data: sender } = await supabase.from('profiles').select('nickname,avatar_url').eq('id', incoming.sender_id).maybeSingle();
           const enriched = { ...decodeChatMessage(incoming), sender_nickname: sender?.nickname || (incoming.sender_id === userId ? 'You' : 'Member'), sender_avatar_url: sender?.avatar_url || null };
@@ -3127,21 +3167,9 @@ async function playVoiceNote(message: ChatMessage) {
           }
         })();
       })
-      // Listen for inserts and updates: an existing receipt may be updated rather than inserted.
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reads' }, () => {
-        if (chatReceiptRefreshTimerRef.current) window.clearTimeout(chatReceiptRefreshTimerRef.current);
-        chatReceiptRefreshTimerRef.current = window.setTimeout(() => {
-          chatReceiptRefreshTimerRef.current = null;
-          void loadChatMessages(selectedConversation.id);
-        }, 350);
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_deliveries' }, () => {
-        if (chatReceiptRefreshTimerRef.current) window.clearTimeout(chatReceiptRefreshTimerRef.current);
-        chatReceiptRefreshTimerRef.current = window.setTimeout(() => {
-          chatReceiptRefreshTimerRef.current = null;
-          void loadChatMessages(selectedConversation.id);
-        }, 350);
-      }).subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reads' }, scheduleReceiptRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_deliveries' }, scheduleReceiptRefresh)
+      .subscribe();
 
     // Recover from missed Realtime events when the browser throttles or suspends a tab.
     const refreshActiveChat = () => {
