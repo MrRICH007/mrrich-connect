@@ -2289,9 +2289,10 @@ const voiceChunksRef = useRef<Blob[]>([]);
     chatMessageCache.current[conversationId] = cachedMessages || [];
     setChatMessages(cachedMessages || []);
 
-    // A recently synchronized local snapshot is authoritative for opening the chat.
-    // Realtime keeps it current; focus/visibility recovery performs a later sync.
-    if (cachedMessages && isDeviceCacheFresh(cacheKey)) return;
+    // Only a non-empty cached snapshot can short-circuit the initial fetch.
+    // An empty array may have been written while switching conversations and
+    // must never hide messages that still exist on the server.
+    if (cachedMessages?.length && isDeviceCacheFresh(cacheKey)) return;
 
     const { data, error } = await supabase.from('messages')
       .select('id,conversation_id,sender_id,body,created_at,message_type,media_path')
@@ -3107,7 +3108,13 @@ async function playVoiceNote(message: ChatMessage) {
   }, [supabase, userId, notificationPermission, loadIncomingRequests, scheduleNativeNotification]);
 
   useEffect(() => {
-    if (!supabase || !userId || !selectedConversation) { setChatMessages([]); return; }
+    if (!supabase || !userId || !selectedConversation) {
+      // Invalidate the active cache target before clearing UI state. Otherwise
+      // the persistence effect can save this empty UI state over the last chat.
+      chatMessagesCacheConversationIdRef.current = null;
+      setChatMessages([]);
+      return;
+    }
 
     const cachedMessages = chatMessageCache.current[selectedConversation.id];
     if (cachedMessages) setChatMessages(cachedMessages);
