@@ -3150,7 +3150,7 @@ async function playVoiceNote(message: ChatMessage) {
     };
     window.addEventListener('focus', refreshActiveChat);
     document.addEventListener('visibilitychange', refreshActiveChat);
-    const refreshInterval = window.setInterval(refreshVisibleChat, 8000);
+    const refreshInterval = window.setInterval(refreshVisibleChat, 30000);
 
     return () => {
       window.removeEventListener('focus', refreshActiveChat);
