@@ -2277,7 +2277,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   }
 
   
-  const loadChatMessages = useCallback(async (conversationId: string) => {
+  const loadChatMessages = useCallback(async (conversationId: string, forceRefresh = false) => {
     if (!supabase || !userId) return;
 
     // Render cached messages immediately, then refresh them from Supabase in the background.
@@ -2292,7 +2292,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     // Only a non-empty cached snapshot can short-circuit the initial fetch.
     // An empty array may have been written while switching conversations and
     // must never hide messages that still exist on the server.
-    if (cachedMessages?.length && isDeviceCacheFresh(cacheKey)) return;
+    if (!forceRefresh && cachedMessages?.length && isDeviceCacheFresh(cacheKey)) return;
 
     const { data, error } = await supabase.from('messages')
       .select('id,conversation_id,sender_id,body,created_at,message_type,media_path')
@@ -2359,9 +2359,24 @@ const voiceChunksRef = useRef<Blob[]>([]);
       delivered_by: deliveryByMessage[m.id] || []
     }));
     if (chatMessagesCacheConversationIdRef.current !== conversationId || chatFetchSequenceRef.current[conversationId] !== requestSequence) return;
-    chatMessageCache.current[conversationId] = mappedMessages;
-    writeDeviceCache(cacheKey, mappedMessages);
-    setChatMessages(mappedMessages);
+    // Merge the server snapshot with the local snapshot instead of replacing it.
+    // This protects messages received while the request was in flight and keeps
+    // older cached history when the server query is limited to the newest 200.
+    const cachedById = new Map<string, ChatMessage>();
+    for (const message of (chatMessageCache.current[conversationId] || cachedMessages || [])) cachedById.set(message.id, message);
+    for (const message of mappedMessages) cachedById.set(message.id, { ...cachedById.get(message.id), ...message });
+    const mergedMessages = [...cachedById.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    chatMessageCache.current[conversationId] = mergedMessages;
+    writeDeviceCache(cacheKey, mergedMessages);
+    setChatMessages(current => {
+      const currentById = new Map<string, ChatMessage>();
+      for (const message of current) currentById.set(message.id, message);
+      for (const message of mergedMessages) currentById.set(message.id, { ...currentById.get(message.id), ...message });
+      const next = [...currentById.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+      chatMessageCache.current[conversationId] = next;
+      writeDeviceCache(cacheKey, next);
+      return next;
+    });
   }, [supabase, userId]);
 
   useEffect(() => {
@@ -3153,42 +3168,76 @@ async function playVoiceNote(message: ChatMessage) {
 
     const channel = supabase.channel(`messages-${selectedConversation.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `conversation_id=eq.${selectedConversation.id}` }, payload => {
+        const activeConversationId = selectedConversation.id;
+        const activeCacheKey = `rc-device-cache-v2:${userId}:messages:${activeConversationId}`;
         if (payload.eventType === 'DELETE') {
           const removedId = (payload.old as { id?: string }).id;
-          if (removedId) setChatMessages(old => old.filter(message => message.id !== removedId));
+          if (removedId) setChatMessages(old => {
+            const next = old.filter(message => message.id !== removedId);
+            chatMessageCache.current[activeConversationId] = next;
+            writeDeviceCache(activeCacheKey, next);
+            return next;
+          });
           return;
         }
-        const incoming = payload.new as ChatMessage;
+        const incoming = payload.new as ChatMessage & { deleted_at?: string | null };
         if (payload.eventType === 'UPDATE') {
-          setChatMessages(old => old.map(message => message.id === incoming.id
-            ? { ...message, ...decodeChatMessage(incoming) } : message));
+          setChatMessages(old => {
+            const next = incoming.deleted_at
+              ? old.filter(message => message.id !== incoming.id)
+              : old.map(message => message.id === incoming.id ? { ...message, ...decodeChatMessage(incoming) } : message);
+            chatMessageCache.current[activeConversationId] = next;
+            writeDeviceCache(activeCacheKey, next);
+            return next;
+          });
           return;
         }
-        void (async () => {
-          const { data: sender } = await supabase.from('profiles').select('nickname,avatar_url').eq('id', incoming.sender_id).maybeSingle();
-          const enriched = { ...decodeChatMessage(incoming), sender_nickname: sender?.nickname || (incoming.sender_id === userId ? 'You' : 'Member'), sender_avatar_url: sender?.avatar_url || null };
-          setChatMessages(old => old.some(m => m.id === enriched.id) ? old : [...old, enriched]);
-          if (incoming.sender_id !== userId && document.visibilityState === 'visible') {
-            void markMessagesDelivered(selectedConversation.id);
-            void markConversationRead(selectedConversation.id);
-          }
-        })();
+        // Insert immediately; do not wait for a profile lookup before displaying it.
+        const baseMessage = { ...decodeChatMessage(incoming), sender_nickname: incoming.sender_id === userId ? 'You' : 'Member', sender_avatar_url: null } as ChatMessage;
+        setChatMessages(old => {
+          const next = old.some(message => message.id === baseMessage.id)
+            ? old.map(message => message.id === baseMessage.id ? { ...message, ...baseMessage } : message)
+            : [...old, baseMessage];
+          next.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+          chatMessageCache.current[activeConversationId] = next;
+          writeDeviceCache(activeCacheKey, next);
+          return next;
+        });
+        void supabase.from('profiles').select('nickname,avatar_url').eq('id', incoming.sender_id).maybeSingle().then(({ data: sender }) => {
+          setChatMessages(old => {
+            const next = old.map(message => message.id === incoming.id
+              ? { ...message, sender_nickname: sender?.nickname || (incoming.sender_id === userId ? 'You' : 'Member'), sender_avatar_url: sender?.avatar_url || null }
+              : message);
+            chatMessageCache.current[activeConversationId] = next;
+            writeDeviceCache(activeCacheKey, next);
+            return next;
+          });
+        });
+        if (incoming.sender_id !== userId && document.visibilityState === 'visible') {
+          void markMessagesDelivered(activeConversationId);
+          void markConversationRead(activeConversationId);
+        }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reads' }, scheduleReceiptRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'message_deliveries' }, scheduleReceiptRefresh)
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          // Catch messages created between the initial history query and channel readiness.
+          void loadChatMessages(selectedConversation.id, true);
+        }
+      });
 
     // Recover from missed Realtime events when the browser throttles or suspends a tab.
     const refreshActiveChat = () => {
       if (document.visibilityState !== 'visible') return;
-      void loadChatMessages(selectedConversation.id);
+      void loadChatMessages(selectedConversation.id, true);
       void markMessagesDelivered(selectedConversation.id);
       void markConversationRead(selectedConversation.id);
       void loadUnreadCounts();
     };
     const refreshVisibleChat = () => {
       if (document.visibilityState !== 'visible') return;
-      void loadChatMessages(selectedConversation.id);
+      void loadChatMessages(selectedConversation.id, true);
       void markMessagesDelivered(selectedConversation.id);
       void markConversationRead(selectedConversation.id);
       void loadUnreadCounts();
