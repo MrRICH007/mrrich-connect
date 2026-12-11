@@ -1,40 +1,56 @@
-# MR RICH CONNECT: unread counts + web push setup
+# MR RICH CONNECT: message + campus feed push notifications
 
-## 1. Apply SQL
-Run `mrrich-push-subscriptions.sql` in Supabase SQL Editor. This creates per-user read timestamps, secure RPCs for unread counts, and a private push-subscription table.
+This project includes browser/PWA Web Push support. It sends notifications for incoming direct/group messages, message requests, and new campus feed posts (`user_statuses`). Notifications are sent to every registered device subscription belonging to the recipient; feed posts are broadcast to all subscribed users except the author.
 
-## 2. Add the files
-- Replace `app/page.tsx` with `page.tsx` from this package.
-- Replace `app/globals.css` with `globals.css` from this package.
-- Add `public/sw.js` to your site's `public` folder.
-- Add `app/api/push/subscribe/route.ts` to your app.
+## 1. Apply the Supabase SQL
 
-The API route uses the existing `@supabase/supabase-js` dependency. Do not expose `SUPABASE_SERVICE_ROLE_KEY` as a `NEXT_PUBLIC_` variable.
+Run `mrrich-push-subscriptions.sql` in the Supabase SQL Editor. It creates the private `push_subscriptions` table and the existing conversation unread/read-state helpers. Keep RLS enabled; the subscription table intentionally has no client-side policies.
 
-## 3. Configure VAPID keys
-Generate a VAPID key pair locally with `npx web-push generate-vapid-keys` (or a trusted VAPID generator). In Render environment variables set:
+## 2. Configure VAPID keys
+
+Generate a VAPID key pair locally with `npx web-push generate-vapid-keys` (or another trusted VAPID generator). In Render environment variables set:
+
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` = the public key
-- `VAPID_PUBLIC_KEY` = the same public key (Supabase Edge Function secret)
-- `VAPID_PRIVATE_KEY` = the private key (Supabase Edge Function secret only)
-- `VAPID_SUBJECT` = a contact URI such as `mailto:your-admin-email@example.com`
+- `SUPABASE_SERVICE_ROLE_KEY` = the Supabase service-role key (server-side only)
 
-Never put the VAPID private key or Supabase service-role key in client-side code or a `NEXT_PUBLIC_` variable.
+Never expose the VAPID private key or Supabase service-role key in a `NEXT_PUBLIC_` variable.
 
-## 4. Deploy push sender Edge Function
-Deploy `supabase/functions/send-message-push/index.ts` as a Supabase Edge Function named `send-message-push`. Set its secrets:
+## 3. Deploy the Supabase Edge Function
+
+Deploy `supabase/functions/send-message-push/index.ts` as a Supabase Edge Function named `send-message-push`. Set these Edge Function secrets:
+
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `VAPID_PUBLIC_KEY`
 - `VAPID_PRIVATE_KEY`
-- `VAPID_SUBJECT`
-- `MESSAGE_PUSH_WEBHOOK_SECRET` = a long random secret
+- `VAPID_SUBJECT` (for example, `mailto:admin@example.com`)
+- `MESSAGE_PUSH_WEBHOOK_SECRET` (a long random secret)
 
-Configure a Supabase Database Webhook on `public.messages`, event **INSERT**, targeting the Edge Function URL. Send header `x-webhook-secret: <same MESSAGE_PUSH_WEBHOOK_SECRET>` and JSON body containing the inserted row (Supabase Database Webhooks default payload is compatible). Ensure the webhook is restricted to the function URL and secret.
+## 4. Create three Supabase Database Webhooks
 
-## 5. Test
-Deploy Render, sign in on each phone, open Messages, tap the bell/notification button, and allow notifications. Send a message from the other phone while the first is backgrounded. Unread counts are computed from the database and should persist across reloads and devices. Web push requires HTTPS, browser support, permission, a valid VAPID pair, the deployed Edge Function, and the Database Webhook.
+In Supabase Dashboard → Database → Webhooks, create one webhook for each table below. All three use the same deployed Edge Function URL and the same `x-webhook-secret` header:
+
+| Table | Event |
+|---|---|
+| `public.messages` | INSERT |
+| `public.message_requests` | INSERT |
+| `public.user_statuses` | INSERT |
+
+Set the request header `x-webhook-secret: <same MESSAGE_PUSH_WEBHOOK_SECRET>`. Use the standard Supabase Database Webhook JSON payload (including `type`, `table`, and `record`). The function ignores other event types.
+
+## 5. Users enable notifications
+
+Each user must sign in on each browser/PWA device, tap **Enable** on the notification prompt, and allow notifications. The device subscription is saved against that user's account. Web Push requires HTTPS, browser support, notification permission, a valid VAPID key pair, the deployed Edge Function, and all three Database Webhooks.
+
+When a user taps a notification, the app opens the relevant tab: Messages, Requests, or Feed.
+
+## Android APK limitation
+
+The existing Capacitor Android build currently requests local-notification permission and can show realtime notifications while the app process remains alive. It does **not** yet register a Firebase Cloud Messaging (FCM) device token, so reliable notifications when the APK is fully closed require a Firebase project, Android app registration for `com.mrrich.connect`, `google-services.json`, and native Capacitor Push Notifications integration. Do not treat the Android local-notification permission as proof that closed-app remote push is configured.
 
 ## Notes
-- The browser's notification permission alone does not deliver push while a page is closed; the Edge Function + Database Webhook is required.
-- Some mobile browsers only support web push after the site is installed as a PWA or opened from the browser's supported context.
-- Keep RLS enabled. The push subscriptions table intentionally has no client-side read policy.
+
+- Browser notification permission alone cannot deliver push while the browser/PWA is closed; the server-side webhook path is required.
+- Feed notifications are broadcast to all users with at least one registered Web Push subscription, except the person who published the post.
+- Expired Web Push subscriptions (HTTP 404/410) are automatically removed.
+- Keep the VAPID private key and service-role key server-side only.
