@@ -417,6 +417,10 @@ export default function Home() {
   const [status, setStatus] = useState('');
   const [statusType, setStatusType] = useState<'success' | 'error' | 'info'>('info');
   const [tab, setTab] = useState('Messages');
+  useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get('tab');
+    if (requestedTab && NAV_ITEMS.some(item => item.name === requestedTab)) setTab(requestedTab);
+  }, []);
   const [requests, setRequests] = useState(0);
   const [sentRequestRecipientIds, setSentRequestRecipientIds] = useState<string[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<IncomingRequest[]>([]);
@@ -470,6 +474,7 @@ const [savingEdit, setSavingEdit] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
   const [notificationPromptDismissed, setNotificationPromptDismissed] = useState(false);
   const [notificationPermissionChecked, setNotificationPermissionChecked] = useState(false);
+  const [pushSubscriptionReady, setPushSubscriptionReady] = useState(false);
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
   const [appIsInstalled, setAppIsInstalled] = useState(false);
   const [isMobileWeb, setIsMobileWeb] = useState(false);
@@ -3023,7 +3028,7 @@ async function playVoiceNote(message: ChatMessage) {
         if (permission.display !== 'granted') { setNotificationPermission('default'); setStatus('Notification permission was not granted. You can enable notifications in Android Settings.'); return; }
         setNotificationPermission('granted');
         setNotificationPromptDismissed(false);
-        setStatus('Notifications enabled on this Android device.');
+        setStatus('Notification permission enabled. Android background or closed-app delivery still requires Firebase Cloud Messaging to be configured.');
         return;
       } catch (error) {
         setStatus(`Could not request Android notifications: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -3059,11 +3064,58 @@ async function playVoiceNote(message: ChatMessage) {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Could not save this device subscription.');
-      setStatus('Push notifications enabled on this device. You can receive alerts while the site is in the background when server push is configured.');
+      setPushSubscriptionReady(true);
+      setStatus('Push notifications enabled on this device. New messages and campus feed posts can now arrive in the background once the Supabase push webhooks are configured.');
     } catch (error) {
       setStatus(`Could not enable push notifications: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
+
+  // Re-attach an existing browser subscription to the signed-in account. This
+  // also repairs subscriptions created before the server-side push webhook was added.
+  useEffect(() => {
+    if (!supabase || !userId || Capacitor.isNativePlatform() || typeof window === 'undefined' ||
+        !('Notification' in window) || Notification.permission !== 'granted' ||
+        !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const ready = await navigator.serviceWorker.ready;
+        const subscription = await ready.pushManager.getSubscription();
+        if (!subscription || cancelled) return;
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (!token || cancelled) return;
+        const response = await fetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ subscription: subscription.toJSON() })
+        });
+        if (response.ok && !cancelled) setPushSubscriptionReady(true);
+      } catch (error) {
+        console.warn('Could not refresh the existing push subscription:', error);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [supabase, userId]);
+
+  // Native Android fallback: surface feed posts received while the app process is
+  // still alive in the background. Closed-app delivery requires Firebase push setup.
+  useEffect(() => {
+    if (!supabase || !userId || !Capacitor.isNativePlatform()) return;
+    const channel = supabase.channel(`rc-feed-notifications-${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'user_statuses' }, payload => {
+        const post = payload.new as { id?: string; user_id?: string; caption?: string };
+        if (!post?.id || !post.user_id || post.user_id === userId) return;
+        if (notificationPermission !== 'granted' || document.visibilityState === 'visible') return;
+        void supabase.from('profiles').select('nickname').eq('id', post.user_id).maybeSingle().then(({ data }) => {
+          const author = data?.nickname ? `@${data.nickname}` : 'Someone';
+          const caption = (post.caption || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+          void scheduleNativeNotification('New campus feed', caption ? `${author}: ${caption}` : `${author} shared a new feed post.`, `feed-${post.id}`);
+        });
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [supabase, userId, notificationPermission, scheduleNativeNotification]);
 
   // Subscribe across conversations so the list updates even when a different chat is open.
   useEffect(() => {
@@ -3092,8 +3144,6 @@ async function playVoiceNote(message: ChatMessage) {
           const shortPreview = preview.length > 90 ? preview.slice(0, 87) + '...' : preview;
           if (Capacitor.isNativePlatform()) {
             void scheduleNativeNotification('MR RICH CONNECT', `${sender}: ${shortPreview || 'Sent you a message.'}`, incoming.conversation_id);
-          } else {
-            try { new Notification('MR RICH CONNECT', { body: `${sender}: '${shortPreview}'`, icon: '/icon-192.png', badge: '/icon-192.png', tag: incoming.conversation_id }); } catch {}
           }
         });
       }
@@ -3118,8 +3168,6 @@ async function playVoiceNote(message: ChatMessage) {
           const sender = data?.nickname ? `@${data.nickname}` : 'Someone';
           if (Capacitor.isNativePlatform()) {
             void scheduleNativeNotification('New message request', `${sender} wants to connect with you.`, request.id || `request-${Date.now()}`);
-          } else if ('Notification' in window && Notification.permission === 'granted') {
-            try { new Notification('New message request', { body: `${sender} wants to connect with you.`, icon: '/icon-192.png', badge: '/icon-192.png', tag: request.id || 'message-request', data: { url: '/?tab=Requests' } }); } catch {}
           }
         });
       }).subscribe();
@@ -3433,7 +3481,7 @@ async function playVoiceNote(message: ChatMessage) {
       document.body
     )}
     {isMobileWeb && !appIsInstalled && !installNudgeDismissed && !showInstallHelp && <div className="rc-install-nudge" role="region" aria-label="Install MR RICH CONNECT"><span className="rc-install-app-icon"><MessageCircle size={22}/></span><div className="rc-install-nudge-copy"><strong>Get the MR RICH CONNECT app</strong><small>Install for a faster, app-like experience.</small></div><button type="button" className="rc-install-nudge-action" onClick={() => void installApp()}>Install</button><button type="button" className="rc-install-nudge-close" aria-label="Dismiss install prompt" onClick={() => setInstallNudgeDismissed(true)}><X size={16}/></button></div>}
-    {userId && Capacitor.isNativePlatform() && notificationPermissionChecked && notificationPermission !== 'granted' && !notificationPromptDismissed && <aside className="rc-native-notification-prompt" role="region" aria-label="Enable app notifications"><span className="rc-native-notification-icon"><Bell size={20}/></span><div className="rc-native-notification-copy"><strong>Stay updated</strong><small>Enable notifications for new messages and requests.</small></div><button type="button" className="rc-native-notification-enable" onClick={() => void enableMessageNotifications()}>Enable</button><button type="button" className="rc-native-notification-dismiss" aria-label="Dismiss notification prompt" onClick={() => setNotificationPromptDismissed(true)}><X size={16}/></button></aside>}
+    {userId && notificationPermissionChecked && (notificationPermission !== 'granted' || (!Capacitor.isNativePlatform() && !pushSubscriptionReady)) && !notificationPromptDismissed && <aside className="rc-native-notification-prompt" role="region" aria-label="Enable app notifications"><span className="rc-native-notification-icon"><Bell size={20}/></span><div className="rc-native-notification-copy"><strong>Stay updated</strong><small>Get alerts for new messages and campus feed posts.</small></div><button type="button" className="rc-native-notification-enable" onClick={() => void enableMessageNotifications()}>Enable</button><button type="button" className="rc-native-notification-dismiss" aria-label="Dismiss notification prompt" onClick={() => setNotificationPromptDismissed(true)}><X size={16}/></button></aside>}
     {showInstallHelp && <div className="rc-install-backdrop" role="presentation" onClick={() => setShowInstallHelp(false)}>
       <section className="rc-install-dialog" role="dialog" aria-modal="true" aria-labelledby="rc-install-title" onClick={e => e.stopPropagation()}>
         <button type="button" className="rc-install-dialog-close" aria-label="Close" onClick={() => setShowInstallHelp(false)}><X size={18}/></button>
