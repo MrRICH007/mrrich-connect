@@ -44,10 +44,13 @@ Deno.serve(async (req) => {
     const record = payload.record;
     const table = payload.table;
 
-    if (payload.type !== 'INSERT' || !['messages', 'message_requests'].includes(table)) {
+    if (payload.type !== 'INSERT' || !['messages', 'message_requests', 'user_statuses'].includes(table)) {
       return new Response('Ignored', { status: 200, headers: corsHeaders });
     }
-    if (!record?.sender_id || (table === 'messages' ? !record?.conversation_id : !record?.recipient_id)) {
+    const isRequest = table === 'message_requests';
+    const isFeed = table === 'user_statuses';
+    const authorId = isFeed ? record?.user_id : record?.sender_id;
+    if (!authorId || (table === 'messages' && !record?.conversation_id) || (isRequest && !record?.recipient_id)) {
       return new Response('Ignored: incomplete row', { status: 200, headers: corsHeaders });
     }
 
@@ -56,8 +59,18 @@ Deno.serve(async (req) => {
     });
 
     let recipientIds: string[];
-    if (table === 'message_requests') {
+    if (isRequest) {
       recipientIds = [record.recipient_id];
+    } else if (isFeed) {
+      // Campus feed posts are broadcast to every other account with at least one
+      // registered push device. The author never receives a notification for
+      // their own post.
+      const { data: subscribers, error: subscribersError } = await admin
+        .from('push_subscriptions')
+        .select('user_id')
+        .neq('user_id', authorId);
+      if (subscribersError) throw subscribersError;
+      recipientIds = [...new Set((subscribers || []).map((row: { user_id: string }) => row.user_id))];
     } else {
       const { data: members, error: membersError } = await admin
         .from('conversation_members')
@@ -90,7 +103,7 @@ Deno.serve(async (req) => {
       admin
         .from('profiles')
         .select('nickname')
-        .eq('id', record.sender_id)
+        .eq('id', authorId)
         .maybeSingle(),
     ]);
 
@@ -114,8 +127,9 @@ Deno.serve(async (req) => {
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
     const senderName = sender?.nickname ? `@${sender.nickname}` : 'Someone';
-    const isRequest = table === 'message_requests';
-    const rawBody = typeof record.body === 'string' ? record.body : '';
+    const rawBody = isFeed
+      ? (typeof record.caption === 'string' ? record.caption : '')
+      : (typeof record.body === 'string' ? record.body : '');
     const messagePreview = rawBody
       .replace(/^\[\[RC_REPLY\]\][\s\S]*?\n/, '')
       .replace(/\s+/g, ' ')
@@ -123,15 +137,18 @@ Deno.serve(async (req) => {
       .slice(0, 140);
 
     const notification = JSON.stringify({
-      title: isRequest ? 'New message request' : 'MR RICH CONNECT',
+      title: isRequest ? 'New message request' : isFeed ? 'New campus feed' : 'New message',
       body: isRequest
         ? `${senderName} wants to connect with you.`
-        : messagePreview ? `${senderName}: ${messagePreview}` : `${senderName} sent you a new message.`,
+        : isFeed
+          ? (messagePreview ? `${senderName}: ${messagePreview}` : `${senderName} shared a new feed post.`)
+          : messagePreview ? `${senderName}: ${messagePreview}` : `${senderName} sent you a new message.`,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: isRequest ? `request-${record.id || crypto.randomUUID()}` : `message-${record.id || crypto.randomUUID()}`,
-      conversation_id: isRequest ? null : record.conversation_id,
-      url: isRequest ? '/?tab=Requests' : '/?tab=Messages',
+      tag: isRequest ? `request-${record.id || crypto.randomUUID()}` : isFeed ? `feed-${record.id || crypto.randomUUID()}` : `message-${record.id || crypto.randomUUID()}`,
+      conversation_id: table === 'messages' ? record.conversation_id : null,
+      status_id: isFeed ? record.id : null,
+      url: isRequest ? '/?tab=Requests' : isFeed ? '/?tab=Feed' : '/?tab=Messages',
     });
 
     let delivered = 0;
