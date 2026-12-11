@@ -6,6 +6,7 @@ import type { FormEvent, TouchEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { createClient } from '@/lib/supabase';
 import {
   Bell, Crown, Hash, Heart, MessageSquare, Repeat, Newspaper, LogIn, LogOut, MessageCircle, Search, ShieldCheck,
@@ -444,6 +445,8 @@ export default function Home() {
   const [showGroup, setShowGroup] = useState(false);
   const [settingsGroup, setSettingsGroup] = useState<CommunityGroup | null>(null);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const selectedConversationIdRef = useRef<string | null>(null);
+  useEffect(() => { selectedConversationIdRef.current = selectedConversation?.id ?? null; }, [selectedConversation?.id]);
    const [hideActionsConversationId, setHideActionsConversationId] = useState<string | null>(null);
   const [messageActionsMessageId, setMessageActionsMessageId] = useState<string | null>(null);
   const conversationHoldTimer = useRef<number | null>(null);
@@ -3006,8 +3009,10 @@ async function playVoiceNote(message: ChatMessage) {
   }, []);
 
   const scheduleNativeNotification = useCallback(async (title: string, body: string, tag: string) => {
-    if (!Capacitor.isNativePlatform() || notificationPermission !== 'granted') return;
+    if (!Capacitor.isNativePlatform()) return;
     try {
+      const permission = await LocalNotifications.checkPermissions();
+      if (permission.display !== 'granted') return;
       const id = Math.floor(Date.now() % 2147483000);
       await LocalNotifications.schedule({ notifications: [{
         id,
@@ -3019,19 +3024,95 @@ async function playVoiceNote(message: ChatMessage) {
     } catch (error) {
       console.warn('Could not schedule local notification:', error);
     }
-  }, [notificationPermission]);
+  }, []);
+
+  // Register this Android installation with Firebase Cloud Messaging. The FCM
+  // token is saved against the signed-in account through the authenticated API.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !supabase || !userId) return;
+    let cancelled = false;
+    const listeners: Array<{ remove: () => Promise<void> }> = [];
+    void (async () => {
+      try {
+        listeners.push(await PushNotifications.addListener('registration', async tokenResult => {
+          if (cancelled) return;
+          try {
+            const { data: sessionData } = await supabase.auth.getSession();
+            const accessToken = sessionData.session?.access_token;
+            if (!accessToken) throw new Error('Sign-in session expired.');
+            const response = await fetch('/api/push/register-fcm', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+              body: JSON.stringify({ token: tokenResult.value }),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Could not save the Android device token.');
+            if (!cancelled) setPushSubscriptionReady(true);
+          } catch (error) {
+            console.error('Could not save FCM device token:', error);
+            if (!cancelled) setStatus(`Android push token could not be saved: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          }
+        }));
+        listeners.push(await PushNotifications.addListener('registrationError', error => {
+          console.error('FCM registration error:', error);
+          if (!cancelled) setStatus('Firebase could not register this Android device. Check the Firebase Android configuration and try again.');
+        }));
+        listeners.push(await PushNotifications.addListener('pushNotificationReceived', notification => {
+          // Android displays notification payloads automatically while backgrounded.
+          // When foregrounded, surface them locally so the user still gets an alert.
+          const title = notification.title || 'MR RICH CONNECT';
+          const body = notification.body || 'You have a new update.';
+          const conversationId = String(notification.data?.conversation_id || '');
+          if (conversationId && selectedConversationIdRef.current === conversationId) return;
+          void scheduleNativeNotification(title, body, String(notification.data?.tag || `fcm-${Date.now()}`));
+        }));
+        listeners.push(await PushNotifications.addListener('pushNotificationActionPerformed', action => {
+          const requestedTab = String(action.notification.data?.tab || 'Messages');
+          const allowedTabs = ['Messages', 'Requests', 'Feed'];
+          const targetTab = allowedTabs.includes(requestedTab) ? requestedTab : 'Messages';
+          window.location.assign(`${window.location.origin}/?tab=${encodeURIComponent(targetTab)}`);
+        }));
+
+        await PushNotifications.createChannel({
+          id: 'mr-rich-connect',
+          name: 'MR RICH CONNECT',
+          description: 'Messages, message requests and campus feed updates',
+          importance: 5,
+          visibility: 1,
+          sound: 'default',
+          vibration: true,
+        });
+        const permission = await PushNotifications.checkPermissions();
+        if (!cancelled && permission.receive === 'granted') {
+          setNotificationPermission('granted');
+          await PushNotifications.register();
+        }
+      } catch (error) {
+        console.warn('Could not initialize native FCM listeners:', error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      listeners.forEach(listener => { void listener.remove(); });
+    };
+  }, [supabase, userId, scheduleNativeNotification]);
 
   async function enableMessageNotifications() {
     if (Capacitor.isNativePlatform()) {
       try {
-        const permission = await LocalNotifications.requestPermissions();
-        if (permission.display !== 'granted') { setNotificationPermission('default'); setStatus('Notification permission was not granted. You can enable notifications in Android Settings.'); return; }
+        const permission = await PushNotifications.requestPermissions();
+        if (permission.receive !== 'granted') {
+          setNotificationPermission('default');
+          setStatus('Notification permission was not granted. You can enable notifications in Android Settings.');
+          return;
+        }
         setNotificationPermission('granted');
         setNotificationPromptDismissed(false);
-        setStatus('Notification permission enabled. Android background or closed-app delivery still requires Firebase Cloud Messaging to be configured.');
+        await PushNotifications.register();
+        setStatus('Android push registration started. Your device will be linked to your account when Firebase returns its registration token.');
         return;
       } catch (error) {
-        setStatus(`Could not request Android notifications: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        setStatus(`Could not enable Android push notifications: ${error instanceof Error ? error.message : 'Unknown error'}`);
         return;
       }
     }
@@ -3099,24 +3180,6 @@ async function playVoiceNote(message: ChatMessage) {
     return () => { cancelled = true; };
   }, [supabase, userId]);
 
-  // Native Android fallback: surface feed posts received while the app process is
-  // still alive in the background. Closed-app delivery requires Firebase push setup.
-  useEffect(() => {
-    if (!supabase || !userId || !Capacitor.isNativePlatform()) return;
-    const channel = supabase.channel(`rc-feed-notifications-${userId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'user_statuses' }, payload => {
-        const post = payload.new as { id?: string; user_id?: string; caption?: string };
-        if (!post?.id || !post.user_id || post.user_id === userId) return;
-        if (notificationPermission !== 'granted' || document.visibilityState === 'visible') return;
-        void supabase.from('profiles').select('nickname').eq('id', post.user_id).maybeSingle().then(({ data }) => {
-          const author = data?.nickname ? `@${data.nickname}` : 'Someone';
-          const caption = (post.caption || '').replace(/\s+/g, ' ').trim().slice(0, 100);
-          void scheduleNativeNotification('New campus feed', caption ? `${author}: ${caption}` : `${author} shared a new feed post.`, `feed-${post.id}`);
-        });
-      }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [supabase, userId, notificationPermission, scheduleNativeNotification]);
-
   // Subscribe across conversations so the list updates even when a different chat is open.
   useEffect(() => {
     if (!supabase || !userId) return;
@@ -3137,21 +3200,11 @@ async function playVoiceNote(message: ChatMessage) {
       // Re-read the database-backed count instead of incrementing locally. This avoids
       // duplicate counts when more than one realtime listener receives the same message.
       if (!active) void loadUnreadCounts();
-      if (notificationPermission === 'granted' && !active && document.visibilityState !== 'visible') {
-        void supabase.from('profiles').select('nickname').eq('id', incoming.sender_id).maybeSingle().then(({data}) => {
-          const sender = data?.nickname ? '@' + data.nickname : 'Someone';
-          const preview = (incoming.body || '').replace(/^\[\[RC_REPLY\]\][\s\S]*?\n/, '').replace(/\s+/g, ' ').trim();
-          const shortPreview = preview.length > 90 ? preview.slice(0, 87) + '...' : preview;
-          if (Capacitor.isNativePlatform()) {
-            void scheduleNativeNotification('MR RICH CONNECT', `${sender}: ${shortPreview || 'Sent you a message.'}`, incoming.conversation_id);
-          }
-        });
-      }
       // The selected-conversation channel handles active message insertion; avoid a second full history fetch.
 
     }).subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [supabase, userId, selectedConversation?.id, notificationPermission, loadChatMessages, loadUnreadCounts, scheduleNativeNotification]);
+  }, [supabase, userId, selectedConversation?.id, loadChatMessages, loadUnreadCounts]);
 
   // Notify the recipient when a new message request arrives while the app is backgrounded.
   useEffect(() => {
@@ -3163,16 +3216,9 @@ async function playVoiceNote(message: ChatMessage) {
         const request = payload.new as { id?: string; sender_id?: string; recipient_id?: string };
         if (!request?.sender_id || request.recipient_id !== userId) return;
         void loadIncomingRequests();
-        if (notificationPermission !== 'granted' || document.visibilityState === 'visible') return;
-        void supabase.from('profiles').select('nickname').eq('id', request.sender_id).maybeSingle().then(({ data }) => {
-          const sender = data?.nickname ? `@${data.nickname}` : 'Someone';
-          if (Capacitor.isNativePlatform()) {
-            void scheduleNativeNotification('New message request', `${sender} wants to connect with you.`, request.id || `request-${Date.now()}`);
-          }
-        });
       }).subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [supabase, userId, notificationPermission, loadIncomingRequests, scheduleNativeNotification]);
+  }, [supabase, userId, loadIncomingRequests]);
 
   useEffect(() => {
     if (!supabase || !userId || !selectedConversation) {
