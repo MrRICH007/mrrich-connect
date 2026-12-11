@@ -2853,10 +2853,12 @@ async function playVoiceNote(message: ChatMessage) {
     setStatus(`@${nickname} blocked.`);
             }
   
-  const scrollChatToLatest = useCallback((behavior: ScrollBehavior = 'smooth') => {
+  // Jump directly to the latest message without an animated scroll. This is used
+  // when opening a conversation, when a new message arrives, and by the latest button.
+  const scrollChatToLatest = useCallback(() => {
     const el = chatMessagesRef.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior });
+    el.scrollTop = el.scrollHeight;
     setShowScrollToLatest(false);
   }, []);
 
@@ -2875,7 +2877,9 @@ async function playVoiceNote(message: ChatMessage) {
     lastAutoScrolledConversationId.current = selectedConversation.id;
     lastAutoScrolledMessageId.current = latest?.id ?? null;
     if (!enteredConversation && !newMessageArrived) return;
-    const frame = window.requestAnimationFrame(() => scrollChatToLatest('smooth'));
+    // Position the chat at the bottom immediately on entry and whenever a new
+    // message is added, without the previous animated scroll-down effect.
+    const frame = window.requestAnimationFrame(() => scrollChatToLatest());
     return () => window.cancelAnimationFrame(frame);
   }, [chatMessages, selectedConversation?.id, scrollChatToLatest]);
 
@@ -3849,7 +3853,7 @@ async function playVoiceNote(message: ChatMessage) {
             </div>
 
           </div>;
-        })}{showScrollToLatest && <button type="button" className="rc-scroll-latest" onClick={() => scrollChatToLatest('smooth')} aria-label="Scroll to latest message" title="Latest message"><ArrowDown size={20}/></button>}</div>{(() => { const activeGroup = selectedConversation.kind === 'group' ? groups.find(g => g.conversation_id === selectedConversation.id) : null; const isGroupAdmin = !!activeGroup && (activeGroup.created_by === userId || isAdmin); const adminOnly = !!activeGroup && activeGroup.members_can_message === false && !isGroupAdmin; return conversationBlockStatus ? <div className="rc-blocked-chat-notice">{conversationBlockStatus === 'you' ? 'You have blocked this user. Messaging is unavailable.' : conversationBlockStatus === 'them' ? 'This user has blocked you. You cannot send messages in this conversation.' : 'You and this user have blocked each other. Messages are unavailable.'}</div> : adminOnly ? <div className="rc-admin-only-notice">Only Admin can Send Messages</div> : <div className="rc-composer-wrap">{replyTo && <div className="rc-reply-preview"><div><strong>Replying to {replyTo.sender_id === userId ? 'yourself' : '@' + (replyTo.sender_nickname || 'Member')}</strong><small>{replyTo.body.slice(0, 110)}{replyTo.body.length > 110 ? '…' : ''}</small></div><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
+        })}{showScrollToLatest && <button type="button" className="rc-scroll-latest" onClick={() => scrollChatToLatest()} aria-label="Scroll to latest message" title="Latest message"><ArrowDown size={20}/></button>}</div>{(() => { const activeGroup = selectedConversation.kind === 'group' ? groups.find(g => g.conversation_id === selectedConversation.id) : null; const isGroupAdmin = !!activeGroup && (activeGroup.created_by === userId || isAdmin); const adminOnly = !!activeGroup && activeGroup.members_can_message === false && !isGroupAdmin; return conversationBlockStatus ? <div className="rc-blocked-chat-notice">{conversationBlockStatus === 'you' ? 'You have blocked this user. Messaging is unavailable.' : conversationBlockStatus === 'them' ? 'This user has blocked you. You cannot send messages in this conversation.' : 'You and this user have blocked each other. Messages are unavailable.'}</div> : adminOnly ? <div className="rc-admin-only-notice">Only Admin can Send Messages</div> : <div className="rc-composer-wrap">{replyTo && <div className="rc-reply-preview"><div><strong>Replying to {replyTo.sender_id === userId ? 'yourself' : '@' + (replyTo.sender_nickname || 'Member')}</strong><small>{replyTo.body.slice(0, 110)}{replyTo.body.length > 110 ? '…' : ''}</small></div><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
 {voicePreviewUrl && (
   <div
     style={{
