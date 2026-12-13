@@ -6366,6 +6366,19 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-message-avatar-button{display:grid!important;place-items:center!important;flex:0 0 30px!important}
       .rc-group-participant-profile{border:0!important;padding:0!important;cursor:pointer!important;font:inherit!important}
       .rc-group-participant-profile:focus-visible,.rc-message-avatar-button:focus-visible,.rc-message-sender-button:focus-visible{outline:2px solid #60a5fa!important;outline-offset:3px!important}
+
+      /* Keep inactive navigation panels mounted so their local state and scroll
+         positions survive tab changes, but ask the browser to skip their layout,
+         paint and hit-testing work until they become active or a swipe neighbor. */
+      .rc-tab-panel.rc-panel-hidden {
+        content-visibility: hidden !important;
+        contain-intrinsic-size: auto 100dvh;
+        pointer-events: none !important;
+      }
+      .rc-tab-panel.rc-panel-visible {
+        content-visibility: visible !important;
+        pointer-events: auto;
+      }
       `
     }
 
