@@ -3810,10 +3810,10 @@ async function playVoiceNote(message: ChatMessage) {
           const mine = message.sender_id === userId;
           const groupChat = selectedConversation.kind === 'group';
           const senderName = mine ? 'You' : `@${message.sender_nickname || 'Member'}`;
-          return <div key={message.id} onPointerDown={() => {
-  if (!mine) return;
+          return <div key={message.id} onPointerDown={e => {
+  if ((e.target as HTMLElement).closest('a,button,input,textarea,[contenteditable=\"true\"]')) return;
   if (messageHoldTimer.current !== null) window.clearTimeout(messageHoldTimer.current);
-  messageHoldTimer.current = window.setTimeout(() => setMessageActionsMessageId(current => current === message.id ? null : message.id), 550);
+  messageHoldTimer.current = window.setTimeout(() => setMessageActionsMessageId(message.id), 550);
 }} onPointerUp={() => {
   if (messageHoldTimer.current !== null) window.clearTimeout(messageHoldTimer.current);
   messageHoldTimer.current = null;
@@ -3889,29 +3889,27 @@ async function playVoiceNote(message: ChatMessage) {
   </div>
 ) : (
   <div className="rc-message-body">{(() => {
-  const parts = message.body.split(/(https?:\/\/[^\s]+|www\.[^\s]+|\+?\d[\d ()-]{5,}\d)/gi);
+  const parts = message.body.split(/(https?:\/\/[^\s]+|www\.[^\s]+|\+?\d[\d ().-]{5,}\d)/gi);
   return parts.map((part, index) => {
     if (/^(https?:\/\/|www\.)/i.test(part)) {
       const href = /^https?:\/\//i.test(part) ? part : `https://${part}`;
       return <a key={index} className="rc-chat-yellow-link" href={href} target="_blank" rel="noopener noreferrer" onPointerDown={e => { const el=e.currentTarget; el.dataset.holdTimer=String(window.setTimeout(() => { void navigator.clipboard?.writeText(part); }, 550)); }} onPointerUp={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onPointerLeave={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onContextMenu={e => { e.preventDefault(); void navigator.clipboard?.writeText(part); }} title="Open link · long press to copy">{part}</a>;
     }
-    if (/^\+?\d[\d ()-]{5,}\d$/.test(part)) {
-      return <button key={index} type="button" className="rc-chat-yellow-number" onClick={() => void navigator.clipboard?.writeText(part)} onPointerDown={e => { const el=e.currentTarget; el.dataset.holdTimer=String(window.setTimeout(() => { void navigator.clipboard?.writeText(part); }, 550)); }} onPointerUp={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onPointerLeave={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onContextMenu={e => { e.preventDefault(); void navigator.clipboard?.writeText(part); }} title="Tap or long press to copy">{part}</button>;
+    if (/^\+?\d[\d ().-]{5,}\d$/.test(part)) {
+      const dialNumber = part.replace(/(?!^\+)\D/g, '');
+      return <a key={index} className="rc-chat-yellow-number" href={`tel:${dialNumber}`} onClick={e => { e.stopPropagation(); }} onPointerDown={e => { const el=e.currentTarget; el.dataset.holdTimer=String(window.setTimeout(() => { void navigator.clipboard?.writeText(part); }, 550)); }} onPointerUp={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onPointerLeave={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onContextMenu={e => { e.preventDefault(); void navigator.clipboard?.writeText(part); }} title="Open phone dialer · long press to copy">{part}</a>;
     }
     return <span key={index}>{part}</span>;
   });
 })()}</div>
 )}
 
-        {mine && messageActionsMessageId === message.id && (
-      <>
-        <div className="rc-message-action-icons" role="group" aria-label="Message actions">
-          <button type="button" onClick={() => { void navigator.clipboard?.writeText(message.body); setMessageActionsMessageId(null); }} aria-label="Copy message" title="Copy"><Copy size={16}/></button>
-          <button type="button" onClick={() => { setMessageActionsMessageId(null); setEditingMessage(message); setEditMessageText(message.body); }} aria-label="Edit message" title="Edit"><Pencil size={16}/></button>
-          <button type="button" onClick={() => { setMessageActionsMessageId(null); void deleteOwnMessage(message); }} aria-label="Delete message" title="Delete"><Trash2 size={16}/></button>
-        </div>
-      </>
-  
+        {messageActionsMessageId === message.id && (
+      <div className="rc-message-action-icons" role="group" aria-label="Message actions">
+        <button type="button" onClick={() => { void navigator.clipboard?.writeText(message.body); setMessageActionsMessageId(null); }} aria-label="Copy message" title="Copy"><Copy size={16}/></button>
+        {mine && <><button type="button" onClick={() => { setMessageActionsMessageId(null); setEditingMessage(message); setEditMessageText(message.body); }} aria-label="Edit message" title="Edit"><Pencil size={16}/></button>
+        <button type="button" onClick={() => { setMessageActionsMessageId(null); void deleteOwnMessage(message); }} aria-label="Delete message" title="Delete"><Trash2 size={16}/></button></>}
+      </div>
     )}
   </>
 )}
@@ -4267,7 +4265,7 @@ async function playVoiceNote(message: ChatMessage) {
     {feedCommentOpen && feedCommentStatus && typeof document !== 'undefined' && createPortal(<div className="rc-feed-comments-page"><header><button type="button" className="rc-icon-btn" onClick={()=>{setFeedCommentOpen(false);resumeStatusViewer();}} aria-label="Back to feed"><ArrowLeft size={20}/></button><div><h1>Comments</h1><p>Join the conversation</p></div></header><article className="rc-comment-feed-preview"><div className="rc-comment-feed-preview-image">{feedCommentStatus.image_path && <img src={supabase?.storage.from('status-images').getPublicUrl(feedCommentStatus.image_path).data.publicUrl} alt="Feed preview"/>}</div><div className="rc-comment-feed-preview-copy"><strong>@{profiles.find(p=>p.id===feedCommentStatus.user_id)?.nickname || 'Member'}</strong><p>{feedCommentStatus.caption || 'Shared a feed'}</p></div></article><div className="rc-feed-comments-list rc-feed-comments-page-list">{feedComments.length?feedComments.map((comment:any)=><p key={comment.id}><b>@{comment.nickname}</b>{comment.body}<small>{new Date(comment.created_at).toLocaleString()}</small></p>):<p className="rc-comments-empty">No comments yet. Be the first to comment.</p>}</div><form onSubmit={e=>{e.preventDefault();void postFeedComment();}}><input value={feedCommentDraft} onChange={e=>setFeedCommentDraft(e.target.value)} placeholder="Write a comment…" maxLength={200}/><button type="submit" disabled={feedActionBusy||!feedCommentDraft.trim()}><Send size={18}/></button></form></div>, document.body)}
 
     {announcementOpen && <div className="rc-announcement-screen"><header className="rc-announcement-header"><button className="rc-icon-btn" onClick={() => { setAnnouncementOpen(false); setAnnouncementComposerOpen(false); }} aria-label="Back"><ArrowLeft size={19}/></button><div><h1>Announcements</h1><p>Offers, updates and news from the community</p></div></header><div className="rc-announcement-content">{announcementComposerOpen ? <section className="rc-announcement-compose-page"><div className="rc-announcement-compose-top"><button type="button" className="rc-icon-btn" onClick={() => setAnnouncementComposerOpen(false)} aria-label="Back to announcements"><ArrowLeft size={19}/></button><strong>New announcement</strong></div>{isCurrentUserPremium ? <form className="rc-announcement-compose" onSubmit={e => { e.preventDefault(); void publishAnnouncement(); }}><span className="rc-eyebrow">PREMIUM PUBLISHER</span><h2>Share an announcement</h2><label>Image<input type="file" accept="image/*" onChange={e => setAnnouncementImage(e.target.files?.[0] || null)} required/></label>{announcementImage && <small className="rc-muted">Selected image: {announcementImage.name}</small>}<label>Caption<textarea value={announcementCaption} onChange={e => setAnnouncementCaption(e.target.value)} maxLength={500} placeholder="Write your offer, update or announcement…" required/></label><button className="rc-primary rc-full" type="submit" disabled={announcementBusy}>{announcementBusy ? 'Publishing…' : 'Publish announcement'}</button></form> : <p className="rc-announcement-view-note">Announcement publishing is available to Premium members.</p>}</section> : <>{announcements.length ? announcements.map(item => <article className="rc-announcement-card" key={item.id}><img src={item.image_url} alt="Community announcement"/><div><strong>@{item.author_nickname}</strong><p>{item.caption}</p><small>{new Date(item.created_at).toLocaleString()}</small></div></article>) : <div className="rc-empty-state"><Megaphone size={30}/><h2>No announcements yet</h2><p>New offers and updates will appear here.</p></div>}<button type="button" className="rc-announcement-fab" onClick={() => { setAnnouncementComposerOpen(true); setAnnouncementImage(null); setAnnouncementCaption(''); }}> <Plus size={19}/> Add Announcement</button></>}</div></div>}
-    {publicProfile && <div className="rc-public-profile-backdrop" onClick={() => setPublicProfile(null)}><section className="rc-public-profile-card rc-public-profile-card-holo" onClick={e => e.stopPropagation()}><button className="rc-modal-close" onClick={() => setPublicProfile(null)} aria-label="Close profile"><X size={20}/></button><ProfileAvatarScene profile={publicProfile} compact/><h2>@{publicProfile.nickname}{publicProfile.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{publicProfile.premium_status === 'active' && publicProfile.premium_title && <strong className="rc-public-premium-title">{publicProfile.premium_title}</strong>}{publicProfile.bio && <div className="rc-public-profile-bio">{publicProfile.bio}</div>}<div className="rc-public-profile-hours"><strong>{getExperienceTitle(publicProfile.total_online_seconds)}</strong><span>{Math.floor((publicProfile.total_online_seconds || 0)/3600)} lifetime hours</span></div>{publicProfile.id !== userId && <button className="rc-primary rc-full" onClick={() => { const convo = conversationList.find(c => c.kind === 'person' && c.otherUserId === publicProfile.id); if (convo) { setSelectedConversation(convo); setTab('Messages'); void markConversationRead(convo.id); } else { void sendRequest(publicProfile.id); } setPublicProfile(null); }}>{conversationList.some(c => c.kind === 'person' && c.otherUserId === publicProfile.id) ? 'Message' : 'Connect'}</button>}</section></div>}
+    {publicProfile && <div className="rc-public-profile-backdrop" onClick={() => setPublicProfile(null)}><section className="rc-public-profile-card rc-public-profile-card-holo" onClick={e => e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={e => { e.stopPropagation(); setPublicProfile(null); }} aria-label="Close profile"><X size={20}/></button><ProfileAvatarScene profile={publicProfile} compact/><h2>@{publicProfile.nickname}{publicProfile.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{publicProfile.premium_status === 'active' && publicProfile.premium_title && <strong className="rc-public-premium-title">{publicProfile.premium_title}</strong>}{publicProfile.bio && <div className="rc-public-profile-bio">{publicProfile.bio}</div>}<div className="rc-public-profile-hours"><strong>{getExperienceTitle(publicProfile.total_online_seconds)}</strong><span>{Math.floor((publicProfile.total_online_seconds || 0)/3600)} lifetime hours</span></div>{publicProfile.id !== userId && <button className="rc-primary rc-full" onClick={() => { const convo = conversationList.find(c => c.kind === 'person' && c.otherUserId === publicProfile.id); if (convo) { setSelectedConversation(convo); setTab('Messages'); void markConversationRead(convo.id); } else { void sendRequest(publicProfile.id); } setPublicProfile(null); }}>{conversationList.some(c => c.kind === 'person' && c.otherUserId === publicProfile.id) ? 'Message' : 'Connect'}</button>}</section></div>}
     {inviteOpen && <div className="rc-invite-backdrop" onClick={() => setInviteOpen(false)}>
       <section className="rc-invite-card" onClick={e => e.stopPropagation()} aria-label="Your MR RICH CONNECT invite card">
         <button type="button" className="rc-modal-close" onClick={() => setInviteOpen(false)} aria-label="Close invite card"><X size={20}/></button>
@@ -6468,6 +6466,11 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell .rc-message-bubble.mine{border:0!important;outline:0!important;box-shadow:none!important}
       .rc-shell .rc-message-action-icons{display:flex!important;justify-content:flex-end!important;gap:8px!important;margin-top:7px!important}
       .rc-shell .rc-message-action-icons button{width:30px!important;height:30px!important;min-width:30px!important;padding:0!important;display:grid!important;place-items:center!important;border:0!important;border-radius:8px!important;background:rgba(255,255,255,.12)!important;color:#eaf2ff!important}
+      .rc-shell .rc-message-row .rc-message-bubble{border-radius:19px!important}
+      .rc-shell .rc-message-avatar-button,.rc-shell .rc-message-avatar-button img{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;border-radius:50%!important;overflow:hidden!important;object-fit:cover!important}
+      .rc-shell .rc-message-sender-button{text-decoration:underline!important;text-decoration-color:currentColor!important;text-decoration-thickness:1px!important;text-underline-offset:3px!important;cursor:pointer!important}
+      .rc-shell .rc-public-profile-card .rc-modal-close{z-index:20!important;position:absolute!important;top:9px!important;right:9px!important;pointer-events:auto!important;display:grid!important;place-items:center!important}
+      .rc-shell .rc-chat-yellow-number{display:inline!important;color:#ffdf55!important;text-decoration:none!important;font:inherit!important;cursor:pointer!important}
       .rc-shell .rc-message-group .rc-message-sender-button,.rc-shell .rc-message-sender{background:transparent!important;background-color:transparent!important;box-shadow:none!important}
       `
     }
