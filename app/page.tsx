@@ -1977,29 +1977,22 @@ const voiceChunksRef = useRef<Blob[]>([]);
     const url = `${window.location.origin}/?feed=${encodeURIComponent(item.id)}`;
     const title = 'Campus Feed | MR RICH CONNECT';
     const text = 'View this Campus Feed and explore other campus feeds on MR RICH CONNECT.';
+    const isAndroid = /Android/i.test(navigator.userAgent || '');
     pauseStatusViewer();
 
     try {
-      // Prefer the Android native Sharesheet when running inside Capacitor.
-      if (Capacitor.isNativePlatform()) {
-        try {
-          await Share.share({ title, text, url, dialogTitle: 'Share Campus Feed' });
-          return;
-        } catch (nativeError) {
-          // A missing/unregistered native plugin should not block sharing.
-          // Fall through to the browser share API and then clipboard fallback.
-          if (nativeError instanceof Error && nativeError.name === 'AbortError') return;
-        }
+      // Invoke Capacitor Share on Android even if its platform detector reports
+      // "web" (some hosted-WebView launch configurations do this). When the
+      // native plugin is registered, this opens Android's ACTION_SEND chooser.
+      // Never silently copy the URL on Android: that hides a broken native bridge.
+      if (isAndroid || Capacitor.isNativePlatform()) {
+        await Share.share({ title, text: `${text} ${url}`, url, dialogTitle: 'Share Campus Feed' });
+        return;
       }
 
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-        try {
-          await navigator.share({ title, text, url });
-          return;
-        } catch (browserError) {
-          // User cancellation is normal; don't show an error or try another UI.
-          if (browserError instanceof Error && browserError.name === 'AbortError') return;
-        }
+        await navigator.share({ title, text, url });
+        return;
       }
 
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -2008,15 +2001,18 @@ const voiceChunksRef = useRef<Blob[]>([]);
         setStatusType('success');
         return;
       }
-
-      // Last-resort fallback for older Android WebViews without Web Share/Clipboard.
       window.prompt('Copy this Campus Feed link:', url);
     } catch (error) {
-      console.error('Campus Feed sharing failed:', error);
-      setStatus('Sharing is unavailable on this device. You can still copy the feed link from the address bar.');
+      // Cancelling the Android Sharesheet is expected, not a failure.
+      if (error instanceof Error && (error.name === 'AbortError' || /cancel/i.test(error.message))) return;
+      console.error('Campus Feed native sharing failed:', error);
+      const detail = error instanceof Error ? error.message : String(error || 'Unknown native share error');
+      setStatus(isAndroid
+        ? `Android share panel could not open. Please install the latest APK built with the Capacitor Share plugin. (${detail})`
+        : 'Sharing is unavailable on this device.');
       setStatusType('error');
     } finally {
-      // Keep the viewer paused for the entire lifetime of the system share UI.
+      // The viewer stays paused while the system chooser is visible.
       setStatusPaused(false);
     }
   }
