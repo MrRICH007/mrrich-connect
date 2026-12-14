@@ -253,3 +253,15 @@
 
 /* Campus feed viewer owns vertical gestures so the filmstrip follows the finger. */
 .rc-status-viewer { touch-action: none; }
+
+
+/* Temporary private image/video attachments in conversations. */
+.rc-chat-attach-media{width:40px;height:40px;display:grid;place-items:center;flex-shrink:0;border:1px solid #35415b;border-radius:11px;background:#172033;color:#facc15}
+.rc-chat-media-message{width:100%;overflow:hidden;border-radius:12px;background:#080d17}
+.rc-chat-media-open{display:block;line-height:0}
+.rc-chat-media-message img,.rc-chat-media-message video{display:block;width:100%;max-width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:#05070b}
+.rc-chat-media-expired,.rc-chat-media-loading{min-height:104px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;color:#d6deef;font-size:12px}
+.rc-chat-media-expired svg{color:#facc15}
+.rc-chat-media-expired small{color:#8995aa;font-size:10px}
+.rc-chat-media-loading{color:#aebbd2}
+@media(max-width:600px){.rc-chat-media-message img,.rc-chat-media-message video{max-height:340px}}

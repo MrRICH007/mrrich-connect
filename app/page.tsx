@@ -38,7 +38,7 @@ type ChatMessage = {
   conversation_id: string;
   sender_id: string;
   body: string;
-    message_type?: 'text' | 'voice';
+  message_type?: 'text' | 'voice' | 'image' | 'video';
   media_path?: string | null;
   voice_url?: string;
   created_at: string;
@@ -551,6 +551,11 @@ const [savingEdit, setSavingEdit] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
+  const [mediaUploadBusy, setMediaUploadBusy] = useState(false);
+  const [chatMediaUrls, setChatMediaUrls] = useState<Record<string, string>>({});
+  const [chatMediaErrors, setChatMediaErrors] = useState<Record<string, string>>({});
+  const [chatMediaNow, setChatMediaNow] = useState(0);
+  const chatMediaInputRef = useRef<HTMLInputElement | null>(null);
 const [voiceUrls, setVoiceUrls] = useState<Record<string, string>>({});
   const voiceRecorderRef = useRef<MediaRecorder | null>(null);
 const voiceStreamRef = useRef<MediaStream | null>(null);
@@ -2412,6 +2417,48 @@ const voiceChunksRef = useRef<Blob[]>([]);
     writeDeviceCache(`rc-device-cache-v2:${userId}:messages:${conversationId}`, chatMessages);
   }, [chatMessages, userId]);
 
+  // Refresh the expiry clock so already-open chats also hide media at the 24-hour mark.
+  useEffect(() => {
+    const updateClock = () => setChatMediaNow(Date.now());
+    updateClock();
+    const timer = window.setInterval(updateClock, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Private chat media is represented in messages by a Storage path only.
+  // Signed URLs are created on demand for current, unexpired media and are never cached in message rows.
+  useEffect(() => {
+    if (!supabase || !chatMessages.length) return;
+    let cancelled = false;
+    const now = Date.now();
+    const pending = chatMessages.filter(message =>
+      (message.message_type === 'image' || message.message_type === 'video') &&
+      !!message.media_path &&
+      Number.isFinite(Date.parse(message.created_at)) &&
+      now - Date.parse(message.created_at) < 24 * 60 * 60 * 1000 &&
+      !chatMediaUrls[message.id] &&
+      !chatMediaErrors[message.id]
+    );
+    if (!pending.length) return;
+    void Promise.all(pending.map(async message => {
+      const { data, error } = await supabase.storage.from('rc-chat-media').createSignedUrl(message.media_path!, 24 * 60 * 60);
+      return { id: message.id, url: data?.signedUrl || '', error: error?.message || '' };
+    })).then(results => {
+      if (cancelled) return;
+      setChatMediaUrls(old => {
+        const next = { ...old };
+        results.forEach(result => { if (result.url) next[result.id] = result.url; });
+        return next;
+      });
+      setChatMediaErrors(old => {
+        const next = { ...old };
+        results.forEach(result => { if (!result.url) next[result.id] = result.error || 'Media is unavailable'; });
+        return next;
+      });
+    });
+    return () => { cancelled = true; };
+  }, [chatMessages, chatMediaUrls, chatMediaErrors, supabase]);
+
 async function playVoiceNote(message: ChatMessage) {
   if (!supabase || !message.media_path) {
     setStatus('Voice note is unavailable.');
@@ -2666,6 +2713,84 @@ async function playVoiceNote(message: ChatMessage) {
   }
   
   
+  async function sendChatMedia(file: File) {
+    if (!supabase || !userId || !selectedConversation || mediaUploadBusy) return;
+    const isImage = file.type.startsWith('image/');
+    const isVideo = file.type.startsWith('video/');
+    if (!isImage && !isVideo) {
+      setStatus('Choose an image or video file.');
+      return;
+    }
+    const maxBytes = isImage ? 15 * 1024 * 1024 : 50 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      setStatus(isImage ? 'Images must be 15 MB or smaller.' : 'Videos must be 50 MB or smaller.');
+      return;
+    }
+    const conversation = selectedConversation;
+    if (conversation.kind === 'person' && conversation.otherUserId) {
+      const { data: blockRows, error: blockError } = await supabase
+        .from('user_blocks').select('blocker_id,blocked_id')
+        .or(`and(blocker_id.eq.${userId},blocked_id.eq.${conversation.otherUserId}),and(blocker_id.eq.${conversation.otherUserId},blocked_id.eq.${userId})`);
+      if (blockError) { setStatus('Could not verify block status. Media not sent.'); return; }
+      if (blockRows?.length) {
+        const youBlocked = blockRows.some(row => row.blocker_id === userId && row.blocked_id === conversation.otherUserId);
+        const theyBlocked = blockRows.some(row => row.blocker_id === conversation.otherUserId && row.blocked_id === userId);
+        setConversationBlockStatus(youBlocked && theyBlocked ? 'both' : youBlocked ? 'you' : 'them');
+        return;
+      }
+    }
+
+    setMediaUploadBusy(true);
+    const originalExtension = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    const fallbackExtension = isImage ? (file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg') : (file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : 'mp4');
+    const filePath = `${conversation.id}/${userId}/${crypto.randomUUID()}.${originalExtension || fallbackExtension}`;
+    try {
+      const { error: uploadError } = await supabase.storage.from('rc-chat-media').upload(filePath, file, {
+        contentType: file.type,
+        cacheControl: '3600',
+        upsert: false
+      });
+      if (uploadError) {
+        setStatus(`Media upload failed: ${uploadError.message}`);
+        return;
+      }
+      const mediaType = isImage ? 'image' : 'video';
+      const body = isImage ? '📷 Photo' : '🎥 Video';
+      const { data, error } = await supabase.from('messages').insert({
+        conversation_id: conversation.id,
+        sender_id: userId,
+        body,
+        message_type: mediaType,
+        media_path: filePath
+      }).select('id,conversation_id,sender_id,body,created_at,message_type,media_path').single();
+      if (error) {
+        await supabase.storage.from('rc-chat-media').remove([filePath]);
+        setStatus(`Media message failed: ${error.message}`);
+        return;
+      }
+      const { data: sender } = await supabase.from('profiles').select('nickname,avatar_url').eq('id', userId).maybeSingle();
+      const newMessage = {
+        ...(data as ChatMessage),
+        sender_nickname: sender?.nickname || 'You',
+        sender_avatar_url: sender?.avatar_url || null,
+        read_by: [],
+        delivered_by: []
+      };
+      setChatMessages(old => [...old, newMessage]);
+      setConversationList(old => old.map(c => c.id === conversation.id ? {
+        ...c,
+        lastMessageAt: newMessage.created_at,
+        lastMessagePreview: body,
+        lastMessageSenderId: userId
+      } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
+      setStatus(isImage ? 'Photo sent. It will be available for 24 hours.' : 'Video sent. It will be available for 24 hours.');
+    } catch (error) {
+      setStatus(`Media upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setMediaUploadBusy(false);
+    }
+  }
+
   async function sendDraft() {
     const body = draftMessage.trim();
     if (!supabase || !userId || !selectedConversation || !body || sendingMessage) return;
@@ -3876,15 +4001,23 @@ async function playVoiceNote(message: ChatMessage) {
     {voiceUrls[message.id] ? (
       <VoiceNotePlayer src={voiceUrls[message.id]} />
     ) : (
-      <div
-        style={{
-          color: '#93c5fd',
-          fontSize: 12,
-          padding: '10px 12px'
-        }}
-      >
+      <div style={{ color: '#93c5fd', fontSize: 12, padding: '10px 12px' }}>
         Loading voice note…
       </div>
+    )}
+  </div>
+) : message.message_type === 'image' || message.message_type === 'video' ? (
+  <div className="rc-chat-media-message" style={{ minWidth: 180, maxWidth: 'min(72vw, 340px)' }}>
+    {(chatMediaNow > 0 && chatMediaNow - Date.parse(message.created_at) >= 24 * 60 * 60 * 1000) || chatMediaErrors[message.id] ? (
+      <div className="rc-chat-media-expired"><ImagePlus size={20}/><span>Media expired or unavailable</span><small>Shared media is kept for 24 hours.</small></div>
+    ) : chatMediaUrls[message.id] ? (
+      message.message_type === 'image' ? (
+        <a href={chatMediaUrls[message.id]} target="_blank" rel="noopener noreferrer" className="rc-chat-media-open"><img src={chatMediaUrls[message.id]} alt="Shared image" loading="lazy" onError={() => setChatMediaErrors(old => ({...old, [message.id]: 'Media unavailable'}))}/></a>
+      ) : (
+        <video src={chatMediaUrls[message.id]} controls playsInline preload="metadata" onError={() => setChatMediaErrors(old => ({...old, [message.id]: 'Media unavailable'}))}/>
+      )
+    ) : (
+      <div className="rc-chat-media-loading">Loading {message.message_type}…</div>
     )}
   </div>
 ) : (
@@ -4057,12 +4190,14 @@ async function playVoiceNote(message: ChatMessage) {
     </div>
   </div>
   )}
-          <div className="rc-composer"><button type="button" className="rc-emoji-toggle" onClick={() => setShowEmojiPicker(v=>!v)} aria-label="Open emoji picker"><Smile size={22}/></button>
-
+          <div className="rc-composer">
+<input ref={chatMediaInputRef} type="file" accept="image/*,video/*" style={{display:'none'}} onChange={e => { const file=e.currentTarget.files?.[0] || null; e.currentTarget.value=''; if(file) void sendChatMedia(file); }}/>
+<button type="button" className="rc-emoji-toggle" onClick={() => setShowEmojiPicker(v=>!v)} aria-label="Open emoji picker"><Smile size={22}/></button>
+<button type="button" className="rc-chat-attach-media" onClick={() => chatMediaInputRef.current?.click()} disabled={mediaUploadBusy || voiceBusy || sendingMessage} aria-label="Attach photo or video" title="Attach photo or video"><ImagePlus size={20}/></button>
 <button
   type="button"
   onClick={() => isRecordingVoice ? stopVoiceRecording() : void startVoiceRecording()}
-  disabled={voiceBusy || sendingMessage || !!voicePreviewUrl}
+  disabled={voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl}
   aria-label={isRecordingVoice ? 'Stop recording' : 'Record voice note'}
   title={isRecordingVoice ? 'Stop recording' : 'Record voice note'}
   style={{
@@ -4074,8 +4209,8 @@ async function playVoiceNote(message: ChatMessage) {
     placeItems: 'center',
     background: isRecordingVoice ? '#991b1b' : '#172554',
     color: '#dbeafe',
-    cursor: voiceBusy || sendingMessage || !!voicePreviewUrl ? 'not-allowed' : 'pointer',
-    opacity: voiceBusy || sendingMessage || !!voicePreviewUrl ? 0.6 : 1
+    cursor: voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl ? 'not-allowed' : 'pointer',
+    opacity: voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl ? 0.6 : 1
   }}
 >
   {voiceBusy ? '…' : isRecordingVoice ? <Square size={19} fill="currentColor" /> : <Mic size={21} />}
