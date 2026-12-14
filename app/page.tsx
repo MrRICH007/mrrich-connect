@@ -507,6 +507,7 @@ export default function Home() {
   const [activeAds, setActiveAds] = useState<AdCampaign[]>([]);
   const [chatMediaViewer, setChatMediaViewer] = useState<ChatMediaViewer | null>(null);
   const [introAd, setIntroAd] = useState<AdCampaign | null>(null);
+  const [introAdReady, setIntroAdReady] = useState(false);
   const introAdQueueRef = useRef<AdCampaign[]>([]);
   const introAdAdvanceBusyRef = useRef(false);
   const introAdPreparedForRef = useRef<string | null>(null);
@@ -1036,10 +1037,11 @@ const voiceChunksRef = useRef<Blob[]>([]);
     introAdPreparedForRef.current = null;
     introAdQueueRef.current = [];
     setIntroAd(null);
+    setIntroAdReady(false);
   }, [userId]);
 
   const advanceIntroAd = useCallback(async () => {
-    if (!supabase || !userId) { setIntroAd(null); return; }
+    if (!supabase || !userId) { setIntroAdReady(false); setIntroAd(null); return; }
     if (introAdAdvanceBusyRef.current) return;
     introAdAdvanceBusyRef.current = true;
     try {
@@ -1050,8 +1052,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
           console.warn('Could not claim intro advert view:', error.message);
           continue;
         }
-        if (data === true) { setIntroAd(candidate); return; }
+        if (data === true) { setIntroAdReady(false); setIntroAd(candidate); return; }
       }
+      setIntroAdReady(false);
       setIntroAd(null);
     } finally {
       introAdAdvanceBusyRef.current = false;
@@ -1086,12 +1089,19 @@ const voiceChunksRef = useRef<Blob[]>([]);
     return () => { cancelled = true; };
   }, [supabase, userId, activeAds, introAd, advanceIntroAd]);
 
-  // Every queued campaign occupies the screen for a fixed five seconds.
+  // Start the five-second viewing window only after the media has loaded and
+  // the full-screen layer has had two paint frames to become visible.
+  const markIntroAdReady = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => setIntroAdReady(true));
+    });
+  }, []);
+
   useEffect(() => {
-    if (!introAd) return;
+    if (!introAd || !introAdReady) return;
     const timer = window.setTimeout(() => { void advanceIntroAd(); }, 5000);
     return () => window.clearTimeout(timer);
-  }, [introAd, advanceIntroAd]);
+  }, [introAd, introAdReady, advanceIntroAd]);
 
   useEffect(() => {
     if (!introAd) return;
@@ -3861,11 +3871,13 @@ async function playVoiceNote(message: ChatMessage) {
     </div>}
     {introAd && typeof document !== 'undefined' && createPortal(
       <div className="rc-intro-ad-overlay" role="dialog" aria-modal="true" aria-label="Sponsored campus advert">
-        <div className="rc-intro-ad-progress-track" aria-hidden="true"><i key={introAd.id}/></div>
+        <div className="rc-intro-ad-progress-track" aria-hidden="true"><i key={introAd.id} className={introAdReady ? 'is-running' : ''}/></div>
         <div className="rc-intro-ad-fullscreen-media">
-          {introAd.target_url
-            ? <a className="rc-intro-ad-fullscreen-link" href={introAd.target_url} target="_blank" rel="noopener noreferrer" aria-label={`Open advert: ${introAd.title}`}><img src={introAd.media_path} alt={introAd.title}/></a>
-            : <img src={introAd.media_path} alt={introAd.title}/>}
+          {introAd.media_type === 'video'
+            ? <><video src={introAd.media_path} autoPlay muted playsInline loop onLoadedData={markIntroAdReady} onError={markIntroAdReady}/>{introAd.target_url && <a className="rc-intro-ad-video-link" href={introAd.target_url} target="_blank" rel="noopener noreferrer" aria-label={`Open advert: ${introAd.title}`}/>}</>
+            : introAd.target_url
+              ? <a className="rc-intro-ad-fullscreen-link" href={introAd.target_url} target="_blank" rel="noopener noreferrer" aria-label={`Open advert: ${introAd.title}`}><img src={introAd.media_path} alt={introAd.title} onLoad={markIntroAdReady} onError={markIntroAdReady}/></a>
+              : <img src={introAd.media_path} alt={introAd.title} onLoad={markIntroAdReady} onError={markIntroAdReady}/>}
         </div>
         <div className="rc-intro-ad-fullscreen-shade" aria-hidden="true"/>
         <div className="rc-intro-ad-fullscreen-copy">
@@ -3983,7 +3995,6 @@ async function playVoiceNote(message: ChatMessage) {
 
       {!configured && <div className="rc-notice"><ShieldCheck size={18}/><span>Supabase is not configured. Add your project URL and public key to your Render environment variables.</span></div>}
 
-      {page.name === 'Messages' && activeAds.filter(ad => ad.media_type === 'image' && ad.target_url).slice(0, 1).map(ad => <div key={ad.id} className="rc-message-ad-banner" style={{margin:'0 0 12px',width:'100%',aspectRatio:'16 / 9',maxHeight:260,overflow:'hidden',borderRadius:14,border:'1px solid #23365a',background:'#0b1222'}}><a href={ad.target_url || '#'} target="_blank" rel="noopener noreferrer" aria-label={`Open advert: ${ad.title}`} style={{display:'block',width:'100%',height:'100%'}}><img src={ad.media_path} alt={ad.title} style={{display:'block',width:'100%',height:'100%',objectFit:'cover'}}/></a></div>)}
 
       {page.name === 'Messages' && <section className={`rc-messages-layout ${selectedConversation ? 'has-chat' : ''} ${chatExiting ? 'chat-exiting' : ''}`}>
         <aside className="rc-inbox-space" aria-label="Conversations">
