@@ -1,7 +1,7 @@
 -- MR RICH CONNECT chat upgrade schema
 alter table public.messages add column if not exists edited_at timestamptz, add column if not exists deleted_at timestamptz, add column if not exists message_type text not null default 'text', add column if not exists media_path text;
 alter table public.messages drop constraint if exists messages_message_type_check;
-alter table public.messages add constraint messages_message_type_check check (message_type in ('text','voice'));
+alter table public.messages add constraint messages_message_type_check check (message_type in ('text','voice','image','video'));
 
 create table if not exists public.user_blocks (
  blocker_id uuid not null references auth.users(id) on delete cascade,
