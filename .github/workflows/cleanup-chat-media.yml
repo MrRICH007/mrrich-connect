@@ -1,0 +1,26 @@
+name: Clean up expired MR RICH CONNECT chat media
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Remove chat media older than 24 hours
+        env:
+          MEDIA_CLEANUP_SECRET: ${{ secrets.MEDIA_CLEANUP_SECRET }}
+        run: |
+          if [ -z "$MEDIA_CLEANUP_SECRET" ]; then
+            echo "Missing GitHub Actions secret: MEDIA_CLEANUP_SECRET"
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 2 \
+            -H "Authorization: Bearer $MEDIA_CLEANUP_SECRET" \
+            https://mrrich-connect.onrender.com/api/cleanup-chat-media
