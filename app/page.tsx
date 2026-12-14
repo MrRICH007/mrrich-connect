@@ -109,8 +109,8 @@ const NAV_ITEMS = [
   { name: 'Discover', icon: Search, hint: 'Find People Online' },
   { name: 'Groups', icon: Users, hint: 'Find Your Community' },
   { name: 'Feed', icon: Newspaper, hint: 'Campus Feed' },
-  { name: 'Requests', icon: Bell, hint: 'Your Message Requests' },
   { name: 'My Profile', icon: UserRound, hint: 'Your Profile' },
+  { name: 'Requests', icon: Bell, hint: 'Your Message Requests' },
   { name: 'Premium', icon: Crown, hint: 'Unlock Premium Membership' },
 ];
 const EMOJIS = Array.from(new Set((`😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😏 😒 🙄 😬 🤥 😔 🫠 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 💀 ☠️ 💩 🤡 👻 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾 👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🙏 💅 🤝 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 ❤️ 🧡 💛 💚 💙 💜 🖤 🩶 🤍 🤎 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 💋 💯 💢 💥 💫 💦 💨 🕳️ 💬 🗨️ 🗯️ 💭 💤 🔥 ✨ ⭐ 🌟 💫 ⚡ ☀️ 🌤️ ⛅ 🌈 ☁️ 🌧️ ⛈️ ❄️ ☃️ 🌊 💧 🌸 🌺 🌻 🌼 🌷 🪻 🌹 🥀 🍀 🌿 🌱 🌴 🌵 🌳 🍁 🍂 🍃 🍄 🪷 🦋 🐝 🐞 🐢 🐬 🐳 🦄 🐱 🐶 🦊 🐼 🐻 🐸 🐵 🦁 🐯 🐮 🐷 🐙 🦖 🐣 🐥 🕊️ 🦅 🦉 🦜 🐧 🦩 🍎 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥥 🥑 🍆 🥕 🌽 🌶️ 🥒 🥬 🥦 🧄 🧅 🍞 🥐 🥨 🧀 🍕 🍔 🍟 🌭 🍿 🧁 🎂 🍰 🍩 🍪 🍫 🍬 🍭 ☕ 🧋 🥤 🍹 🧃 🎉 🎊 🎈 🎁 🏆 🥇 🥈 🥉 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🎮 🎯 🎲 🧩 🎨 🎧 🎤 🎵 🎶 🚀 🛸 🚗 ✈️ 🚁 🚲 🏠 🏡 🏰 💎 👑 🕶️ 💍 🛍️ 📱 💻 💡 📚 ✏️ 📝 📌 🔒 🔑 ❤️‍🔥 💙`).split(/\s+/)));
@@ -3405,8 +3405,10 @@ async function playVoiceNote(message: ChatMessage) {
     // Prevent movement beyond the first and last navigation pages.
     if (start.kind === 'page') {
       const currentIndex = NAV_ITEMS.findIndex(item => item.name === tab);
+      const swipePageCount = 5;
+      if (currentIndex < 0 || currentIndex >= swipePageCount) return;
       const atFirstPage = currentIndex <= 0;
-      const atLastPage = currentIndex >= NAV_ITEMS.length - 1;
+      const atLastPage = currentIndex >= swipePageCount - 1;
 
       if ((atFirstPage && dx > 0) || (atLastPage && dx < 0)) {
         setPageSwipeOffset(0);
@@ -3419,7 +3421,7 @@ async function playVoiceNote(message: ChatMessage) {
     // Move the compositor layer directly. Avoid React state updates on every
     // touchmove, which otherwise re-render the entire large page component.
     const currentIndex = NAV_ITEMS.findIndex(item => item.name === tab);
-    if (start.kind === 'page' && pageSwipeStageRef.current) {
+    if (start.kind === 'page' && currentIndex >= 0 && currentIndex < 5 && pageSwipeStageRef.current) {
       const base = -(Math.max(0, currentIndex) * (100 / NAV_ITEMS.length));
       pageSwipeStageRef.current.style.transform = `translate3d(calc(${base}% + ${offset}px),0,0)`;
     } else {
@@ -3462,10 +3464,11 @@ async function playVoiceNote(message: ChatMessage) {
     }
 
     const currentIndex = NAV_ITEMS.findIndex(item => item.name === tab);
+    if (currentIndex < 0 || currentIndex >= 5) { setPageSwipeOffset(0); setPageSwipeAnimating(false); return; }
     const nextIndex = dx < 0 ? currentIndex + 1 : currentIndex - 1;
 
-    // Never navigate past the first or last tab.
-    if (nextIndex < 0 || nextIndex >= NAV_ITEMS.length) {
+    // Requests and Premium are opened only by their dedicated buttons.
+    if (nextIndex < 0 || nextIndex >= 5) {
       setPageSwipeOffset(0);
       setPageSwipeAnimating(false);
       return;
@@ -4142,7 +4145,7 @@ async function playVoiceNote(message: ChatMessage) {
             </button>;
           }) : <div className="rc-empty-state"><div className="rc-empty-icon"><Newspaper size={26}/></div><h2>Your campus feed is quiet</h2><p>Share a moment or check back when your community posts.</p><button type="button" onClick={() => {setStatusOpen(true);setStatusComposerOpen(true);}}>Create a feed <Plus size={15}/></button></div>;
         })()}
-        <button type="button" aria-label="Add Feed" title="Add Feed" className="rc-feature-fab rc-feed-add-fab" style={{"--feed-fab-left":feedFabPosition?`${feedFabPosition.x}px`:undefined,"--feed-fab-top":feedFabPosition?`${feedFabPosition.y}px`:undefined,"--feed-fab-bottom":feedFabPosition?"auto":undefined} as any} onPointerDown={e=>{feedFabWasDragged.current=false;const r=e.currentTarget.getBoundingClientRect();feedFabDrag.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:feedFabPosition?.x??r.left,originY:feedFabPosition?.y??r.top};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const d=feedFabDrag.current;if(!d||d.pointerId!==e.pointerId)return;if(Math.abs(e.clientX-d.startX)>5||Math.abs(e.clientY-d.startY)>5)feedFabWasDragged.current=true;const r=e.currentTarget.getBoundingClientRect();setFeedFabPosition({x:Math.max(8,Math.min(window.innerWidth-r.width-8,d.originX+e.clientX-d.startX)),y:Math.max(90,Math.min(window.innerHeight-r.height-12,d.originY+e.clientY-d.startY))});}} onPointerUp={e=>{if(feedFabDrag.current?.pointerId===e.pointerId)feedFabDrag.current=null;}} onPointerCancel={()=>{feedFabDrag.current=null;}} onClick={()=>{if(feedFabWasDragged.current){feedFabWasDragged.current=false;return;}setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={22}/></button>
+        <button type="button" aria-label="Add Feed" title="Add Feed" className="rc-feature-fab rc-feed-add-fab rc-feed-add-fab-static" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={22}/></button>
       </section>}
 
       {page.name === 'Requests' && <section className="rc-content-section">
@@ -4181,7 +4184,7 @@ async function playVoiceNote(message: ChatMessage) {
 
     {userId && !selectedConversation && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium' && item.name !== 'Requests').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
 
-    {userId && tab === 'My Profile' && !selectedConversation && !showProfile && !showGroup && !marketplaceOpen && <button className="rc-floating-premium" onClick={() => setTab('Premium')}><Crown size={17}/> Premium</button>}
+    {userId && !selectedConversation && !showProfile && !showGroup && !marketplaceOpen && <button type="button" className="rc-floating-premium rc-floating-premium-icon" aria-label="Open Premium membership" title="Premium membership" onClick={() => { setTab('Premium'); setFeaturesMenuOpen(false); }}><Crown size={19}/></button>}
     {userId && !selectedConversation && !showProfile && !showGroup && !showEmojiPicker && !marketplaceOpen && !inviteOpen && <div className="rc-features-wrap" style={invitePosition ? { left: invitePosition.x, top: invitePosition.y, right: 'auto', bottom: 'auto' } : undefined}>
       <button type="button" className="rc-features-button" onPointerDown={e => { inviteWasDragged.current=false; const r=e.currentTarget.getBoundingClientRect(); inviteDrag.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:invitePosition?.x??r.left,originY:invitePosition?.y??r.top}; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e=>{const d=inviteDrag.current;if(!d||d.pointerId!==e.pointerId)return;if(Math.abs(e.clientX-d.startX)>5||Math.abs(e.clientY-d.startY)>5)inviteWasDragged.current=true;const r=e.currentTarget.getBoundingClientRect();const minY=Math.min(220,Math.max(8,window.innerHeight-r.height-8));setInvitePosition({x:Math.max(8,Math.min(window.innerWidth-r.width-8,d.originX+e.clientX-d.startX)),y:Math.max(minY,Math.min(window.innerHeight-r.height-8,d.originY+e.clientY-d.startY))});}} onPointerUp={e=>{if(inviteDrag.current?.pointerId===e.pointerId)inviteDrag.current=null;}} onPointerCancel={()=>{inviteDrag.current=null;}} onClick={()=>{if(inviteWasDragged.current){inviteWasDragged.current=false;return;}setFeaturesMenuOpen(v=>!v);}} aria-label="Open Features menu" aria-expanded={featuresMenuOpen}><Sparkles size={22}/>{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount>99?'99+':unreadAnnouncementCount}</i>}</button>
       {featuresMenuOpen&&<div className="rc-features-menu"><button onClick={()=>{setFeaturesMenuOpen(false);setMatchMakerOpen(true);setMatchGenerated(false);}}> <Users size={17}/> Match Maker</button><button onClick={()=>{setFeaturesMenuOpen(false);setContestOpen(true);setActiveContest(null);setContestResults(null);void loadContests();}}> <Trophy size={17}/> Contest</button><button onClick={()=>{setFeaturesMenuOpen(false);setTab('Feed');}}> <CircleDot size={17}/> Feed</button><button onClick={()=>{setFeaturesMenuOpen(false);setMarketplaceOpen(true);}}><Store size={17}/> Marketplace</button><button onClick={()=>{setFeaturesMenuOpen(false);void openInviteCard();}}><UserPlus size={17}/> Invite</button><button onClick={()=>{setFeaturesMenuOpen(false);void loadAnnouncements();setAnnouncementOpen(true);setUnreadAnnouncementCount(0);}}><Megaphone size={17}/> Announcements{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount}</i>}</button></div>}
@@ -5210,6 +5213,9 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-public-profile-card h2 { display:flex; align-items:center; margin:4px 0; font-size:22px; }.rc-public-profile-card p { margin:0; color:#cbd5e1; font-size:13px; }.rc-public-profile-bio { width:100%; margin:7px 0; padding:12px; box-sizing:border-box; border-radius:12px; background:rgba(148,163,184,.08); color:#e2e8f0; white-space:pre-wrap; line-height:1.5; }.rc-public-profile-hours { display:flex; flex-direction:column; gap:3px; margin:6px 0 10px; }.rc-public-profile-hours strong { color:#93c5fd; }.rc-public-profile-hours span { color:#94a3b8; font-size:12px; }
       @media (max-width:800px) { .rc-floating-announcements { bottom:calc(88px + env(safe-area-inset-bottom)); } }
 
+      .rc-feed-add-fab-static{position:fixed!important;left:16px!important;right:auto!important;bottom:calc(88px + env(safe-area-inset-bottom) + 10px)!important;top:auto!important;z-index:75!important;width:48px!important;height:48px!important;display:grid!important;place-items:center!important;touch-action:manipulation!important;transform:none!important;animation:none!important;}
+      .rc-floating-premium-icon{position:fixed!important;right:21px!important;bottom:calc(88px + env(safe-area-inset-bottom) + 64px)!important;z-index:71!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:14px!important;}
+      .rc-floating-premium-icon svg{margin:0!important;}
       .rc-features-wrap{position:fixed;z-index:70;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));width:52px;height:52px;touch-action:none}.rc-features-button{position:relative;display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;background:#facc15;color:#172033;border:1px solid #fde68a;border-radius:17px;font-weight:900;box-shadow:0 8px 28px #0007;cursor:grab}.rc-features-button:active{cursor:grabbing}.rc-features-badge{position:absolute;top:-7px;right:-7px;font-style:normal;background:#2563eb;color:white;border:2px solid #101b2d;border-radius:99px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 4px;font-size:10px}.rc-features-menu{position:absolute;right:0;bottom:calc(100% + 12px);display:flex;flex-direction:column;width:min(210px,calc(100vw - 24px));max-height:min(220px,calc(100dvh - 250px));overflow-y:auto;padding:7px;border:1px solid #334155;border-radius:15px;background:#101b2d;box-shadow:0 12px 32px #0009;gap:3px}.rc-features-menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:white;padding:11px;border-radius:9px;text-align:left;white-space:nowrap}.rc-status-screen,.rc-status-compose-wrap{position:fixed;inset:0;z-index:2147483600;background:#050914ed;display:grid;place-items:center;padding:16px}.rc-status-viewer,.rc-status-compose{position:relative;width:min(100%,440px);max-height:88dvh;overflow:auto;background:#111c2e;border:1px solid #334155;border-radius:20px;padding:18px;color:white}.rc-status-viewer>img{width:100%;max-height:65dvh;object-fit:contain;border-radius:12px}.rc-status-caption{padding:10px}.rc-status-controls{display:flex;justify-content:space-between}.rc-status-compose label{display:grid;gap:7px;margin:12px 0}.rc-status-compose input,.rc-status-compose textarea{width:100%;background:#0b1424;color:white;border:1px solid #334155;border-radius:10px;padding:10px}.rc-status-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
       /* Final overrides: preserve native full-colour emoji rendering and keep
          the conversation identity row fixed above the keyboard-adjusted scroller. */
