@@ -728,6 +728,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const feedTouchStart = useRef<{x:number;y:number}|null>(null);
   const feedSwipeTargetRef = useRef<number|null>(null);
   const statusStartedAt = useRef<number>(0);
+  const sharedFeedHandledRef = useRef(false);
   const statusTimer = useRef<number | null>(null);
   const [marketplaceOpen, setMarketplaceOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -1660,6 +1661,36 @@ const voiceChunksRef = useRef<Blob[]>([]);
     setStatusRows(data || []);
     }, [supabase]);
 
+  // Public feed links open the shared post first, followed by other active campus feeds.
+  // Reading is public; engagement remains account-only.
+  useEffect(() => {
+    if (!supabase || sharedFeedHandledRef.current || typeof window === 'undefined') return;
+    const sharedId = new URLSearchParams(window.location.search).get('feed');
+    if (!sharedId) return;
+    sharedFeedHandledRef.current = true;
+    let cancelled = false;
+    void (async () => {
+      const now = new Date().toISOString();
+      const [{ data: selected, error }, { data: others }] = await Promise.all([
+        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,created_at,expires_at').eq('id', sharedId).gt('expires_at', now).maybeSingle(),
+        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,created_at,expires_at').gt('expires_at', now).order('created_at', { ascending: false }).limit(100)
+      ]);
+      if (cancelled) return;
+      if (error || !selected) {
+        setStatus('This Campus Feed is no longer available. Feeds expire automatically.');
+        setStatusType('info');
+        return;
+      }
+      const rest = (others || []).filter((row:any) => row.id !== selected.id);
+      const ordered = [selected, ...rest];
+      setStatusViewerItems(ordered);
+      setStatusViewerIndex(0);
+      setStatusViewerOpen(true);
+      void Promise.all(ordered.map((row:any) => loadFeedEngagement(row.id)));
+    })();
+    return () => { cancelled = true; };
+  }, [supabase]);
+
   useEffect(() => {
     if (userId && tab === 'Requests') void loadIncomingRequests();
     if (userId && tab === 'Feed') void loadStatuses();
@@ -1926,6 +1957,37 @@ const voiceChunksRef = useRef<Blob[]>([]);
     void Promise.all(orderedRows.map((row:any)=>loadFeedEngagement(row.id)));
     void supabase.from('status_views').upsert(orderedRows.filter((row:any)=>row.user_id===userIdToView).map((row:any)=>({status_id:row.id,viewer_id:userId})),{onConflict:'status_id,viewer_id'});
   }
+  async function shareCampusFeed() {
+    const item = statusViewerItems[statusViewerIndex];
+    if (!item || typeof window === 'undefined') return;
+    const url = `${window.location.origin}/?feed=${encodeURIComponent(item.id)}`;
+    const shareData = { title: 'Campus Feed | MR RICH CONNECT', text: 'View this Campus Feed and explore other campus feeds on MR RICH CONNECT.', url };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setStatus('Campus Feed link copied. Anyone can view it; sign-up is required to interact.');
+        setStatusType('success');
+      } else {
+        window.prompt('Copy this Campus Feed link:', url);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== 'AbortError') {
+        setStatus('Could not share this Campus Feed. Please try again.');
+        setStatusType('error');
+      }
+    }
+  }
+
+  function requireFeedSignup() {
+    if (userId) return false;
+    setAuthMode('signup');
+    setStatus('Create an account or sign in to like, comment, repost, and interact with Campus Feeds.');
+    setStatusType('info');
+    setStatusViewerOpen(false);
+    return true;
+  }
+
   async function loadFeedEngagement(statusId:string) {
     if (!supabase || !statusId) return;
     const [{data:likes},{data:comments},{data:mine}] = await Promise.all([
@@ -4401,28 +4463,8 @@ async function playVoiceNote(message: ChatMessage) {
 <input ref={chatMediaInputRef} type="file" accept="image/*,video/*" style={{display:'none'}} onChange={e => { const file=e.currentTarget.files?.[0] || null; e.currentTarget.value=''; if(file) void sendChatMedia(file); }}/>
 <button type="button" className="rc-emoji-toggle" onClick={() => setShowEmojiPicker(v=>!v)} aria-label="Open emoji picker"><Smile size={22}/></button>
 <button type="button" className="rc-chat-attach-media" onClick={() => chatMediaInputRef.current?.click()} disabled={mediaUploadBusy || voiceBusy || sendingMessage} aria-label="Attach photo or video" title="Attach photo or video"><ImagePlus size={20}/></button>
-<button
-  type="button"
-  onClick={() => isRecordingVoice ? stopVoiceRecording() : void startVoiceRecording()}
-  disabled={voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl}
-  aria-label={isRecordingVoice ? 'Stop recording' : 'Record voice note'}
-  title={isRecordingVoice ? 'Stop recording' : 'Record voice note'}
-  style={{
-    border: '1px solid #2563eb',
-    borderRadius: 12,
-    width: 44,
-    height: 44,
-    display: 'grid',
-    placeItems: 'center',
-    background: isRecordingVoice ? '#991b1b' : '#172554',
-    color: '#dbeafe',
-    cursor: voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl ? 'not-allowed' : 'pointer',
-    opacity: voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl ? 0.6 : 1
-  }}
->
-  {voiceBusy ? '…' : isRecordingVoice ? <Square size={19} fill="currentColor" /> : <Mic size={21} />}
-</button>
-<textarea name="chat-message" rows={1} autoComplete="off" autoCorrect="on" autoCapitalize="sentences" spellCheck={true} enterKeyHint="enter" data-form-type="other" data-lpignore="true" value={draftMessage} onChange={e=>{setDraftMessage(e.target.value); e.currentTarget.style.height='auto'; e.currentTarget.style.height=`${Math.min(e.currentTarget.scrollHeight, 120)}px`;}} onFocus={e=>{ window.setTimeout(() => e.currentTarget.scrollIntoView({block:'nearest',behavior:'smooth'}), 180); }} placeholder="Write a message…" aria-label="Message"/><button className="rc-send-btn" onClick={() => void sendDraft()} disabled={!draftMessage.trim() || sendingMessage} aria-label="Send message"><Send size={18}/></button></div>{showEmojiPicker && typeof document !== 'undefined' && createPortal(<div className="rc-emoji-picker-v2" role="dialog" aria-label="MR RICH CONNECT emoji picker"><div className="rc-emoji-picker-v2-head"><div><strong>Emojis</strong><small>Choose an emoji to add to your message</small></div><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Close emoji picker"><X size={18}/></button></div><div className="rc-emoji-grid-v2">{['😀','😃','😄','😁','😆','😅','😂','🤣','🥲','🥹','☺️','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','🙂‍↕️','😏','😒','🙂‍↔️','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🫣','🤗','🫡','🤔','🫢','🤭','🤫','🤥','😶','😶‍🌫️','😐','😑','😬','🫨','🫠','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😮‍💨','😵','😵‍💫','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','🤡','💩','👻','💀','☠️','👽','👾','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾','👋','🤚','🖐️','✋','🖖','🫱','🫲','🫳','🫴','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','🫵','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','🤲','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','💋','🩸','❤️','🧡','💛','💚','💙','🩵','💜','🖤','🩶','🤍','🤎','💔','❤️‍🔥','❤️‍🩹','💕','💞','💓','💗','💖','💘','💝','💟','❣️','💯','💢','💥','💫','💦','💨','🕳️','💬','👁️‍🗨️','🗨️','🗯️','💭','💤','🔥','✨','⭐','🌟','💫','⚡','☄️','💥','🎉','🎊','🎈','🎁','🎀','🏆','🥇','🥈','🥉','🏅','🎖️','⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🤿','🥊','🥋','🎽','🛹','🛼','🛷','⛸️','🥌','🎿','⛷️','🏂','🪂','🏋️','🤼','🤸','⛹️','🤺','🤾','🏌️','🏇','🧘','🏄','🏊','🤽','🚣','🧗','🚴','🚵','🎮','🕹️','🎲','♟️','🎯','🎳','🎮','🎼','🎵','🎶','🎤','🎧','🎹','🥁','🎷','🎺','🎸','🪕','🎻','🪈','📱','💻','⌨️','🖥️','🖨️','🖱️','🖲️','💽','💾','💿','📀','📷','📸','📹','🎥','📽️','🎞️','📞','☎️','📺','📻','🎙️','⏰','⌚','⏳','⌛','📡','🔋','🪫','💡','🔦','🕯️','🧯','🛒','💎','👑','🚀','🛸','🌍','🌎','🌏','🌙','☀️','🌤️','⛅','🌈','❄️','☃️','🌊','🌸','🌹','🌺','🌻','🌼','🌷','🪻','🪷','🍀','🌱','🌴','🌵','🌳','🍁','🍂','🍃','🦋','🐝','🐞','🐢','🐬','🐳','🦈','🦁','🐯','🐱','🐶','🐼','🐻','🐨','🐸','🐵','🦊','🐰','🦄','🐧','🐦','🦉','🦅','🦜','🦚','🦩','🐣','🐥','🐤','🦆','🦢','🦋','🐌','🐙','🦀','🦞','🦐','🦑','🐠','🐟','🐡','🦭','🦦','🦥','🦔','🐿️','🦝','🦓','🦒','🐘','🦏','🦛','🐪','🐫','🦘','🦬','🐄','🐎','🐖','🐑','🐐','🦌','🐕','🐩','🦮','🐈','🐓','🦃','🦤','🦜','🪿','🦢','🐇','🐁','🐀','🐿️','🦫','🦨','🦡','🦇','🐉','🐲','🌮','🍕','🍔','🍟','🌭','🥪','🌯','🥙','🧆','🥗','🍿','🧈','🥞','🧇','🍳','🥚','🧀','🍗','🍖','🌽','🥕','🥑','🥦','🥬','🥒','🍅','🫒','🧄','🧅','🥔','🍠','🍆','🫑','🌶️','🍄','🥜','🌰','🍞','🥐','🥖','🥨','🥯','🧇','🥓','🍤','🍣','🍱','🍜','🍝','🍛','🍲','🍥','🥮','🍡','🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍩','🍪','🍯','🍼','🥛','☕','🫖','🍵','🧃','🥤','🧋','🍶','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🧊','🏠','🏡','🏢','🏰','🏯','🏟️','🗽','🗼','⛪','🕌','🛕','⛩️','🕋','⛲','🌇','🌆','🏙️','🌃','🌉','🌁','🛣️','🛤️','🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛵','🏍️','🚲','🛴','🛹','🚂','🚆','🚇','🚊','🚉','✈️','🛫','🛬','🛩️','🚁','⛵','🚤','🛥️','🛳️','🚢','⚓','⛽','🚦','🚥','🗺️','🧭','🏖️','🏝️','🏜️','⛰️','🏔️','🗻','🌋','🏕️','⛺','🛖','🧳','🎒','💼','👜','👛','👝','🛍️','👓','🕶️','🥽','🧢','👒','🎩','⛑️','🪖','👑','💍','💄','💍','🔑','🗝️','🔒','🔓','🔐','🔏','🔨','🪓','⛏️','⚒️','🛠️','🗡️','⚔️','🔧','🪛','🔩','⚙️','🗜️','⚖️','🦯','🔗','⛓️','🧰','🧲','🪜','🧪','🧫','🧬','🔬','🔭','📚','📖','📝','✏️','🖊️','🖋️','✒️','📌','📍','📎','🖇️','📏','📐','✂️','🗃️','📦','📫','📮','✉️','📩','📨','📧','💌','📥','📤','📁','📂','🗂️','🗒️','📋','📅','📆','🗓️','📇','📈','📉','📊','📃','📄','📰','🗞️','🔖','🏷️','💰','💴','💵','💶','💷','💸','💳','🧾','💹','📦','🎁','🔔','🔕','📣','📢','💬','🗣️','👥','🫂','🤝','🫱‍🫲','🧑‍🤝‍🧑','👫','👬','👭','🧍','🧎','🚶','🏃','🧑‍💻','🧑‍🎓','🧑‍🏫','🧑‍🚀','🧑‍🍳','🧑‍🎨','🧑‍🔬','🧑‍⚕️','🧑‍⚖️','🧑‍🌾','🧑‍🔧','🧑‍🚒','🧑‍✈️','🧑‍🚀','🧑‍🎤','🧑‍🎮','🧑‍🦽','🧑‍🦯','🧑‍🍼','🧑‍🦼','🧑‍🧑‍🧒','🧑‍🧑‍🧒‍🧒','🇳🇬','🇬🇭','🇿🇦','🇺🇸','🇬🇧','🇨🇦','🇦🇺','🇫🇷','🇩🇪','🇯🇵','🇰🇷','🇨🇳','🇧🇷','🇮🇳','🇸🇦','🇦🇪','🇪🇸','🇮🇹','🇲🇽','🇹🇷','🇺🇦','🇺🇳','🏳️','🏴','🏁','🚩','🏳️‍🌈','🏳️‍⚧️','✅','❌','❎','➕','➖','➗','✖️','♾️','‼️','⁉️','❓','❔','❕','❗','〰️','➰','➿','🔃','🔄','🔙','🔚','🔛','🔜','🔝','⬆️','⬇️','⬅️','➡️','↗️','↘️','↙️','↖️','↔️','↕️','🔀','🔁','🔂','▶️','⏩','⏭️','⏯️','◀️','⏪','⏮️','🔼','🔽','⏫','⏬','⏸️','⏹️','⏺️','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🔶','🔷','🔸','🔹','🔺','🔻','💠','🔘','🔳','🔲','⭐','🌟','✨','💫','🎇','🎆','🧨','🎐','🎏','🎎','🎍','🎋','🎑','🧧','🎀','🎗️','🎟️','🎫','🎪','🤹','🎭','🩰','🎨','🧵','🪡','🧶','🪢','🪄','🪅','🪩','🪆','🪇','🪈','🪉','🪏','🪬','🪷','🪸','🪹','🪺','🪽','🫧','🫗','🫙','🫚','🫛','🫜','🫠','🫥','🫤','🫨','🫶','🫰','🫱‍🫲','🫵','🫳','🫴','🫷','🫸','🫎','🫏','🫐','🫑','🫓','🫔','🫕','🫖','🫗','🫘','🫙','🫚','🫛','🫜','🪿','🪼','🪻','🪷','🪸','🪹','🪺','🪽','🪾','🪿','🫎','🫏','🫚','🫛','🫜','🪇','🪈','🪉','🪏','🪬','🪭','🪮','🪯','🪰','🪱','🪲','🪳','🪴','🪵','🪶','🪷','🪸','🪹','🪺','🪻','🪼','🪽','🪾','🪿','🫎','🫏','🫐','🫑','🫓','🫔','🫕','🫖','🫗','🫘','🫙','🫚','🫛','🫜','🫠','🫥','🫤','🫨','🫶','🫰','🫱‍🫲','🫵','🫳','🫴','🫷','🫸'].map((emoji,i)=><button type="button" key={`${i}-${emoji}`} onClick={()=>{setDraftMessage(v=>v+emoji);setShowEmojiPicker(false);window.setTimeout(()=>document.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')?.focus(),80);}} aria-label={`Add ${emoji}`} title={`Add ${emoji}`}><span>{emoji}</span></button>)}</div></div>, document.body)}</div>; })()}</> : <div className="rc-chat-no-selection"><div className="rc-chat-big-icon"><MessageCircle size={35}/><Wifi size={16}/></div><h2>Select a conversation</h2><p>Choose a person or group to open your chat.</p></div>}
+
+<textarea name="chat-message" rows={1} autoComplete="off" autoCorrect="on" autoCapitalize="sentences" spellCheck={true} enterKeyHint="enter" data-form-type="other" data-lpignore="true" value={draftMessage} onChange={e=>{setDraftMessage(e.target.value); e.currentTarget.style.height='auto'; e.currentTarget.style.height=`${Math.min(e.currentTarget.scrollHeight, 120)}px`;}} onFocus={e=>{ window.setTimeout(() => e.currentTarget.scrollIntoView({block:'nearest',behavior:'smooth'}), 180); }} placeholder="Write a message…" aria-label="Message"/>{draftMessage.trim() ? <button type="button" className="rc-composer-action rc-send-btn" onClick={() => void sendDraft()} disabled={sendingMessage || mediaUploadBusy || voiceBusy} aria-label="Send message" title="Send message"><Send size={19}/></button> : <button type="button" className={`rc-composer-action rc-voice-btn ${isRecordingVoice?'is-recording':''}`} onClick={() => isRecordingVoice ? stopVoiceRecording() : void startVoiceRecording()} disabled={voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl} aria-label={isRecordingVoice ? 'Stop recording' : 'Record voice note'} title={isRecordingVoice ? 'Stop recording' : 'Record voice note'}>{voiceBusy ? <span>…</span> : isRecordingVoice ? <Square size={19} fill="currentColor"/> : <Mic size={21}/>}</button>}</div>{showEmojiPicker && typeof document !== 'undefined' && createPortal(<div className="rc-emoji-picker-v2" role="dialog" aria-label="MR RICH CONNECT emoji picker"><div className="rc-emoji-picker-v2-head"><div><strong>Emojis</strong><small>Choose an emoji to add to your message</small></div><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Close emoji picker"><X size={18}/></button></div><div className="rc-emoji-grid-v2">{['😀','😃','😄','😁','😆','😅','😂','🤣','🥲','🥹','☺️','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','🙂‍↕️','😏','😒','🙂‍↔️','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🫣','🤗','🫡','🤔','🫢','🤭','🤫','🤥','😶','😶‍🌫️','😐','😑','😬','🫨','🫠','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😮‍💨','😵','😵‍💫','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','🤡','💩','👻','💀','☠️','👽','👾','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾','👋','🤚','🖐️','✋','🖖','🫱','🫲','🫳','🫴','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','🫵','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','🤲','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','💋','🩸','❤️','🧡','💛','💚','💙','🩵','💜','🖤','🩶','🤍','🤎','💔','❤️‍🔥','❤️‍🩹','💕','💞','💓','💗','💖','💘','💝','💟','❣️','💯','💢','💥','💫','💦','💨','🕳️','💬','👁️‍🗨️','🗨️','🗯️','💭','💤','🔥','✨','⭐','🌟','💫','⚡','☄️','💥','🎉','🎊','🎈','🎁','🎀','🏆','🥇','🥈','🥉','🏅','🎖️','⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🤿','🥊','🥋','🎽','🛹','🛼','🛷','⛸️','🥌','🎿','⛷️','🏂','🪂','🏋️','🤼','🤸','⛹️','🤺','🤾','🏌️','🏇','🧘','🏄','🏊','🤽','🚣','🧗','🚴','🚵','🎮','🕹️','🎲','♟️','🎯','🎳','🎮','🎼','🎵','🎶','🎤','🎧','🎹','🥁','🎷','🎺','🎸','🪕','🎻','🪈','📱','💻','⌨️','🖥️','🖨️','🖱️','🖲️','💽','💾','💿','📀','📷','📸','📹','🎥','📽️','🎞️','📞','☎️','📺','📻','🎙️','⏰','⌚','⏳','⌛','📡','🔋','🪫','💡','🔦','🕯️','🧯','🛒','💎','👑','🚀','🛸','🌍','🌎','🌏','🌙','☀️','🌤️','⛅','🌈','❄️','☃️','🌊','🌸','🌹','🌺','🌻','🌼','🌷','🪻','🪷','🍀','🌱','🌴','🌵','🌳','🍁','🍂','🍃','🦋','🐝','🐞','🐢','🐬','🐳','🦈','🦁','🐯','🐱','🐶','🐼','🐻','🐨','🐸','🐵','🦊','🐰','🦄','🐧','🐦','🦉','🦅','🦜','🦚','🦩','🐣','🐥','🐤','🦆','🦢','🦋','🐌','🐙','🦀','🦞','🦐','🦑','🐠','🐟','🐡','🦭','🦦','🦥','🦔','🐿️','🦝','🦓','🦒','🐘','🦏','🦛','🐪','🐫','🦘','🦬','🐄','🐎','🐖','🐑','🐐','🦌','🐕','🐩','🦮','🐈','🐓','🦃','🦤','🦜','🪿','🦢','🐇','🐁','🐀','🐿️','🦫','🦨','🦡','🦇','🐉','🐲','🌮','🍕','🍔','🍟','🌭','🥪','🌯','🥙','🧆','🥗','🍿','🧈','🥞','🧇','🍳','🥚','🧀','🍗','🍖','🌽','🥕','🥑','🥦','🥬','🥒','🍅','🫒','🧄','🧅','🥔','🍠','🍆','🫑','🌶️','🍄','🥜','🌰','🍞','🥐','🥖','🥨','🥯','🧇','🥓','🍤','🍣','🍱','🍜','🍝','🍛','🍲','🍥','🥮','🍡','🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍩','🍪','🍯','🍼','🥛','☕','🫖','🍵','🧃','🥤','🧋','🍶','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🧊','🏠','🏡','🏢','🏰','🏯','🏟️','🗽','🗼','⛪','🕌','🛕','⛩️','🕋','⛲','🌇','🌆','🏙️','🌃','🌉','🌁','🛣️','🛤️','🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛵','🏍️','🚲','🛴','🛹','🚂','🚆','🚇','🚊','🚉','✈️','🛫','🛬','🛩️','🚁','⛵','🚤','🛥️','🛳️','🚢','⚓','⛽','🚦','🚥','🗺️','🧭','🏖️','🏝️','🏜️','⛰️','🏔️','🗻','🌋','🏕️','⛺','🛖','🧳','🎒','💼','👜','👛','👝','🛍️','👓','🕶️','🥽','🧢','👒','🎩','⛑️','🪖','👑','💍','💄','💍','🔑','🗝️','🔒','🔓','🔐','🔏','🔨','🪓','⛏️','⚒️','🛠️','🗡️','⚔️','🔧','🪛','🔩','⚙️','🗜️','⚖️','🦯','🔗','⛓️','🧰','🧲','🪜','🧪','🧫','🧬','🔬','🔭','📚','📖','📝','✏️','🖊️','🖋️','✒️','📌','📍','📎','🖇️','📏','📐','✂️','🗃️','📦','📫','📮','✉️','📩','📨','📧','💌','📥','📤','📁','📂','🗂️','🗒️','📋','📅','📆','🗓️','📇','📈','📉','📊','📃','📄','📰','🗞️','🔖','🏷️','💰','💴','💵','💶','💷','💸','💳','🧾','💹','📦','🎁','🔔','🔕','📣','📢','💬','🗣️','👥','🫂','🤝','🫱‍🫲','🧑‍🤝‍🧑','👫','👬','👭','🧍','🧎','🚶','🏃','🧑‍💻','🧑‍🎓','🧑‍🏫','🧑‍🚀','🧑‍🍳','🧑‍🎨','🧑‍🔬','🧑‍⚕️','🧑‍⚖️','🧑‍🌾','🧑‍🔧','🧑‍🚒','🧑‍✈️','🧑‍🚀','🧑‍🎤','🧑‍🎮','🧑‍🦽','🧑‍🦯','🧑‍🍼','🧑‍🦼','🧑‍🧑‍🧒','🧑‍🧑‍🧒‍🧒','🇳🇬','🇬🇭','🇿🇦','🇺🇸','🇬🇧','🇨🇦','🇦🇺','🇫🇷','🇩🇪','🇯🇵','🇰🇷','🇨🇳','🇧🇷','🇮🇳','🇸🇦','🇦🇪','🇪🇸','🇮🇹','🇲🇽','🇹🇷','🇺🇦','🇺🇳','🏳️','🏴','🏁','🚩','🏳️‍🌈','🏳️‍⚧️','✅','❌','❎','➕','➖','➗','✖️','♾️','‼️','⁉️','❓','❔','❕','❗','〰️','➰','➿','🔃','🔄','🔙','🔚','🔛','🔜','🔝','⬆️','⬇️','⬅️','➡️','↗️','↘️','↙️','↖️','↔️','↕️','🔀','🔁','🔂','▶️','⏩','⏭️','⏯️','◀️','⏪','⏮️','🔼','🔽','⏫','⏬','⏸️','⏹️','⏺️','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🔶','🔷','🔸','🔹','🔺','🔻','💠','🔘','🔳','🔲','⭐','🌟','✨','💫','🎇','🎆','🧨','🎐','🎏','🎎','🎍','🎋','🎑','🧧','🎀','🎗️','🎟️','🎫','🎪','🤹','🎭','🩰','🎨','🧵','🪡','🧶','🪢','🪄','🪅','🪩','🪆','🪇','🪈','🪉','🪏','🪬','🪷','🪸','🪹','🪺','🪽','🫧','🫗','🫙','🫚','🫛','🫜','🫠','🫥','🫤','🫨','🫶','🫰','🫱‍🫲','🫵','🫳','🫴','🫷','🫸','🫎','🫏','🫐','🫑','🫓','🫔','🫕','🫖','🫗','🫘','🫙','🫚','🫛','🫜','🪿','🪼','🪻','🪷','🪸','🪹','🪺','🪽','🪾','🪿','🫎','🫏','🫚','🫛','🫜','🪇','🪈','🪉','🪏','🪬','🪭','🪮','🪯','🪰','🪱','🪲','🪳','🪴','🪵','🪶','🪷','🪸','🪹','🪺','🪻','🪼','🪽','🪾','🪿','🫎','🫏','🫐','🫑','🫓','🫔','🫕','🫖','🫗','🫘','🫙','🫚','🫛','🫜','🫠','🫥','🫤','🫨','🫶','🫰','🫱‍🫲','🫵','🫳','🫴','🫷','🫸'].map((emoji,i)=><button type="button" key={`${i}-${emoji}`} onClick={()=>{setDraftMessage(v=>v+emoji);setShowEmojiPicker(false);window.setTimeout(()=>document.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')?.focus(),80);}} aria-label={`Add ${emoji}`} title={`Add ${emoji}`}><span>{emoji}</span></button>)}</div></div>, document.body)}</div>; })()}</> : <div className="rc-chat-no-selection"><div className="rc-chat-big-icon"><MessageCircle size={35}/><Wifi size={16}/></div><h2>Select a conversation</h2><p>Choose a person or group to open your chat.</p></div>}
         </section>
       </section>}
 
@@ -4568,9 +4610,10 @@ async function playVoiceNote(message: ChatMessage) {
             <button type="button" className="rc-status-tap-zone next" aria-label="Next status" onClick={() => moveStatusViewer(1)}/>
             <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>
             <div className="rc-feed-actions" onPointerDown={e=>e.stopPropagation()}>
-              <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();void toggleFeedLike();}}><Heart size={25} color="#2785ff" fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'#2785ff':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
-              <button type="button" aria-label="Comment on feed" onClick={e=>{e.stopPropagation();void openFeedComments();}}><MessageSquare size={24}/><small>{feedCommentCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
-              <button type="button" aria-label="Repost feed" onClick={e=>{e.stopPropagation();void repostFeed();}}><Repeat size={24}/><small>Repost</small></button>
+              <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void toggleFeedLike();}}><Heart size={25} color="#2785ff" fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'#2785ff':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
+              <button type="button" aria-label="Comment on feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void openFeedComments();}}><MessageSquare size={24}/><small>{feedCommentCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
+              <button type="button" aria-label="Repost feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void repostFeed();}}><Repeat size={24}/><small>Repost</small></button>
+              <button type="button" aria-label="Share feed" onClick={e=>{e.stopPropagation();void shareCampusFeed();}}><Share2 size={24}/><small>Share</small></button>
               {(() => { const poster=profiles.find(p=>p.id===statusViewerItems[statusViewerIndex].user_id); return <span className="rc-feed-poster-avatar">{poster?.avatar_url?<img src={poster.avatar_url} alt=""/>:<UserRound size={21}/>}</span>; })()}
             </div>
             {statusViewerItems[statusViewerIndex].link_url && <a className="rc-status-visit-link" href={statusViewerItems[statusViewerIndex].link_url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Visit Link</a>}

@@ -282,3 +282,17 @@
 .rc-intro-ad-label{font-size:11px!important;letter-spacing:.16em!important;font-weight:850!important;color:#ffe08a!important;}
 .rc-intro-ad-fullscreen-copy h2{margin:0!important;max-width:100%!important;font-size:clamp(22px,6vw,34px)!important;line-height:1.12!important;font-weight:900!important;color:#fff!important;}
 .rc-intro-ad-countdown{font-size:12px!important;color:rgba(255,255,255,.88)!important;}
+
+/* Campus Feed share affordance and refreshed chat composer controls. */
+.rc-feed-caption,
+.rc-status-viewer .rc-status-caption.rc-feed-caption{background:rgba(0,0,0,.20)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+.rc-composer{border-radius:28px!important;padding:6px 10px!important;gap:7px!important;}
+.rc-composer .rc-emoji-toggle,
+.rc-composer .rc-chat-attach-media,
+.rc-composer .rc-composer-action{width:36px!important;height:40px!important;min-width:36px!important;flex:0 0 36px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;color:#bfdbfe!important;}
+.rc-composer .rc-chat-attach-media{color:#9fc5ff!important;}
+.rc-composer .rc-voice-btn{color:#bfdbfe!important;}
+.rc-composer .rc-voice-btn.is-recording{color:#ff7373!important;}
+.rc-composer .rc-send-btn{color:#70aaff!important;background:transparent!important;border:0!important;border-radius:0!important;width:36px!important;height:40px!important;min-width:36px!important;}
+.rc-composer textarea[name="chat-message"]{min-width:0!important;flex:1 1 auto!important;}
+.rc-feed-actions button[aria-label="Share feed"]{color:#fff;}
