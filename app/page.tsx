@@ -298,6 +298,81 @@ function writeDeviceCache<T>(key: string, value: T) {
   if (typeof window === 'undefined') return;
   try { localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value })); } catch { /* Device storage may be full or unavailable. */ }
 }
+
+// Private chat media is cached as binary data in IndexedDB, separately from
+// message metadata. Every entry expires at the same 24-hour boundary as the
+// server-side media object, so a local copy never extends media retention.
+const CHAT_MEDIA_CACHE_DB = 'mrrich-connect-chat-media-v1';
+const CHAT_MEDIA_CACHE_STORE = 'media';
+const CHAT_MEDIA_CACHE_MAX_BYTES = 50 * 1024 * 1024;
+type CachedChatMedia = { id: string; blob: Blob; expiresAt: number; contentType: string };
+function openChatMediaCacheDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise(resolve => {
+    try {
+      const request = indexedDB.open(CHAT_MEDIA_CACHE_DB, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(CHAT_MEDIA_CACHE_STORE)) db.createObjectStore(CHAT_MEDIA_CACHE_STORE, { keyPath: 'id' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+      request.onblocked = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+async function getCachedChatMedia(id: string, expiresAt: number): Promise<Blob | null> {
+  const db = await openChatMediaCacheDb();
+  if (!db) return null;
+  return new Promise(resolve => {
+    try {
+      const request = db.transaction(CHAT_MEDIA_CACHE_STORE, 'readonly').objectStore(CHAT_MEDIA_CACHE_STORE).get(id);
+      request.onsuccess = () => {
+        const entry = request.result as CachedChatMedia | undefined;
+        if (!entry || entry.expiresAt <= Date.now() || entry.expiresAt !== expiresAt) {
+          if (entry) { try { db.transaction(CHAT_MEDIA_CACHE_STORE, 'readwrite').objectStore(CHAT_MEDIA_CACHE_STORE).delete(id); } catch {} }
+          resolve(null);
+        } else resolve(entry.blob || null);
+      };
+      request.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+async function putCachedChatMedia(id: string, blob: Blob, expiresAt: number) {
+  if (blob.size > CHAT_MEDIA_CACHE_MAX_BYTES || expiresAt <= Date.now()) return;
+  const db = await openChatMediaCacheDb();
+  if (!db) return;
+  await new Promise<void>(resolve => {
+    try {
+      const tx = db.transaction(CHAT_MEDIA_CACHE_STORE, 'readwrite');
+      tx.objectStore(CHAT_MEDIA_CACHE_STORE).put({ id, blob, expiresAt, contentType: blob.type } satisfies CachedChatMedia);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch { resolve(); }
+  });
+}
+async function purgeExpiredChatMediaCache() {
+  const db = await openChatMediaCacheDb();
+  if (!db) return;
+  await new Promise<void>(resolve => {
+    try {
+      const tx = db.transaction(CHAT_MEDIA_CACHE_STORE, 'readwrite');
+      const store = tx.objectStore(CHAT_MEDIA_CACHE_STORE);
+      const request = store.openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        const entry = cursor.value as CachedChatMedia;
+        if (!entry.expiresAt || entry.expiresAt <= Date.now()) cursor.delete();
+        cursor.continue();
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch { resolve(); }
+  });
+}
 function isDeviceCacheFresh(key: string) {
   if (typeof window === 'undefined') return false;
   try {
@@ -1017,6 +1092,13 @@ const voiceChunksRef = useRef<Blob[]>([]);
     const timer = window.setTimeout(() => { void advanceIntroAd(); }, 5000);
     return () => window.clearTimeout(timer);
   }, [introAd, advanceIntroAd]);
+
+  useEffect(() => {
+    if (!introAd) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [introAd]);
 
   const refreshCommunity = useCallback(async () => {
     if (!supabase) { setIsAdmin(false); return; }
@@ -2488,32 +2570,57 @@ const voiceChunksRef = useRef<Blob[]>([]);
 
   // Refresh the expiry clock so already-open chats also hide media at the 24-hour mark.
   useEffect(() => {
-    const updateClock = () => setChatMediaNow(Date.now());
+    const updateClock = () => {
+      setChatMediaNow(Date.now());
+      void purgeExpiredChatMediaCache();
+    };
     updateClock();
     const timer = window.setInterval(updateClock, 60_000);
     return () => window.clearInterval(timer);
   }, []);
 
-  // Private chat media is represented in messages by a Storage path only.
-  // Signed URLs are created on demand for current, unexpired media and are never cached in message rows.
+  // Private chat media is stored as a Storage path in message metadata. Reuse
+  // a local IndexedDB Blob when available; otherwise fetch it once from Storage.
+  // Both local and server copies expire at the original 24-hour message boundary.
   useEffect(() => {
-    if (!supabase || !chatMessages.length) return;
+    if (!supabase || !userId || !chatMessages.length) return;
     let cancelled = false;
-    const now = Date.now();
+    void purgeExpiredChatMediaCache();
     const pending = chatMessages.filter(message =>
       (message.message_type === 'image' || message.message_type === 'video') &&
       !!message.media_path &&
       Number.isFinite(Date.parse(message.created_at)) &&
-      now - Date.parse(message.created_at) < 24 * 60 * 60 * 1000 &&
+      Date.now() < Date.parse(message.created_at) + 24 * 60 * 60 * 1000 &&
       !chatMediaUrls[message.id] &&
       !chatMediaErrors[message.id]
     );
-    if (!pending.length) return;
+    if (!pending.length) return () => { cancelled = true; };
     void Promise.all(pending.map(async message => {
-      const { data, error } = await supabase.storage.from('rc-chat-media').createSignedUrl(message.media_path!, 24 * 60 * 60);
-      return { id: message.id, url: data?.signedUrl || '', error: error?.message || '' };
+      const expiresAt = Date.parse(message.created_at) + 24 * 60 * 60 * 1000;
+      const cacheId = `${userId}:${message.media_path}`;
+      try {
+        const cachedBlob = await getCachedChatMedia(cacheId, expiresAt);
+        if (cancelled) return { id: message.id, url: '', error: '' };
+        if (cachedBlob) return { id: message.id, url: URL.createObjectURL(cachedBlob), error: '' };
+        const { data, error } = await supabase.storage.from('rc-chat-media').createSignedUrl(message.media_path!, Math.max(60, Math.ceil((expiresAt - Date.now()) / 1000)));
+        if (error || !data?.signedUrl) return { id: message.id, url: '', error: error?.message || 'Media is unavailable' };
+        try {
+          const response = await fetch(data.signedUrl);
+          if (!response.ok) return { id: message.id, url: data.signedUrl, error: '' };
+          const contentLength = Number(response.headers.get('content-length') || 0);
+          if (contentLength > CHAT_MEDIA_CACHE_MAX_BYTES) return { id: message.id, url: data.signedUrl, error: '' };
+          const blob = await response.blob();
+          if (cancelled) return { id: message.id, url: '', error: '' };
+          if (blob.size <= CHAT_MEDIA_CACHE_MAX_BYTES && expiresAt > Date.now()) await putCachedChatMedia(cacheId, blob, expiresAt);
+          return { id: message.id, url: URL.createObjectURL(blob), error: '' };
+        } catch {
+          return { id: message.id, url: data.signedUrl, error: '' };
+        }
+      } catch (error) {
+        return { id: message.id, url: '', error: error instanceof Error ? error.message : 'Media is unavailable' };
+      }
     })).then(results => {
-      if (cancelled) return;
+      if (cancelled) { results.forEach(result => { if (result.url.startsWith('blob:')) URL.revokeObjectURL(result.url); }); return; }
       setChatMediaUrls(old => {
         const next = { ...old };
         results.forEach(result => { if (result.url) next[result.id] = result.url; });
@@ -2521,12 +2628,12 @@ const voiceChunksRef = useRef<Blob[]>([]);
       });
       setChatMediaErrors(old => {
         const next = { ...old };
-        results.forEach(result => { if (!result.url) next[result.id] = result.error || 'Media is unavailable'; });
+        results.forEach(result => { if (result.error) next[result.id] = result.error; });
         return next;
       });
     });
     return () => { cancelled = true; };
-  }, [chatMessages, chatMediaUrls, chatMediaErrors, supabase]);
+  }, [chatMessages, chatMediaUrls, chatMediaErrors, supabase, userId]);
 
 async function playVoiceNote(message: ChatMessage) {
   if (!supabase || !message.media_path) {
@@ -3752,14 +3859,22 @@ async function playVoiceNote(message: ChatMessage) {
       <button type="button" className="rc-chat-media-viewer-close" aria-label="Close media viewer" onClick={() => setChatMediaViewer(null)}><X size={24}/></button>
       {chatMediaViewer.type === 'image' ? <img src={chatMediaViewer.url} alt="Shared image full screen" onClick={e => e.stopPropagation()}/> : <video src={chatMediaViewer.url} controls autoPlay playsInline onClick={e => e.stopPropagation()}/>}
     </div>}
-    {introAd && <div className="rc-intro-ad-overlay" role="dialog" aria-modal="true" aria-label="Sponsored campus advert">
-      <div className="rc-intro-ad-frame">
-        <div className="rc-intro-ad-label">CAMPUS SPOTLIGHT · SPONSORED</div>
-        {introAd.target_url ? <a className="rc-intro-ad-media" href={introAd.target_url} target="_blank" rel="noopener noreferrer" aria-label={`Open advert: ${introAd.title}`}> <img src={introAd.media_path} alt={introAd.title}/> </a> : <div className="rc-intro-ad-media"><img src={introAd.media_path} alt={introAd.title}/></div>}
-        <h2>{introAd.title}</h2>
-        <div className="rc-intro-ad-countdown">This advert will close automatically in 5 seconds.</div>
-      </div>
-    </div>}
+    {introAd && typeof document !== 'undefined' && createPortal(
+      <div className="rc-intro-ad-overlay" role="dialog" aria-modal="true" aria-label="Sponsored campus advert">
+        <div className="rc-intro-ad-progress-track" aria-hidden="true"><i key={introAd.id}/></div>
+        <div className="rc-intro-ad-fullscreen-media">
+          {introAd.target_url
+            ? <a className="rc-intro-ad-fullscreen-link" href={introAd.target_url} target="_blank" rel="noopener noreferrer" aria-label={`Open advert: ${introAd.title}`}><img src={introAd.media_path} alt={introAd.title}/></a>
+            : <img src={introAd.media_path} alt={introAd.title}/>}
+        </div>
+        <div className="rc-intro-ad-fullscreen-shade" aria-hidden="true"/>
+        <div className="rc-intro-ad-fullscreen-copy">
+          <div className="rc-intro-ad-label">CAMPUS SPOTLIGHT · SPONSORED</div>
+          <h2>{introAd.title}</h2>
+          <div className="rc-intro-ad-countdown">This advert closes automatically.</div>
+        </div>
+      </div>, document.body
+    )}
     {status && typeof document !== 'undefined' && createPortal(
       <div className={`rc-toast rc-toast-${statusType}`} role={statusType === 'error' ? 'alert' : 'status'}>
         {status}
@@ -4031,7 +4146,7 @@ async function playVoiceNote(message: ChatMessage) {
   messageHoldTimer.current = null;
 }} onTouchStart={e => { touchStartX.current[message.id] = e.changedTouches[0]?.clientX ?? 0; setDraggingMessageId(message.id); }} onTouchMove={e => { const start = touchStartX.current[message.id]; const current = e.changedTouches[0]?.clientX ?? start; if (start !== undefined) setDragOffsets(old => ({...old, [message.id]: Math.max(0, Math.min(72, current - start))})); }} onTouchEnd={e => { const start = touchStartX.current[message.id]; const end = e.changedTouches[0]?.clientX ?? start; if (start !== undefined && end - start > 55) setReplyTo(message); delete touchStartX.current[message.id]; setDraggingMessageId(null); setDragOffsets(old => ({...old, [message.id]: 0})); }} onContextMenu={e => { e.preventDefault(); }} onDoubleClick={() => setReplyTo(message)} title={mine ? "Swipe right to reply; press and hold for message options" : "Swipe right to reply"} className={`rc-message-row ${mine ? 'rc-message-mine' : 'rc-message-other'} ${groupChat ? 'rc-message-group' : 'rc-message-private'}`} style={{marginLeft: mine ? '12%' : (groupChat ? 0 : '3%'), marginRight: mine ? 0 : '6%'}}>
             {!mine && groupChat && <button type="button" className="rc-message-avatar rc-message-avatar-button" aria-label={`View @${message.sender_nickname || 'member'} profile`} onClick={e=>{e.stopPropagation();const person=profiles.find(p=>p.id===message.sender_id);if(person)setPublicProfile(person);}}>{message.sender_avatar_url ? <img src={message.sender_avatar_url} alt=""/> : (message.sender_nickname?.[0] || 'M').toUpperCase()}</button>}
-            <div className={`rc-message-bubble ${mine ? 'mine' : 'other'} ${draggingMessageId === message.id ? 'rc-message-dragging' : ''}`} style={{transform: `translateX(${dragOffsets[message.id] || 0}px)`, transition: draggingMessageId === message.id ? 'none' : 'transform 180ms ease-out'}}>
+            <div className={`rc-message-bubble ${mine ? 'mine' : 'other'} ${(message.message_type === 'image' || message.message_type === 'video') ? 'rc-message-bubble-media' : ''} ${draggingMessageId === message.id ? 'rc-message-dragging' : ''}`} style={{transform: `translateX(${dragOffsets[message.id] || 0}px)`, transition: draggingMessageId === message.id ? 'none' : 'transform 180ms ease-out'}}>
               {groupChat && (mine ? <strong className="rc-message-sender" style={{color:'#ffffff'}}>{senderName}</strong> : <button type="button" className="rc-message-sender rc-message-sender-button" style={{'--rc-nickname-color':nicknameColor(message.sender_id),background:'transparent',backgroundColor:'transparent',border:0,boxShadow:'none',padding:0,appearance:'none'} as any} onClick={e=>{e.stopPropagation();const person=profiles.find(p=>p.id===message.sender_id);if(person)setPublicProfile(person);}}>{senderName}</button>)}
               {message.reply_to && <div className="rc-replied-message"><strong style={{color: nicknameColor(message.reply_to.sender_id)}}>{message.reply_to.sender_id === userId ? 'You' : '@' + message.reply_to.sender_nickname}</strong><span>{message.reply_to.body.slice(0, 220)}{message.reply_to.body.length > 220 ? '…' : ''}</span></div>}
               
@@ -6683,6 +6798,10 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell .rc-message-action-icons{display:flex!important;justify-content:flex-end!important;gap:8px!important;margin-top:7px!important}
       .rc-shell .rc-message-action-icons button{width:30px!important;height:30px!important;min-width:30px!important;padding:0!important;display:grid!important;place-items:center!important;border:0!important;border-radius:8px!important;background:rgba(255,255,255,.12)!important;color:#eaf2ff!important}
       .rc-shell .rc-message-row .rc-message-bubble{border-radius:19px!important}
+      .rc-shell .rc-message-row .rc-message-bubble.rc-message-bubble-media{padding:9px 0!important;overflow:hidden!important}
+      .rc-shell .rc-message-bubble-media .rc-message-sender{margin-left:9px!important;margin-right:9px!important}
+      .rc-shell .rc-message-bubble-media .rc-chat-media-message{width:100%!important;max-width:100%!important;margin:0!important}
+      .rc-shell .rc-message-bubble-media .rc-message-time{margin-left:9px!important;margin-right:9px!important}
       .rc-shell .rc-message-avatar-button,.rc-shell .rc-message-avatar-button img{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;border-radius:50%!important;overflow:hidden!important;object-fit:cover!important}
       .rc-shell .rc-message-sender-button{color:var(--rc-nickname-color)!important;text-decoration:underline!important;text-decoration-color:currentColor!important;text-decoration-thickness:1px!important;text-underline-offset:3px!important;cursor:pointer!important}
       .rc-shell .rc-public-profile-card .rc-modal-close{z-index:20!important;position:absolute!important;top:9px!important;right:9px!important;pointer-events:auto!important;display:grid!important;place-items:center!important}
