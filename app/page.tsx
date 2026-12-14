@@ -6123,29 +6123,29 @@ async function playVoiceNote(message: ChatMessage) {
           radial-gradient(circle at 94% 88%,rgba(183,211,255,.8) 0 1px,transparent 1.8px)!important;
         -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;
       }
+      /* Static four-point stars: no transforms, timers, opacity animation or repaint loop. */
       .rc-shell .rc-inbox-space::before {
         content:""!important;position:absolute!important;inset:0!important;z-index:0!important;
-        pointer-events:none!important;opacity:.82!important;
-        animation:rc-space-drift 34s linear infinite,rc-space-twinkle 4.8s ease-in-out infinite alternate!important;
+        pointer-events:none!important;opacity:.9!important;animation:none!important;transform:none!important;
+        background-repeat:no-repeat!important;
         background-image:
-          radial-gradient(circle at 13% 43%,#fff 0 1px,transparent 1.7px),
-          radial-gradient(circle at 25% 9%,rgba(255,255,255,.8) 0 1px,transparent 1.7px),
-          radial-gradient(circle at 39% 58%,rgba(151,190,255,.85) 0 1px,transparent 1.7px),
-          radial-gradient(circle at 53% 39%,#fff 0 1px,transparent 1.7px),
-          radial-gradient(circle at 68% 8%,rgba(255,255,255,.8) 0 1px,transparent 1.7px),
-          radial-gradient(circle at 81% 82%,rgba(173,205,255,.9) 0 1px,transparent 1.7px),
-          radial-gradient(circle at 97% 49%,#fff 0 1px,transparent 1.7px);
+          conic-gradient(from 0deg,transparent 0 42%,rgba(255,255,255,.95) 45% 55%,transparent 58% 100%),
+          conic-gradient(from 0deg,transparent 0 42%,rgba(255,255,255,.95) 45% 55%,transparent 58% 100%),
+          conic-gradient(from 0deg,transparent 0 42%,rgba(160,198,255,.95) 45% 55%,transparent 58% 100%),
+          conic-gradient(from 0deg,transparent 0 42%,rgba(255,255,255,.9) 45% 55%,transparent 58% 100%),
+          conic-gradient(from 0deg,transparent 0 42%,rgba(183,211,255,.95) 45% 55%,transparent 58% 100%),
+          conic-gradient(from 0deg,transparent 0 42%,rgba(255,255,255,.9) 45% 55%,transparent 58% 100%),
+          conic-gradient(from 0deg,transparent 0 42%,rgba(160,198,255,.9) 45% 55%,transparent 58% 100%),
+          conic-gradient(from 0deg,transparent 0 42%,rgba(255,255,255,.9) 45% 55%,transparent 58% 100%);
+        background-size:15px 15px,9px 9px,12px 12px,7px 7px,11px 11px,6px 6px,9px 9px,13px 13px!important;
+        background-position:8% 13%,19% 72%,31% 29%,46% 84%,59% 17%,73% 61%,88% 28%,94% 88%!important;
       }
       .rc-shell .rc-inbox-space::after {
         content:"✦"!important;position:absolute!important;top:17%!important;right:13%!important;
         z-index:0!important;color:rgba(190,216,255,.72)!important;font-size:17px!important;
-        line-height:1!important;text-shadow:0 0 9px rgba(145,190,255,.7)!important;pointer-events:none!important;
-        animation:rc-space-sparkle 3.1s ease-in-out infinite!important;
+        line-height:1!important;text-shadow:none!important;pointer-events:none!important;
+        animation:none!important;transform:none!important;opacity:.85!important;
       }
-      @keyframes rc-space-drift { 0%{background-position:0 0} 100%{background-position:110px 150px} }
-      @keyframes rc-space-twinkle { 0%,100%{opacity:.35} 45%{opacity:.95} 70%{opacity:.58} }
-      @keyframes rc-space-sparkle { 0%,100%{opacity:.3;transform:scale(.78) rotate(0deg)} 50%{opacity:1;transform:scale(1.18) rotate(18deg)} }
-      @media(prefers-reduced-motion:reduce){.rc-shell .rc-inbox-space::before,.rc-shell .rc-inbox-space::after{animation:none!important;opacity:.82!important}}
       .rc-shell .rc-inbox-space .rc-inbox-scroll {
         position:absolute!important;z-index:2!important;inset:0!important;
         background:transparent!important;background-color:transparent!important;
@@ -6369,6 +6369,39 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-message-avatar-button{display:grid!important;place-items:center!important;flex:0 0 30px!important}
       .rc-group-participant-profile{border:0!important;padding:0!important;cursor:pointer!important;font:inherit!important}
       .rc-group-participant-profile:focus-visible,.rc-message-avatar-button:focus-visible,.rc-message-sender-button:focus-visible{outline:2px solid #60a5fa!important;outline-offset:3px!important}
+
+      /* Performance-first overrides for decorative effects only. */
+      .rc-shell .rc-profile-stars,
+      .rc-shell .rc-profile-sheen,
+      .rc-shell .rc-profile-card-holo::before,
+      .rc-shell .rc-holo-profile-scene::before,
+      .rc-shell .rc-holo-profile-scene::after,
+      .rc-shell .rc-inbox-space::before,
+      .rc-shell .rc-inbox-space::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .rc-shell .rc-inbox-space::before { background-attachment: initial !important; }
+      /* Remove non-essential page entrance motion; preserve gesture and control behaviour. */
+      .rc-shell .rc-content-section,
+      .rc-shell .rc-profile-page,
+      .rc-shell .rc-messages-layout {
+        animation: none !important;
+      }
+      /* Prefer inexpensive opaque surfaces over repeated backdrop-filter compositing. */
+      .rc-shell .rc-inbox-space,
+      .rc-shell .rc-tab-panel.rc-panel-visible {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+      .rc-shell .rc-profile-stars,
+      .rc-shell .rc-profile-sheen,
+      .rc-shell .rc-inbox-space::before,
+      .rc-shell .rc-inbox-space::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .rc-shell .rc-inbox-space::before { background-attachment: initial !important; }
 
       /* Keep inactive navigation panels mounted so their local state and scroll
          positions survive tab changes, but ask the browser to skip their layout,
