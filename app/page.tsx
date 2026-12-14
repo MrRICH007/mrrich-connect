@@ -86,6 +86,7 @@ type AdCampaign = {
   target_url: string | null;
   expires_at: string;
 };
+type ChatMediaViewer = { type: 'image' | 'video'; url: string };
 
 type CommunityAnnouncement = { id: string; author_id: string; caption: string; image_url: string; created_at: string; author_nickname?: string; };
 type ContestOption = { id?: string; caption: string; image_path?: string | null; imageFile?: File | null; votes?: number; percentage?: number };
@@ -429,6 +430,11 @@ export default function Home() {
   const [groups, setGroups] = useState<CommunityGroup[]>([]);
   const [joinedGroupIds, setJoinedGroupIds] = useState<string[]>([]);
   const [activeAds, setActiveAds] = useState<AdCampaign[]>([]);
+  const [chatMediaViewer, setChatMediaViewer] = useState<ChatMediaViewer | null>(null);
+  const [introAd, setIntroAd] = useState<AdCampaign | null>(null);
+  const introAdQueueRef = useRef<AdCampaign[]>([]);
+  const introAdAdvanceBusyRef = useRef(false);
+  const introAdPreparedForRef = useRef<string | null>(null);
   const [groupName, setGroupName] = useState('');
   const [groupDescription, setGroupDescription] = useState('');
   const [groupAvatarUrl, setGroupAvatarUrl] = useState('');
@@ -797,6 +803,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
     let listener: { remove: () => Promise<void> } | null = null;
     let cancelled = false;
     void App.addListener('backButton', () => {
+      if (introAd) return; // Intro adverts are intentionally non-dismissible for their 5-second display.
+      if (chatMediaViewer) { setChatMediaViewer(null); return; }
       if (publicProfile) { setPublicProfile(null); return; }
       if (showProfile) { setShowProfile(false); setEditingProfile(false); return; }
       if (groupInfoGroup) { setGroupInfoGroup(null); setGroupParticipantActionId(null); return; }
@@ -832,7 +840,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       cancelled = true;
       if (listener) void listener.remove();
     };
-  }, [tab, selectedConversation?.id, publicProfile, showProfile, groupInfoGroup, settingsGroup, inviteOpen, announcementOpen, feedCommentOpen, statusViewerOpen, statusComposerOpen, marketplaceOpen, showEmojiPicker]);
+  }, [tab, selectedConversation?.id, chatMediaViewer, introAd, publicProfile, showProfile, groupInfoGroup, settingsGroup, inviteOpen, announcementOpen, feedCommentOpen, statusViewerOpen, statusComposerOpen, marketplaceOpen, showEmojiPicker]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -948,6 +956,68 @@ const voiceChunksRef = useRef<Blob[]>([]);
     return palette[hash % palette.length];
   }
 
+  useEffect(() => {
+    if (userId) return;
+    introAdPreparedForRef.current = null;
+    introAdQueueRef.current = [];
+    setIntroAd(null);
+  }, [userId]);
+
+  const advanceIntroAd = useCallback(async () => {
+    if (!supabase || !userId) { setIntroAd(null); return; }
+    if (introAdAdvanceBusyRef.current) return;
+    introAdAdvanceBusyRef.current = true;
+    try {
+      while (introAdQueueRef.current.length) {
+        const candidate = introAdQueueRef.current.shift()!;
+        const { data, error } = await supabase.rpc('claim_ad_campaign_view', { p_ad_id: candidate.id });
+        if (error) {
+          console.warn('Could not claim intro advert view:', error.message);
+          continue;
+        }
+        if (data === true) { setIntroAd(candidate); return; }
+      }
+      setIntroAd(null);
+    } finally {
+      introAdAdvanceBusyRef.current = false;
+    }
+  }, [supabase, userId]);
+
+  // Prepare one-time, per-user intro adverts after active campaigns are loaded.
+  // A database RPC atomically claims each advert immediately before it is shown.
+  useEffect(() => {
+    if (!supabase || !userId || activeAds.length === 0) return;
+    const prepareKey = `${userId}:${activeAds.map(ad => ad.id).sort().join(',')}`;
+    if (introAdPreparedForRef.current === prepareKey) return;
+    let cancelled = false;
+    introAdPreparedForRef.current = prepareKey;
+    (async () => {
+      const eligible = activeAds.filter(ad => Date.parse(ad.expires_at) > Date.now());
+      if (!eligible.length) return;
+      const { data: seenRows, error: seenError } = await supabase
+        .from('ad_campaign_views').select('ad_id').eq('user_id', userId);
+      if (cancelled) return;
+      if (seenError) {
+        console.warn('Could not check intro advert history:', seenError.message);
+        if (introAdPreparedForRef.current === prepareKey) introAdPreparedForRef.current = null;
+        return;
+      }
+      const seen = new Set((seenRows || []).map((row: { ad_id: string }) => row.ad_id));
+      const unseen = eligible.filter(ad => !seen.has(ad.id));
+      if (!unseen.length) return;
+      introAdQueueRef.current = [...introAdQueueRef.current, ...unseen.filter(ad => !introAdQueueRef.current.some(queued => queued.id === ad.id))];
+      if (!introAd) void advanceIntroAd();
+    })();
+    return () => { cancelled = true; };
+  }, [supabase, userId, activeAds, introAd, advanceIntroAd]);
+
+  // Every queued campaign occupies the screen for a fixed five seconds.
+  useEffect(() => {
+    if (!introAd) return;
+    const timer = window.setTimeout(() => { void advanceIntroAd(); }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [introAd, advanceIntroAd]);
+
   const refreshCommunity = useCallback(async () => {
     if (!supabase) { setIsAdmin(false); return; }
     const profileKey = 'rc-device-cache-v2:public:profiles';
@@ -985,9 +1055,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
       ? supabase.from('groups').select('id,name,description,join_closed,conversation_id,avatar_url,created_by,member_limit,allowed_levels,allowed_schools,members_can_message').limit(30)
       : Promise.resolve({ data: null }));
     const adsIndex = tasks.length;
-    tasks.push(!cachedPublicAds || !isDeviceCacheFresh(adsKey)
-      ? supabase.from('ad_campaigns').select('id,title,media_type,media_path,target_url,expires_at').eq('is_enabled', true).lte('starts_at', new Date().toISOString()).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(5)
-      : Promise.resolve({ data: null }));
+    // Always refresh campaigns on app entry so newly-created adverts are not hidden by the device cache.
+    tasks.push(supabase.from('ad_campaigns').select('id,title,media_type,media_path,target_url,expires_at').eq('is_enabled', true).lte('starts_at', new Date().toISOString()).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1000));
     let requestsIndex = -1, sentIndex = -1, joinedIndex = -1;
     if (userId) {
       requestsIndex = tasks.length;
@@ -3679,6 +3748,18 @@ async function playVoiceNote(message: ChatMessage) {
       onTouchMove={handlePageTouchMove}
       onTouchEnd={handlePageTouchEnd}
     >
+    {chatMediaViewer && <div className="rc-chat-media-viewer" role="dialog" aria-modal="true" aria-label="Full-screen shared media" onClick={() => setChatMediaViewer(null)}>
+      <button type="button" className="rc-chat-media-viewer-close" aria-label="Close media viewer" onClick={() => setChatMediaViewer(null)}><X size={24}/></button>
+      {chatMediaViewer.type === 'image' ? <img src={chatMediaViewer.url} alt="Shared image full screen" onClick={e => e.stopPropagation()}/> : <video src={chatMediaViewer.url} controls autoPlay playsInline onClick={e => e.stopPropagation()}/>}
+    </div>}
+    {introAd && <div className="rc-intro-ad-overlay" role="dialog" aria-modal="true" aria-label="Sponsored campus advert">
+      <div className="rc-intro-ad-frame">
+        <div className="rc-intro-ad-label">CAMPUS SPOTLIGHT · SPONSORED</div>
+        {introAd.target_url ? <a className="rc-intro-ad-media" href={introAd.target_url} target="_blank" rel="noopener noreferrer" aria-label={`Open advert: ${introAd.title}`}> <img src={introAd.media_path} alt={introAd.title}/> </a> : <div className="rc-intro-ad-media"><img src={introAd.media_path} alt={introAd.title}/></div>}
+        <h2>{introAd.title}</h2>
+        <div className="rc-intro-ad-countdown">This advert will close automatically in 5 seconds.</div>
+      </div>
+    </div>}
     {status && typeof document !== 'undefined' && createPortal(
       <div className={`rc-toast rc-toast-${statusType}`} role={statusType === 'error' ? 'alert' : 'status'}>
         {status}
@@ -4007,14 +4088,14 @@ async function playVoiceNote(message: ChatMessage) {
     )}
   </div>
 ) : message.message_type === 'image' || message.message_type === 'video' ? (
-  <div className="rc-chat-media-message" style={{ minWidth: 180, maxWidth: 'min(72vw, 340px)' }}>
+  <div className="rc-chat-media-message" style={{ width: '100%', minWidth: 0, maxWidth: 'min(72vw, 340px)' }}>
     {(chatMediaNow > 0 && chatMediaNow - Date.parse(message.created_at) >= 24 * 60 * 60 * 1000) || chatMediaErrors[message.id] ? (
       <div className="rc-chat-media-expired"><ImagePlus size={20}/><span>Media expired or unavailable</span><small>Shared media is kept for 24 hours.</small></div>
     ) : chatMediaUrls[message.id] ? (
       message.message_type === 'image' ? (
-        <a href={chatMediaUrls[message.id]} target="_blank" rel="noopener noreferrer" className="rc-chat-media-open"><img src={chatMediaUrls[message.id]} alt="Shared image" loading="lazy" onError={() => setChatMediaErrors(old => ({...old, [message.id]: 'Media unavailable'}))}/></a>
+        <button type="button" className="rc-chat-media-open" onClick={() => setChatMediaViewer({ type: 'image', url: chatMediaUrls[message.id] })} aria-label="View shared image full screen"><img src={chatMediaUrls[message.id]} alt="Shared image" loading="lazy" onError={() => setChatMediaErrors(old => ({...old, [message.id]: 'Media unavailable'}))}/></button>
       ) : (
-        <video src={chatMediaUrls[message.id]} controls playsInline preload="metadata" onError={() => setChatMediaErrors(old => ({...old, [message.id]: 'Media unavailable'}))}/>
+        <button type="button" className="rc-chat-media-open rc-chat-video-preview" onClick={() => setChatMediaViewer({ type: 'video', url: chatMediaUrls[message.id] })} aria-label="Play shared video full screen"><video src={chatMediaUrls[message.id]} playsInline muted preload="metadata" tabIndex={-1} onError={() => setChatMediaErrors(old => ({...old, [message.id]: 'Media unavailable'}))}/><span>▶</span></button>
       )
     ) : (
       <div className="rc-chat-media-loading">Loading {message.message_type}…</div>
@@ -6607,6 +6688,21 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell .rc-public-profile-card .rc-modal-close{z-index:20!important;position:absolute!important;top:9px!important;right:9px!important;pointer-events:auto!important;display:grid!important;place-items:center!important}
       .rc-shell .rc-chat-yellow-number{display:inline!important;color:#ffdf55!important;text-decoration:none!important;font:inherit!important;cursor:pointer!important}
       .rc-shell .rc-message-group .rc-message-sender-button,.rc-shell .rc-message-sender{background:transparent!important;background-color:transparent!important;box-shadow:none!important}
+      .rc-shell .rc-chat-media-message{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important}
+      .rc-shell .rc-chat-media-open{display:block!important;width:100%!important;max-width:100%!important;padding:0!important;border:0!important;background:transparent!important;overflow:hidden!important;border-radius:12px!important;cursor:zoom-in!important}
+      .rc-shell .rc-chat-media-open img,.rc-shell .rc-chat-media-message>video,.rc-shell .rc-chat-video-preview video{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;object-fit:contain!important;border-radius:12px!important}
+      .rc-shell .rc-chat-video-preview{position:relative!important}
+      .rc-shell .rc-chat-video-preview span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.72);color:#fff;font-size:22px;padding-left:3px;pointer-events:none}
+      .rc-chat-media-viewer{position:fixed;inset:0;z-index:2147483646;background:#000;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box}
+      .rc-chat-media-viewer>img,.rc-chat-media-viewer>video{display:block;width:100vw;max-width:100vw;height:100%;max-height:100%;object-fit:contain;margin:0 auto}
+      .rc-chat-media-viewer-close{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(20,20,20,.7);color:#fff;display:grid;place-items:center}
+      .rc-intro-ad-overlay{position:fixed;inset:0;z-index:2147483647;background:#05070d;display:flex;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;color:#fff}
+      .rc-intro-ad-frame{width:min(100%,720px);display:flex;flex-direction:column;align-items:stretch;gap:14px;text-align:center}
+      .rc-intro-ad-label{font-size:11px;letter-spacing:.16em;font-weight:850;color:#f4cf63}
+      .rc-intro-ad-media{display:block;width:100%;aspect-ratio:4/5;max-height:70dvh;overflow:hidden;border-radius:18px;background:#101827}
+      .rc-intro-ad-media img{display:block;width:100%;height:100%;object-fit:contain}
+      .rc-intro-ad-frame h2{margin:0;font-size:clamp(19px,4vw,27px);font-weight:850}
+      .rc-intro-ad-countdown{font-size:12px;color:#b5bfd0}
       `
     }
 
