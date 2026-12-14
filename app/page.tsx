@@ -3888,52 +3888,28 @@ async function playVoiceNote(message: ChatMessage) {
     )}
   </div>
 ) : (
-  <div className="rc-message-body">{message.body}</div>
+  <div className="rc-message-body">{(() => {
+  const parts = message.body.split(/(https?:\/\/[^\s]+|www\.[^\s]+|\+?\d[\d ()-]{5,}\d)/gi);
+  return parts.map((part, index) => {
+    if (/^(https?:\/\/|www\.)/i.test(part)) {
+      const href = /^https?:\/\//i.test(part) ? part : `https://${part}`;
+      return <a key={index} className="rc-chat-yellow-link" href={href} target="_blank" rel="noopener noreferrer" onPointerDown={e => { const el=e.currentTarget; el.dataset.holdTimer=String(window.setTimeout(() => { void navigator.clipboard?.writeText(part); }, 550)); }} onPointerUp={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onPointerLeave={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onContextMenu={e => { e.preventDefault(); void navigator.clipboard?.writeText(part); }} title="Open link · long press to copy">{part}</a>;
+    }
+    if (/^\+?\d[\d ()-]{5,}\d$/.test(part)) {
+      return <button key={index} type="button" className="rc-chat-yellow-number" onClick={() => void navigator.clipboard?.writeText(part)} onPointerDown={e => { const el=e.currentTarget; el.dataset.holdTimer=String(window.setTimeout(() => { void navigator.clipboard?.writeText(part); }, 550)); }} onPointerUp={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onPointerLeave={e => { if(e.currentTarget.dataset.holdTimer) window.clearTimeout(Number(e.currentTarget.dataset.holdTimer)); }} onContextMenu={e => { e.preventDefault(); void navigator.clipboard?.writeText(part); }} title="Tap or long press to copy">{part}</button>;
+    }
+    return <span key={index}>{part}</span>;
+  });
+})()}</div>
 )}
 
         {mine && messageActionsMessageId === message.id && (
       <>
-        <button
-          type="button"
-                    onClick={() => {
-            setMessageActionsMessageId(null);
-            setEditingMessage(message);
-            setEditMessageText(message.body);
-          }}
-          aria-label="Edit your message"
-          style={{
-            marginTop: 6,
-            padding: '4px 8px',
-            borderRadius: 6,
-            border: '1px solid #2563eb',
-            background: 'transparent',
-            color: '#93c5fd',
-            cursor: 'pointer'
-          }}
-        >
-          Edit
-        </button>
-
-        <button
-          type="button"
-                    onClick={() => {
-            setMessageActionsMessageId(null);
-            void deleteOwnMessage(message);
-          }}
-          aria-label="Delete your message"
-          style={{
-            marginTop: 6,
-            marginLeft: 6,
-            padding: '4px 8px',
-            borderRadius: 6,
-            border: '1px solid #7f1d1d',
-            background: 'transparent',
-            color: '#fca5a5',
-            cursor: 'pointer'
-          }}
-        >
-          Delete
-        </button>
+        <div className="rc-message-action-icons" role="group" aria-label="Message actions">
+          <button type="button" onClick={() => { void navigator.clipboard?.writeText(message.body); setMessageActionsMessageId(null); }} aria-label="Copy message" title="Copy"><Copy size={16}/></button>
+          <button type="button" onClick={() => { setMessageActionsMessageId(null); setEditingMessage(message); setEditMessageText(message.body); }} aria-label="Edit message" title="Edit"><Pencil size={16}/></button>
+          <button type="button" onClick={() => { setMessageActionsMessageId(null); void deleteOwnMessage(message); }} aria-label="Delete message" title="Delete"><Trash2 size={16}/></button>
+        </div>
       </>
   
     )}
@@ -4161,7 +4137,7 @@ async function playVoiceNote(message: ChatMessage) {
       {page.name === 'Requests' && <section className="rc-content-section">
         {incomingRequests.length > 0 ? <div className="rc-group-list">{incomingRequests.map(request => <article className="rc-person-card rc-request-slim" key={request.id}><div className="rc-request-top"><button type="button" className="rc-avatar rc-avatar-large rc-request-profile-trigger" onClick={() => setPublicProfile(profiles.find(p => p.id === request.sender_id) || { id: request.sender_id, nickname: request.sender_nickname, level: null, college: null, school: null, avatar_url: request.sender_avatar_url || null, premium_status: request.sender_premium_status || 'inactive', premium_title: request.sender_premium_title || null })}>{request.sender_avatar_url ? <img src={request.sender_avatar_url} alt=""/> : request.sender_nickname[0]?.toUpperCase() || 'M'}</button><div className="rc-request-details"><h3>@{request.sender_nickname}{request.sender_premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={15}/>} {request.sender_premium_status === 'active' && request.sender_premium_title && <small className="rc-premium-title">{request.sender_premium_title}</small>}</h3><p>Wants to start a private conversation.</p><small>{new Date(request.created_at).toLocaleDateString()}</small></div></div><div className="rc-request-actions"><button className="rc-secondary" disabled={requestBusy === request.id} onClick={() => void respondToRequest(request.id, 'decline')}>Decline</button><button className="rc-primary" disabled={requestBusy === request.id} onClick={() => void respondToRequest(request.id, 'accept')}>{requestBusy === request.id ? 'Please wait…' : 'Accept'}</button></div></article>)}</div> : <div className="rc-empty-state"><div className="rc-empty-icon"><Bell size={27}/></div><h2>{requests ? `${requests} pending request${requests === 1 ? '' : 's'}` : 'No new requests'}</h2><p>{requests ? 'A request exists, but the request details could not be loaded. Check the status message above and your Supabase policies.' : 'When someone sends you a message request, it will appear here.'}</p></div>}</section>}
 
-      {page.name === 'My Profile' && <section className="rc-profile-page">{profileExists ? <><div className="rc-profile-card rc-profile-card-holo"><ProfileAvatarScene profile={{ id: userId || 'self', nickname: nickname || profileForm.nickname, level: profileForm.level || null, college: profileForm.college || null, school: profileForm.school || null, department: profileForm.department || null, avatar_url: profileForm.avatar_url || null, premium_status: profiles.find(p => p.id === userId)?.premium_status || 'inactive', premium_title: profileForm.premium_title, total_online_seconds: profiles.find(p => p.id === userId)?.total_online_seconds || 0 }} /><div className="rc-profile-avatar-actions"><label className="rc-avatar-upload-action"><Pencil size={15}/> {avatarUploading ? 'Uploading…' : 'Update Avatar Image'}<input className="rc-hidden-file" type="file" accept="image/*" onChange={e => void uploadAvatar(e.target.files?.[0])} disabled={avatarUploading}/></label><span className="rc-eyebrow">COMMUNITY PROFILE</span></div><h2>@{nickname}{profiles.find(p => p.id === userId)?.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{profiles.find(p => p.id === userId)?.premium_status === 'active' && profileForm.premium_title && <p className="rc-premium-title">{profileForm.premium_title}</p>}<div className="rc-lifetime-summary"><strong className={`rc-experience-title rc-rank-${getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds)}</strong><strong className="rc-lifetime-hours">{Math.floor((profiles.find(p => p.id === userId)?.total_online_seconds || 0) / 3600)} <span>lifetime hours</span></strong></div><div className="rc-referral-summary"><span>People invited</span><strong>{myReferralCount}</strong></div><button className="rc-primary" onClick={() => { setEditingProfile(true); setShowProfile(true); }}><Pencil size={16}/> Edit profile</button></div><div className="rc-privacy-card"><ShieldCheck size={20}/><div><strong>Your information stays private</strong><p>Your name, phone number, department and email aren't shown on your public profile.</p></div></div></> : <div className="rc-empty-state"><div className="rc-empty-icon"><UserRound size={27}/></div><h2>Create your profile</h2><p>Choose a nickname and add your school details to join the community.</p><button className="rc-primary" onClick={openProfileEditor}>Create profile <Plus size={16}/></button></div>}{<section className="rc-content-section rc-online-rankings"><div className="rc-section-title"><div><h2>Community rankings</h2><p>Members ranked by recorded online hours.</p></div></div><div className="rc-group-list">{(() => { const ranked = [...profiles].sort((a,b)=>rankingSeconds(b)-rankingSeconds(a)); const top = ranked.slice(0,10); const meIndex = ranked.findIndex(p => p.id === userId); if (meIndex >= 10 && meIndex >= 0) top.push(ranked[meIndex]); return top.map(p => { const rank = ranked.findIndex(r => r.id === p.id) + 1; return <div className={`rc-group-row ${p.id === userId ? 'rc-current-rank' : ''}`} key={p.id}><span className="rc-group-icon">#{rank > 999 ? '999+' : rank}</span><span className="rc-group-info"><strong>@{p.nickname}{p.premium_status === 'active' ? ' ★' : ''}</strong><small className={`rc-rank-${getExperienceTitle(p.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(p.total_online_seconds)}{p.premium_status === 'active' && p.premium_title ? ` · ${p.premium_title}` : ''}</small></span><span className="rc-arrow">{Math.floor(rankingSeconds(p)/3600)}<span className="rc-hour-unit">h</span></span></div>; }); })()}</div></section>}</section>}
+      {page.name === 'My Profile' && <section className="rc-profile-page">{profileExists ? <><div className="rc-profile-card rc-profile-card-holo"><ProfileAvatarScene profile={{ id: userId || 'self', nickname: nickname || profileForm.nickname, level: profileForm.level || null, college: profileForm.college || null, school: profileForm.school || null, department: profileForm.department || null, avatar_url: profileForm.avatar_url || null, premium_status: profiles.find(p => p.id === userId)?.premium_status || 'inactive', premium_title: profileForm.premium_title, total_online_seconds: profiles.find(p => p.id === userId)?.total_online_seconds || 0 }} /><div className="rc-profile-avatar-actions"><label className="rc-avatar-upload-action"><Pencil size={15}/> {avatarUploading ? 'Uploading…' : 'Update Avatar Image'}<input className="rc-hidden-file" type="file" accept="image/*" onChange={e => void uploadAvatar(e.target.files?.[0])} disabled={avatarUploading}/></label></div><h2>@{nickname}{profiles.find(p => p.id === userId)?.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{profiles.find(p => p.id === userId)?.premium_status === 'active' && profileForm.premium_title && <p className="rc-premium-title">{profileForm.premium_title}</p>}<div className="rc-lifetime-summary"><strong className={`rc-experience-title rc-rank-${getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds)}</strong><strong className="rc-lifetime-hours">{Math.floor((profiles.find(p => p.id === userId)?.total_online_seconds || 0) / 3600)} <span>lifetime hours</span></strong></div><div className="rc-referral-summary"><span>People invited</span><strong>{myReferralCount}</strong></div><button className="rc-primary" onClick={() => { setEditingProfile(true); setShowProfile(true); }}><Pencil size={16}/> Edit profile</button></div><div className="rc-privacy-card"><ShieldCheck size={20}/><div><strong>Your information stays private</strong><p>Your name, phone number, department and email aren't shown on your public profile.</p></div></div></> : <div className="rc-empty-state"><div className="rc-empty-icon"><UserRound size={27}/></div><h2>Create your profile</h2><p>Choose a nickname and add your school details to join the community.</p><button className="rc-primary" onClick={openProfileEditor}>Create profile <Plus size={16}/></button></div>}{<section className="rc-content-section rc-online-rankings"><div className="rc-section-title"><div><h2>Community rankings</h2><p>Members ranked by recorded online hours.</p></div></div><div className="rc-group-list">{(() => { const ranked = [...profiles].sort((a,b)=>rankingSeconds(b)-rankingSeconds(a)); const top = ranked.slice(0,10); const meIndex = ranked.findIndex(p => p.id === userId); if (meIndex >= 10 && meIndex >= 0) top.push(ranked[meIndex]); return top.map(p => { const rank = ranked.findIndex(r => r.id === p.id) + 1; return <div className={`rc-group-row ${p.id === userId ? 'rc-current-rank' : ''}`} key={p.id}><span className="rc-group-icon">#{rank > 999 ? '999+' : rank}</span><span className="rc-group-info"><strong>@{p.nickname}{p.premium_status === 'active' ? ' ★' : ''}</strong><small className={`rc-rank-${getExperienceTitle(p.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(p.total_online_seconds)}{p.premium_status === 'active' && p.premium_title ? ` · ${p.premium_title}` : ''}</small></span><span className="rc-arrow">{Math.floor(rankingSeconds(p)/3600)}<span className="rc-hour-unit">h</span></span></div>; }); })()}</div></section>}</section>}
 
       {page.name === 'Premium' && <section className="rc-content-section rc-premium-page">
         <button className="rc-secondary rc-premium-back" onClick={() => setTab('My Profile')}><ArrowLeft size={16}/> Back to profile</button>
@@ -4371,6 +4347,38 @@ async function playVoiceNote(message: ChatMessage) {
       @media(prefers-reduced-motion:reduce){.rc-profile-card-holo:before,.rc-holo-profile-scene:before,.rc-holo-profile-scene:after{animation:none!important}}
       @media(max-width:560px){.rc-profile-page{padding-left:12px!important;padding-right:12px!important}.rc-profile-card-holo{padding:10px!important;border-radius:16px!important}.rc-holo-profile-scene{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:7px;min-height:255px;padding:8px;border-radius:12px}.rc-holo-avatar-column{min-height:225px}.rc-holo-person{height:202px}.rc-holo-mannequin,.rc-holo-custom-avatar{max-width:148px}.rc-holo-platform{bottom:20px;height:21px}.rc-holo-tag{gap:6px;min-height:46px;padding:6px 7px;border-radius:8px}.rc-holo-tag-icon{flex-basis:24px;width:24px;height:24px;font-size:16px}.rc-holo-tag-copy small{font-size:7px;letter-spacing:.55px}.rc-holo-tag-copy strong{font-size:11px}.rc-holo-avatar-name{font-size:10px}.rc-public-profile-backdrop{padding:8px!important}.rc-public-profile-card-holo{max-height:calc(100dvh - 16px)!important;padding:10px!important}.rc-public-profile-card-holo .rc-holo-profile-scene{min-height:250px;padding:7px}.rc-public-profile-card-holo .rc-holo-avatar-column{min-height:220px}.rc-public-profile-card-holo .rc-holo-person{height:195px}}
       @media(max-width:360px){.rc-holo-profile-scene{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:5px;padding:6px}.rc-holo-tag{gap:4px;padding:5px}.rc-holo-tag-icon{flex-basis:21px;width:21px;height:21px;font-size:14px}.rc-holo-tag-copy small{font-size:6.5px}.rc-holo-tag-copy strong{font-size:10px}}
+      /* Unified profile details capsule; remove the old neon frame around the avatar/details scene. */
+      .rc-holo-profile-scene{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)!important;gap:9px!important;min-height:260px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important}
+      .rc-holo-avatar-column{min-height:260px!important}
+      .rc-holo-person{height:252px!important}
+      .rc-holo-mannequin,.rc-holo-custom-avatar{max-width:218px!important}
+      .rc-holo-tags{align-self:end!important;margin-bottom:20px!important;gap:0!important;padding:7px 10px!important;border:1px solid rgba(75,157,255,.42)!important;border-radius:13px!important;background:linear-gradient(115deg,rgba(7,28,67,.72),rgba(3,9,23,.9))!important;box-shadow:0 0 12px rgba(0,112,255,.12)!important}
+      .rc-holo-tag{min-height:0!important;padding:6px 2px!important;gap:7px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+      .rc-holo-tag:after{display:none!important}
+      .rc-holo-tag-icon{flex-basis:19px!important;width:19px!important;height:19px!important;font-size:13px!important;background:transparent!important}
+      .rc-holo-tag-copy small{font-size:7px!important;letter-spacing:.55px!important}
+      .rc-holo-tag-copy strong{font-size:11px!important;line-height:1.15!important}
+      .rc-profile-avatar-actions .rc-eyebrow{display:none!important}
+      .rc-profile-avatar-actions{margin:4px auto 0!important}
+      .rc-profile-card-holo .rc-lifetime-summary,.rc-public-profile-hours{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:18px!important;margin:7px auto 0!important}
+      .rc-profile-card-holo h2,.rc-public-profile-card-holo h2{margin:5px 0 2px!important}
+      .rc-public-profile-card-holo .rc-holo-profile-scene{min-height:255px!important}
+      .rc-public-profile-card-holo .rc-holo-avatar-column{min-height:255px!important}
+      .rc-public-profile-card-holo .rc-holo-person{height:245px!important}
+      .rc-public-profile-card-holo .rc-holo-mannequin,.rc-public-profile-card-holo .rc-holo-custom-avatar{max-width:205px!important}
+      @media(max-width:560px){.rc-holo-profile-scene{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr)!important;gap:6px!important;min-height:232px!important}.rc-holo-avatar-column{min-height:232px!important}.rc-holo-person{height:224px!important}.rc-holo-mannequin,.rc-holo-custom-avatar{max-width:190px!important}.rc-holo-tags{padding:6px 7px!important;border-radius:11px!important}.rc-holo-tag{gap:4px!important;padding:5px 1px!important}.rc-holo-tag-icon{flex-basis:16px!important;width:16px!important;height:16px!important;font-size:11px!important}.rc-holo-tag-copy small{font-size:6px!important}.rc-holo-tag-copy strong{font-size:10px!important}.rc-public-profile-card-holo .rc-holo-profile-scene{min-height:225px!important}.rc-public-profile-card-holo .rc-holo-avatar-column{min-height:225px!important}.rc-public-profile-card-holo .rc-holo-person{height:218px!important}.rc-profile-card-holo .rc-lifetime-summary,.rc-public-profile-hours{gap:12px!important}}
+      @media(max-width:360px){.rc-holo-profile-scene{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:4px!important}.rc-holo-mannequin,.rc-holo-custom-avatar{max-width:170px!important}.rc-holo-tag-copy strong{font-size:9px!important}}
+      /* Chat interaction and typography. */
+      .rc-message-body{font-size:15.5px!important;line-height:1.5!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+      .rc-message-bubble.mine{border:0!important;outline:0!important;box-shadow:none!important}
+      .rc-message-action-icons{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}
+      .rc-message-action-icons button{display:grid;place-items:center;width:30px;height:30px;padding:0!important;border:0!important;border-radius:8px!important;background:rgba(255,255,255,.09)!important;color:#eaf2ff!important;cursor:pointer}
+      .rc-chat-yellow-link,.rc-chat-yellow-number{color:#ffdf55!important;text-decoration:none!important;font:inherit!important;overflow-wrap:anywhere}
+      .rc-chat-yellow-number{display:inline!important;padding:0!important;border:0!important;background:transparent!important;cursor:pointer!important}
+      .rc-message-group .rc-message-sender-button{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important}
+      .rc-message-sender{background:transparent!important;box-shadow:none!important}
+      @media(max-width:560px){.rc-message-body{font-size:15px!important}}
+
 
 
       @keyframes rc-character-enter-exit { 0%{transform:translate3d(115%,0,0);opacity:0} 10%{transform:translate3d(0,0,0);opacity:1} 16%{transform:translate3d(-7px,0,0);opacity:1} 22%,78%{transform:translate3d(0,0,0);opacity:1} 100%{transform:translate3d(-125%,0,0);opacity:0} }
@@ -6453,6 +6461,14 @@ async function playVoiceNote(message: ChatMessage) {
         content-visibility: visible !important;
         pointer-events: auto;
       }
+      /* Final chat overrides: no selection on ordinary message text, but links/numbers retain long-press copy. */
+      .rc-shell .rc-message-row,.rc-shell .rc-message-row .rc-message-bubble,.rc-shell .rc-message-row .rc-message-bubble *,.rc-shell .rc-message-row .rc-message-body,.rc-shell .rc-message-row .rc-message-sender,.rc-shell .rc-message-row .rc-message-time{ -webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important; }
+      .rc-shell .rc-message-body{font-size:15.5px!important;line-height:1.5!important}
+      .rc-shell .rc-message-body .rc-chat-yellow-link,.rc-shell .rc-message-body .rc-chat-yellow-number{-webkit-touch-callout:default!important;touch-action:pan-y!important;color:#ffdf55!important}
+      .rc-shell .rc-message-bubble.mine{border:0!important;outline:0!important;box-shadow:none!important}
+      .rc-shell .rc-message-action-icons{display:flex!important;justify-content:flex-end!important;gap:8px!important;margin-top:7px!important}
+      .rc-shell .rc-message-action-icons button{width:30px!important;height:30px!important;min-width:30px!important;padding:0!important;display:grid!important;place-items:center!important;border:0!important;border-radius:8px!important;background:rgba(255,255,255,.12)!important;color:#eaf2ff!important}
+      .rc-shell .rc-message-group .rc-message-sender-button,.rc-shell .rc-message-sender{background:transparent!important;background-color:transparent!important;box-shadow:none!important}
       `
     }
 
