@@ -455,6 +455,7 @@ export default function Home() {
   const suppressConversationClick = useRef(false);
   const [chatExiting, setChatExiting] = useState(false);
   const pageSwipeStart = useRef<{ x: number; y: number; kind: 'page' | 'chat' } | null>(null);
+  const pageSwipeStageRef = useRef<HTMLDivElement | null>(null);
   const [pageSwipeOffset, setPageSwipeOffset] = useState(0);
   const [pageSwipeAnimating, setPageSwipeAnimating] = useState(false);
   const [conversationList, setConversationList] = useState<Conversation[]>([]);
@@ -3384,6 +3385,9 @@ async function playVoiceNote(message: ChatMessage) {
     if (!touch) return;
     const inChat = Boolean(selectedConversation && target.closest('.rc-chat-panel'));
     pageSwipeStart.current = { x: touch.clientX, y: touch.clientY, kind: inChat ? 'chat' : 'page' };
+    if (!inChat && pageSwipeStageRef.current) {
+      pageSwipeStageRef.current.style.transition = 'none';
+    }
     setPageSwipeAnimating(false);
   }
 
@@ -3411,7 +3415,16 @@ async function playVoiceNote(message: ChatMessage) {
     }
 
     const limit = Math.max(180, window.innerWidth * 0.82);
-    setPageSwipeOffset(Math.max(-limit, Math.min(limit, dx)));
+    const offset = Math.max(-limit, Math.min(limit, dx));
+    // Move the compositor layer directly. Avoid React state updates on every
+    // touchmove, which otherwise re-render the entire large page component.
+    const currentIndex = NAV_ITEMS.findIndex(item => item.name === tab);
+    if (start.kind === 'page' && pageSwipeStageRef.current) {
+      const base = -(Math.max(0, currentIndex) * (100 / NAV_ITEMS.length));
+      pageSwipeStageRef.current.style.transform = `translate3d(calc(${base}% + ${offset}px),0,0)`;
+    } else {
+      setPageSwipeOffset(offset);
+    }
   }
 
   function handlePageTouchEnd(e: TouchEvent<HTMLElement>) {
@@ -3458,9 +3471,14 @@ async function playVoiceNote(message: ChatMessage) {
       return;
     }
 
-    // Animate the shared track to the neighboring panel, then commit the tab.
-    setPageSwipeAnimating(true);
-    setPageSwipeOffset(dx < 0 ? -window.innerWidth : window.innerWidth);
+    // Animate the compositor layer directly, then commit the tab once.
+    // This keeps continuous gesture tracking out of React's render cycle.
+    const stage = pageSwipeStageRef.current;
+    if (stage) {
+      const base = -(Math.max(0, currentIndex) * (100 / NAV_ITEMS.length));
+      stage.style.transition = 'transform 125ms cubic-bezier(.18,.75,.2,1)';
+      stage.style.transform = `translate3d(calc(${base + (dx < 0 ? -(100 / NAV_ITEMS.length) : (100 / NAV_ITEMS.length))}% ),0,0)`;
+    }
     window.setTimeout(() => {
       setTab(NAV_ITEMS[nextIndex].name);
       setShowProfile(false);
@@ -3468,7 +3486,11 @@ async function playVoiceNote(message: ChatMessage) {
       setShowEmojiPicker(false);
       setPageSwipeOffset(0);
       setPageSwipeAnimating(false);
-    }, 125);
+      if (stage) {
+        stage.style.transition = 'none';
+        stage.style.transform = '';
+      }
+    }, 130);
   }
 
 
@@ -3603,11 +3625,11 @@ async function playVoiceNote(message: ChatMessage) {
         <small className="rc-privacy"><ShieldCheck size={14}/> Full name and phone are private. Email stays in your authentication account.</small>
       </form>
     </section>
-    </>) : <div className="rc-swipe-viewport"><div className={`rc-swipe-stage ${pageSwipeAnimating ? 'is-swiping' : ''}`} style={{ transform: `translate3d(calc(-${(NAV_ITEMS.findIndex(item => item.name === tab) < 0 ? 0 : NAV_ITEMS.findIndex(item => item.name === tab)) * (100 / NAV_ITEMS.length)}% + ${pageSwipeOffset}px),0,0)` }}>
+    </>) : <div className="rc-swipe-viewport"><div ref={pageSwipeStageRef} className={`rc-swipe-stage ${pageSwipeAnimating ? 'is-swiping' : ''}`} style={{ transform: `translate3d(calc(-${(NAV_ITEMS.findIndex(item => item.name === tab) < 0 ? 0 : NAV_ITEMS.findIndex(item => item.name === tab)) * (100 / NAV_ITEMS.length)}% + ${pageSwipeOffset}px),0,0)` }}>
       {NAV_ITEMS.map((page, pageIndex) => {
         const activeIndex = NAV_ITEMS.findIndex(item => item.name === tab);
         const isActive = page.name === tab;
-        const isSwipeNeighbor = (pageSwipeOffset < 0 && pageIndex === activeIndex + 1) || (pageSwipeOffset > 0 && pageIndex === activeIndex - 1);
+        const isSwipeNeighbor = Math.abs(pageIndex - activeIndex) === 1;
         return <section className={`rc-tab-panel ${isActive || isSwipeNeighbor ? 'rc-panel-visible' : 'rc-panel-hidden'}`} key={page.name} aria-hidden={!isActive}>
     <header className="rc-mobile-header">
       <div className="rc-brand">
