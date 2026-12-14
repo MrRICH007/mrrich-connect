@@ -55,29 +55,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!title || !target || !expires) {
+    if (!title || !expires) {
       return Response.json(
-        { error: 'Title, destination URL and expiry date are required.' },
+        { error: 'Title and expiry date are required.' },
         { status: 400 }
       );
     }
 
-    let parsed: URL;
-
-    try {
-      parsed = new URL(target);
-    } catch {
-      return Response.json(
-        { error: 'Enter a valid destination URL.' },
-        { status: 400 }
-      );
-    }
-
-    if (!['http:', 'https:'].includes(parsed.protocol)) {
-      return Response.json(
-        { error: 'Destination must use HTTP or HTTPS.' },
-        { status: 400 }
-      );
+    let parsed: URL | null = null;
+    if (target) {
+      try { parsed = new URL(target); }
+      catch { return Response.json({ error: 'Enter a valid destination URL.' }, { status: 400 }); }
+      if (!['http:', 'https:'].includes(parsed.protocol)) {
+        return Response.json({ error: 'Destination must use HTTP or HTTPS.' }, { status: 400 });
+      }
     }
 
     if (
@@ -122,7 +113,7 @@ export async function POST(request: NextRequest) {
         title,
         media_type: 'image',
         media_path: publicData.publicUrl,
-        target_url: parsed.toString(),
+        target_url: parsed?.toString() || null,
         starts_at: new Date().toISOString(),
         expires_at: new Date(expires).toISOString(),
         is_enabled: true
