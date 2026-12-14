@@ -3488,26 +3488,20 @@ async function playVoiceNote(message: ChatMessage) {
       return;
     }
 
-    // Animate the compositor layer directly, then commit the tab once.
-    // This keeps continuous gesture tracking out of React's render cycle.
+    // Commit the destination immediately. The compositor animates only the
+    // swipe track from its current drag position to the destination; no timeout
+    // delays the tab state update and no second transform reset can cause flicker.
     const stage = pageSwipeStageRef.current;
     if (stage) {
-      const base = -(Math.max(0, currentIndex) * (100 / NAV_ITEMS.length));
-      stage.style.transition = 'transform 125ms cubic-bezier(.18,.75,.2,1)';
-      stage.style.transform = `translate3d(calc(${base + (dx < 0 ? -(100 / NAV_ITEMS.length) : (100 / NAV_ITEMS.length))}% ),0,0)`;
+      stage.style.transition = '';
+      stage.style.transform = '';
     }
-    window.setTimeout(() => {
-      setTab(NAV_ITEMS[nextIndex].name);
-      setShowProfile(false);
-      setShowGroup(false);
-      setShowEmojiPicker(false);
-      setPageSwipeOffset(0);
-      setPageSwipeAnimating(false);
-      if (stage) {
-        stage.style.transition = 'none';
-        stage.style.transform = '';
-      }
-    }, 130);
+    setPageSwipeOffset(0);
+    setPageSwipeAnimating(true);
+    setTab(NAV_ITEMS[nextIndex].name);
+    setShowProfile(false);
+    setShowGroup(false);
+    setShowEmojiPicker(false);
   }
 
 
@@ -3641,7 +3635,7 @@ async function playVoiceNote(message: ChatMessage) {
         <small className="rc-privacy"><ShieldCheck size={14}/> Full name and phone are private. Email stays in your authentication account.</small>
       </form>
     </section>
-    </>) : <div className="rc-swipe-viewport"><div ref={pageSwipeStageRef} className={`rc-swipe-stage ${pageSwipeAnimating ? 'is-swiping' : ''}`} style={{ transform: `translate3d(calc(-${(NAV_ITEMS.findIndex(item => item.name === tab) < 0 ? 0 : NAV_ITEMS.findIndex(item => item.name === tab)) * (100 / NAV_ITEMS.length)}% + ${pageSwipeOffset}px),0,0)` }}>
+    </>) : <div className="rc-swipe-viewport"><div ref={pageSwipeStageRef} onTransitionEnd={e => { if (e.target === e.currentTarget && e.propertyName === 'transform') setPageSwipeAnimating(false); }} className={`rc-swipe-stage ${pageSwipeAnimating ? 'is-swiping' : ''}`} style={{ transform: `translate3d(calc(-${(NAV_ITEMS.findIndex(item => item.name === tab) < 0 ? 0 : NAV_ITEMS.findIndex(item => item.name === tab)) * (100 / NAV_ITEMS.length)}% + ${pageSwipeOffset}px),0,0)` }}>
       {NAV_ITEMS.map((page, pageIndex) => {
         const activeIndex = NAV_ITEMS.findIndex(item => item.name === tab);
         const isActive = page.name === tab;
@@ -4198,7 +4192,7 @@ async function playVoiceNote(message: ChatMessage) {
 
 
 
-    {userId && !selectedConversation && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium' && item.name !== 'Requests').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
+    {userId && !selectedConversation && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium' && item.name !== 'Requests').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { if (pageSwipeStageRef.current) { pageSwipeStageRef.current.style.transition = 'none'; pageSwipeStageRef.current.style.transform = ''; } setPageSwipeAnimating(false); setPageSwipeOffset(0); setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
 
     {userId && !selectedConversation && !showProfile && !showGroup && !marketplaceOpen && <button type="button" className="rc-floating-premium rc-floating-premium-icon" aria-label="Open Premium membership" title="Premium membership" onClick={() => { setTab('Premium'); setFeaturesMenuOpen(false); }}><Crown size={19}/></button>}
     {userId && !selectedConversation && !showProfile && !showGroup && !showEmojiPicker && !marketplaceOpen && !inviteOpen && <div className="rc-features-wrap" style={invitePosition ? { left: invitePosition.x, top: invitePosition.y, right: 'auto', bottom: 'auto' } : undefined}>
@@ -4403,9 +4397,9 @@ async function playVoiceNote(message: ChatMessage) {
       @keyframes rc-page-swipe-in { from { opacity: .55; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
       @keyframes rc-chat-swipe-in { from { opacity: .55; transform: translateX(32px); } to { opacity: 1; transform: translateX(0); } }
       @keyframes rc-chat-swipe-out { from { opacity: 1; transform: translateX(0); } to { opacity: .5; transform: translateX(42px); } }
-      .rc-content-section, .rc-profile-page, .rc-messages-layout { animation: rc-page-swipe-in 190ms cubic-bezier(.2,.75,.25,1) both; }
-      .rc-messages-layout.has-chat .rc-chat-panel { animation: rc-chat-swipe-in 190ms cubic-bezier(.2,.75,.25,1) both; }
-      .rc-messages-layout.chat-exiting .rc-chat-panel { animation: rc-chat-swipe-out 160ms ease-in both; pointer-events: none; }
+      .rc-content-section, .rc-profile-page, .rc-messages-layout { animation: none !important; }
+      .rc-messages-layout.has-chat .rc-chat-panel { animation: none !important; }
+      .rc-messages-layout.chat-exiting .rc-chat-panel { animation: none !important; pointer-events: none; }
       .rc-shell { touch-action: pan-y; overflow-x: clip; padding-bottom: 0 !important; min-height: 100dvh; }
       .rc-referral-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:12px 14px;border:1px solid rgba(96,165,250,.24);border-radius:13px;background:rgba(37,99,235,.09);color:#dbeafe}.rc-referral-summary span{font-size:13px;font-weight:700}.rc-referral-summary strong{font-size:22px;color:#60a5fa;font-variant-numeric:tabular-nums}
       /* Keep chat identity header pinned inside the visible keyboard-adjusted viewport. */
@@ -4443,7 +4437,7 @@ async function playVoiceNote(message: ChatMessage) {
 @media (max-width: 800px) {
   .rc-swipe-viewport:has(.rc-messages-layout.has-chat) { min-height: 100dvh; }
 }
-.rc-swipe-stage.is-swiping { transition: transform 125ms cubic-bezier(.18,.75,.2,1); }
+.rc-swipe-stage.is-swiping { transition: transform 85ms linear; }
 .rc-shell { position: relative; }
       /* The mobile chat overlay lives inside a transformed swipe track. Keep it
          sized and positioned against its own page panel, not the 500%-wide track. */
