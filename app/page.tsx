@@ -1447,15 +1447,18 @@ const voiceChunksRef = useRef<Blob[]>([]);
 
   const isCurrentUserPremium = profiles.some(p => p.id === userId && p.premium_status === 'active');
 
+  // Keep the character assets available, but do not run an automatic entrance
+  // animation whenever a conversation opens. This avoids extra image decoding,
+  // compositing and animation work during chat navigation on mobile devices.
   useEffect(() => {
     if (chatEntranceTimer.current) window.clearTimeout(chatEntranceTimer.current);
+    chatEntranceTimer.current = null;
     setChatEntranceCharacter(null);
-    if (!selectedConversation || !isCurrentUserPremium || profileForm.disable_chat_animation) return;
-    const characters = ['gojo', 'ronaldo'];
-    setChatEntranceCharacter(characters[Math.floor(Math.random() * characters.length)]);
-    chatEntranceTimer.current = window.setTimeout(() => setChatEntranceCharacter(null), 4700);
-    return () => { if (chatEntranceTimer.current) window.clearTimeout(chatEntranceTimer.current); };
-  }, [selectedConversation?.id, isCurrentUserPremium, profileForm.disable_chat_animation]);
+    return () => {
+      if (chatEntranceTimer.current) window.clearTimeout(chatEntranceTimer.current);
+      chatEntranceTimer.current = null;
+    };
+  }, [selectedConversation?.id]);
 
   const currentRankTitle = getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds);
   const canPostStatus = Boolean(userId);
@@ -4298,11 +4301,11 @@ async function playVoiceNote(message: ChatMessage) {
     <style jsx global>{`
       .rc-profile-page{max-width:900px!important;padding-left:20px!important;padding-right:20px!important}
       .rc-profile-card-holo{position:relative!important;isolation:isolate;padding:14px!important;background:#03050d!important;border:1px solid rgba(80,151,255,.24)!important;border-radius:20px!important;box-shadow:0 14px 42px rgba(0,0,0,.32),inset 0 0 30px rgba(30,83,170,.07)!important;overflow:hidden}
-      .rc-profile-card-holo:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1px 1px at 8% 16%,rgba(210,231,255,.9) 98%,transparent),radial-gradient(1px 1px at 23% 71%,rgba(126,183,255,.85) 98%,transparent),radial-gradient(1.5px 1.5px at 44% 24%,rgba(224,239,255,.9) 98%,transparent),radial-gradient(1px 1px at 63% 83%,rgba(132,183,255,.8) 98%,transparent),radial-gradient(1px 1px at 82% 32%,rgba(220,235,255,.85) 98%,transparent),radial-gradient(1px 1px at 94% 66%,rgba(125,178,255,.8) 98%,transparent);background-size:230px 190px;opacity:.34;animation:rc-profile-stars 7s ease-in-out infinite alternate}
+      .rc-profile-card-holo:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1px 1px at 8% 16%,rgba(210,231,255,.9) 98%,transparent),radial-gradient(1px 1px at 23% 71%,rgba(126,183,255,.85) 98%,transparent),radial-gradient(1.5px 1.5px at 44% 24%,rgba(224,239,255,.9) 98%,transparent),radial-gradient(1px 1px at 63% 83%,rgba(132,183,255,.8) 98%,transparent),radial-gradient(1px 1px at 82% 32%,rgba(220,235,255,.85) 98%,transparent),radial-gradient(1px 1px at 94% 66%,rgba(125,178,255,.8) 98%,transparent);background-size:230px 190px;opacity:.28;animation:none}
       .rc-holo-profile-scene{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:12px;width:100%;min-height:292px;padding:12px;box-sizing:border-box;border:1px solid rgba(68,145,255,.24);border-radius:16px;background:radial-gradient(ellipse at 26% 65%,rgba(20,79,173,.13),transparent 45%),linear-gradient(145deg,rgba(4,10,25,.84),rgba(2,4,12,.96));overflow:hidden}
-      .rc-holo-profile-scene:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 20%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 28% 76%,#93c5fd 98%,transparent),radial-gradient(1.5px 1.5px at 53% 14%,#eff6ff 98%,transparent),radial-gradient(1px 1px at 74% 59%,#bfdbfe 98%,transparent),radial-gradient(1px 1px at 91% 27%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 86% 88%,#60a5fa 98%,transparent);background-size:190px 160px;opacity:.42;animation:rc-profile-stars 6s ease-in-out infinite alternate}
-      .rc-holo-profile-scene:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(88,160,255,.035) 48%,transparent 68%);background-size:220% 100%;animation:rc-profile-sheen 12s linear infinite}
-      .rc-holo-scene-glow{position:absolute;left:12%;bottom:7%;width:42%;height:24%;border-radius:50%;background:#075eff;filter:blur(58px);opacity:.13;pointer-events:none;z-index:0}
+      .rc-holo-profile-scene:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 20%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 28% 76%,#93c5fd 98%,transparent),radial-gradient(1.5px 1.5px at 53% 14%,#eff6ff 98%,transparent),radial-gradient(1px 1px at 74% 59%,#bfdbfe 98%,transparent),radial-gradient(1px 1px at 91% 27%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 86% 88%,#60a5fa 98%,transparent);background-size:190px 160px;opacity:.34;animation:none}
+      .rc-holo-profile-scene:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(88,160,255,.035) 48%,transparent 68%);background-size:100% 100%;animation:none}
+      .rc-holo-scene-glow{position:absolute;left:12%;bottom:7%;width:42%;height:24%;border-radius:50%;background:#075eff;filter:blur(28px);opacity:.11;pointer-events:none;z-index:0}
       .rc-holo-avatar-column{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;min-height:260px}
       .rc-holo-person{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;width:100%;height:235px}
       .rc-holo-mannequin,.rc-holo-custom-avatar{display:block;width:100%;height:100%;max-width:178px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.48))}
@@ -4310,7 +4313,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-holo-platform span{position:absolute;inset:5px 13%;border:1px solid rgba(125,211,252,.7);border-radius:50%;box-shadow:0 0 7px rgba(56,189,248,.6)}
       .rc-holo-avatar-name{position:relative;z-index:3;margin-top:0;color:#eaf6ff;font-size:12px;font-weight:750;letter-spacing:.1px;text-shadow:0 0 9px rgba(22,139,255,.5)}
       .rc-holo-tags{position:relative;z-index:2;display:flex;flex-direction:column;gap:7px;min-width:0}
-      .rc-holo-tag{position:relative;display:flex;align-items:center;gap:9px;min-height:53px;padding:8px 10px;box-sizing:border-box;border:1px solid rgba(57,157,255,.58);border-radius:10px;background:linear-gradient(110deg,rgba(5,28,75,.76),rgba(5,12,31,.88));box-shadow:0 0 8px rgba(0,128,255,.2),inset 0 0 12px rgba(0,124,255,.09);text-align:left;backdrop-filter:blur(8px)}
+      .rc-holo-tag{position:relative;display:flex;align-items:center;gap:9px;min-height:53px;padding:8px 10px;box-sizing:border-box;border:1px solid rgba(57,157,255,.58);border-radius:10px;background:linear-gradient(110deg,rgba(5,28,75,.76),rgba(5,12,31,.88));box-shadow:0 0 8px rgba(0,128,255,.2),inset 0 0 12px rgba(0,124,255,.09);text-align:left;backdrop-filter:blur(3px)}
       .rc-holo-tag:after{content:"";position:absolute;inset:3px;border:1px solid rgba(96,190,255,.12);border-radius:7px;pointer-events:none}
       .rc-holo-tag-icon{flex:0 0 29px;display:grid;place-items:center;width:29px;height:29px;border-radius:8px;color:#55caff;font-size:19px;text-shadow:0 0 9px rgba(0,170,255,.7);background:rgba(0,136,255,.1)}
       .rc-holo-tag-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -4342,9 +4345,9 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-chat-panel{position:relative!important;isolation:isolate!important}
       /* This overlay occupies the message grid row: it sits above the panel's CSS background,
          behind message bubbles, and naturally stays above the keyboard/composer when it opens. */
-      .rc-chat-entrance-character{grid-row:2!important;grid-column:1!important;align-self:stretch!important;justify-self:stretch!important;position:relative!important;z-index:2!important;pointer-events:none!important;overflow:visible!important;min-height:0!important;margin:0!important;display:flex!important;align-items:flex-end!important;justify-content:flex-end!important;padding:0 12px 0 0!important;animation:rc-character-enter-exit 4.7s cubic-bezier(.2,.7,.25,1) both!important}
-      .rc-character-art{width:auto!important;height:min(70%,560px)!important;max-height:70%!important;max-width:min(78vw,420px)!important;aspect-ratio:180/230!important;overflow:visible!important;filter:drop-shadow(0 12px 18px rgba(0,0,0,.48));animation:rc-character-walk .58s ease-in-out 0s 5 both!important;transform-origin:50% 100%!important}
-      .rc-character-wave-arm{transform-box:fill-box;transform-origin:20% 85%;animation:rc-character-wave 1.05s ease-in-out 1.05s 2 both}
+      .rc-chat-entrance-character{grid-row:2!important;grid-column:1!important;align-self:stretch!important;justify-self:stretch!important;position:relative!important;z-index:2!important;pointer-events:none!important;overflow:visible!important;min-height:0!important;margin:0!important;display:flex!important;align-items:flex-end!important;justify-content:flex-end!important;padding:0 12px 0 0!important;animation:none!important}
+      .rc-character-art{width:auto!important;height:min(70%,560px)!important;max-height:70%!important;max-width:min(78vw,420px)!important;aspect-ratio:180/230!important;overflow:visible!important;filter:drop-shadow(0 12px 18px rgba(0,0,0,.48));animation:none!important;transform-origin:50% 100%!important}
+      .rc-character-wave-arm{transform-box:fill-box;transform-origin:20% 85%;animation:none}
       .rc-messages-layout.has-chat .rc-chat-empty{position:relative!important;z-index:3!important;background:transparent!important;background-color:transparent!important}
       .rc-messages-layout.has-chat .rc-message-row{position:relative!important;z-index:3!important}
       .rc-messages-layout.has-chat .rc-composer-wrap{position:relative!important;z-index:101!important}
@@ -5618,7 +5621,7 @@ async function playVoiceNote(message: ChatMessage) {
       }
       .rc-announcement-compose-top { display:flex!important; align-items:center!important; gap:12px!important; margin:0 0 14px!important; color:#f8fafc!important; font-weight:800!important; }
       /* Final stacking order for the 2D chat entrance scene. */
-      .rc-chat-panel .rc-chat-entrance-character{position:absolute!important;inset:64px 0 0!important;z-index:2!important;pointer-events:none!important;display:flex!important;align-items:flex-end!important;justify-content:flex-end!important;overflow:visible!important;margin:0!important;padding:0 10px 0 0!important;animation:rc-character-enter-exit 5.4s cubic-bezier(.2,.7,.25,1) both!important}
+      .rc-chat-panel .rc-chat-entrance-character{position:absolute!important;inset:64px 0 0!important;z-index:2!important;pointer-events:none!important;display:flex!important;align-items:flex-end!important;justify-content:flex-end!important;overflow:visible!important;margin:0!important;padding:0 10px 0 0!important;animation:none!important}
       .rc-chat-panel .rc-chat-empty{position:relative!important;z-index:3!important;background:transparent!important;background-color:transparent!important}
       .rc-chat-panel .rc-message-row{position:relative!important;z-index:3!important}
       .rc-chat-panel .rc-composer-wrap{position:relative!important;z-index:101!important}
