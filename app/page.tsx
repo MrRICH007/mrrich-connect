@@ -1978,26 +1978,45 @@ const voiceChunksRef = useRef<Blob[]>([]);
     const title = 'Campus Feed | MR RICH CONNECT';
     const text = 'View this Campus Feed and explore other campus feeds on MR RICH CONNECT.';
     pauseStatusViewer();
+
     try {
-      // Capacitor's native Share plugin opens Android's system Sharesheet.
+      // Prefer the Android native Sharesheet when running inside Capacitor.
       if (Capacitor.isNativePlatform()) {
-        await Share.share({ title, text, url, dialogTitle: 'Share Campus Feed' });
-      } else if (navigator.share) {
-        await navigator.share({ title, text, url });
-      } else if (navigator.clipboard?.writeText) {
+        try {
+          await Share.share({ title, text, url, dialogTitle: 'Share Campus Feed' });
+          return;
+        } catch (nativeError) {
+          // A missing/unregistered native plugin should not block sharing.
+          // Fall through to the browser share API and then clipboard fallback.
+          if (nativeError instanceof Error && nativeError.name === 'AbortError') return;
+        }
+      }
+
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch (browserError) {
+          // User cancellation is normal; don't show an error or try another UI.
+          if (browserError instanceof Error && browserError.name === 'AbortError') return;
+        }
+      }
+
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
         setStatus('Campus Feed link copied. Anyone can view it; sign-up is required to interact.');
         setStatusType('success');
-      } else {
-        window.prompt('Copy this Campus Feed link:', url);
+        return;
       }
+
+      // Last-resort fallback for older Android WebViews without Web Share/Clipboard.
+      window.prompt('Copy this Campus Feed link:', url);
     } catch (error) {
-      if (error instanceof Error && error.name !== 'AbortError') {
-        setStatus('Could not share this Campus Feed. Please try again.');
-        setStatusType('error');
-      }
+      console.error('Campus Feed sharing failed:', error);
+      setStatus('Sharing is unavailable on this device. You can still copy the feed link from the address bar.');
+      setStatusType('error');
     } finally {
-      // Resume only after the system/browser share panel has closed.
+      // Keep the viewer paused for the entire lifetime of the system share UI.
       setStatusPaused(false);
     }
   }
