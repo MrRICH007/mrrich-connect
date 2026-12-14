@@ -958,9 +958,23 @@ const voiceChunksRef = useRef<Blob[]>([]);
 
     const tasks: PromiseLike<any>[] = [supabase.rpc('is_admin')];
     const profileIndex = tasks.length;
-    tasks.push(!cachedPublicProfiles || !isDeviceCacheFresh(profileKey)
-      ? supabase.from('profiles').select('id,nickname,level,college,school,department,bio,avatar_url,premium_status,premium_title,total_online_seconds,disable_chat_animation').limit(200)
-      : Promise.resolve({ data: null }));
+    // Always refresh the public directory. The device cache is painted first for
+    // instant display, but must never suppress fetching recently registered members.
+    const profilePageSize = 500;
+    tasks.push((async () => {
+      const allRows: Profile[] = [];
+      for (let from = 0; ; from += profilePageSize) {
+        const { data, error } = await supabase.from('profiles')
+          .select('id,nickname,level,college,school,department,bio,avatar_url,premium_status,premium_title,total_online_seconds,disable_chat_animation')
+          .order('created_at', { ascending: false })
+          .range(from, from + profilePageSize - 1);
+        if (error) return { data: allRows.length ? allRows : null, error };
+        const pageRows = (data || []) as Profile[];
+        allRows.push(...pageRows);
+        if (pageRows.length < profilePageSize) break;
+      }
+      return { data: allRows, error: null };
+    })());
     const groupIndex = tasks.length;
     tasks.push(!cachedPublicGroups || !isDeviceCacheFresh(groupKey)
       ? supabase.from('groups').select('id,name,description,join_closed,conversation_id,avatar_url,created_by,member_limit,allowed_levels,allowed_schools,members_can_message').limit(30)
@@ -3508,9 +3522,8 @@ async function playVoiceNote(message: ChatMessage) {
   const discoverProfiles = profiles.filter(p => {
     if (p.id === userId) return false;
     const query = discoverQuery.trim().toLocaleLowerCase();
-    const alreadyConnected = conversationList.some(c => c.kind === 'person' && c.otherUserId === p.id);
     if (sentRequestRecipientIds.includes(p.id)) return false;
-    if (alreadyConnected && !query) return false;
+    // Keep existing connections visible in Discover, including in the Online filter.
     const searchableText = [p.nickname, p.school, p.college, p.department, p.level, p.bio]
       .filter(Boolean).join(' ').toLocaleLowerCase();
     if (query && !searchableText.includes(query)) return false;
@@ -4145,7 +4158,10 @@ async function playVoiceNote(message: ChatMessage) {
             </button>;
           }) : <div className="rc-empty-state"><div className="rc-empty-icon"><Newspaper size={26}/></div><h2>Your campus feed is quiet</h2><p>Share a moment or check back when your community posts.</p><button type="button" onClick={() => {setStatusOpen(true);setStatusComposerOpen(true);}}>Create a feed <Plus size={15}/></button></div>;
         })()}
-        <button type="button" aria-label="Add Feed" title="Add Feed" className="rc-feature-fab rc-feed-add-fab rc-feed-add-fab-static" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={22}/></button>
+        {tab === 'Feed' && typeof document !== 'undefined' && createPortal(
+          <button type="button" aria-label="Add Feed" title="Add Feed" className="rc-feature-fab rc-feed-add-fab rc-feed-add-fab-static" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={22}/></button>,
+          document.body
+        )}
       </section>}
 
       {page.name === 'Requests' && <section className="rc-content-section">
@@ -5213,7 +5229,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-public-profile-card h2 { display:flex; align-items:center; margin:4px 0; font-size:22px; }.rc-public-profile-card p { margin:0; color:#cbd5e1; font-size:13px; }.rc-public-profile-bio { width:100%; margin:7px 0; padding:12px; box-sizing:border-box; border-radius:12px; background:rgba(148,163,184,.08); color:#e2e8f0; white-space:pre-wrap; line-height:1.5; }.rc-public-profile-hours { display:flex; flex-direction:column; gap:3px; margin:6px 0 10px; }.rc-public-profile-hours strong { color:#93c5fd; }.rc-public-profile-hours span { color:#94a3b8; font-size:12px; }
       @media (max-width:800px) { .rc-floating-announcements { bottom:calc(88px + env(safe-area-inset-bottom)); } }
 
-      .rc-feed-add-fab-static{position:fixed!important;left:16px!important;right:auto!important;bottom:calc(88px + env(safe-area-inset-bottom) + 10px)!important;top:auto!important;z-index:75!important;width:48px!important;height:48px!important;display:grid!important;place-items:center!important;touch-action:manipulation!important;transform:none!important;animation:none!important;}
+      .rc-feed-add-fab-static{position:fixed!important;left:16px!important;right:auto!important;bottom:calc(88px + env(safe-area-inset-bottom) + 10px)!important;top:auto!important;z-index:2147483000!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important;transform:none!important;animation:none!important;}
       .rc-floating-premium-icon{position:fixed!important;right:21px!important;bottom:calc(88px + env(safe-area-inset-bottom) + 64px)!important;z-index:71!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:14px!important;}
       .rc-floating-premium-icon svg{margin:0!important;}
       .rc-features-wrap{position:fixed;z-index:70;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));width:52px;height:52px;touch-action:none}.rc-features-button{position:relative;display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;background:#facc15;color:#172033;border:1px solid #fde68a;border-radius:17px;font-weight:900;box-shadow:0 8px 28px #0007;cursor:grab}.rc-features-button:active{cursor:grabbing}.rc-features-badge{position:absolute;top:-7px;right:-7px;font-style:normal;background:#2563eb;color:white;border:2px solid #101b2d;border-radius:99px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 4px;font-size:10px}.rc-features-menu{position:absolute;right:0;bottom:calc(100% + 12px);display:flex;flex-direction:column;width:min(210px,calc(100vw - 24px));max-height:min(220px,calc(100dvh - 250px));overflow-y:auto;padding:7px;border:1px solid #334155;border-radius:15px;background:#101b2d;box-shadow:0 12px 32px #0009;gap:3px}.rc-features-menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:white;padding:11px;border-radius:9px;text-align:left;white-space:nowrap}.rc-status-screen,.rc-status-compose-wrap{position:fixed;inset:0;z-index:2147483600;background:#050914ed;display:grid;place-items:center;padding:16px}.rc-status-viewer,.rc-status-compose{position:relative;width:min(100%,440px);max-height:88dvh;overflow:auto;background:#111c2e;border:1px solid #334155;border-radius:20px;padding:18px;color:white}.rc-status-viewer>img{width:100%;max-height:65dvh;object-fit:contain;border-radius:12px}.rc-status-caption{padding:10px}.rc-status-controls{display:flex;justify-content:space-between}.rc-status-compose label{display:grid;gap:7px;margin:12px 0}.rc-status-compose input,.rc-status-compose textarea{width:100%;background:#0b1424;color:white;border:1px solid #334155;border-radius:10px;padding:10px}.rc-status-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
