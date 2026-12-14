@@ -1,6 +1,33 @@
 import { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/admin-server';
 
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const auth = await requireAdmin(request);
+    if ('response' in auth) return auth.response;
+    const id = params.id;
+    if (!id || !/^[0-9a-f-]{20,}$/i.test(id)) {
+      return Response.json({ error: 'Invalid advert ID.' }, { status: 400 });
+    }
+    const { data: ad, error: readError } = await auth.db
+      .from('ad_campaigns').select('id,expires_at,is_enabled').eq('id', id).maybeSingle();
+    if (readError) return Response.json({ error: readError.message }, { status: 500 });
+    if (!ad) return Response.json({ error: 'Advert not found.' }, { status: 404 });
+    if (!ad.is_enabled || Date.parse(ad.expires_at) <= Date.now()) {
+      return Response.json({ error: 'Only enabled adverts that have not expired can be redone. Update or republish this advert first.' }, { status: 400 });
+    }
+    const { error } = await auth.db.from('ad_campaign_views').delete().eq('ad_id', id);
+    if (error) return Response.json({ error: `Could not reset advert views: ${error.message}` }, { status: 500 });
+    return Response.json({ success: true, message: 'Advert queued to display again for all users on their next app entry.' });
+  } catch (error: any) {
+    return Response.json({ error: error?.message || 'Advert redo failed.' }, { status: 500 });
+  }
+}
+
 export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
