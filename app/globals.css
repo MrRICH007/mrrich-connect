@@ -314,6 +314,11 @@
 
 /* Question of the Day community responses and relocated shortcut. */
 .rc-question-fab{right:21px!important;bottom:calc(88px + env(safe-area-inset-bottom) + 64px)!important;color:#000!important;background:#facc15!important;font-weight:950!important;}
+.rc-question-fab{color:#000!important;background:#facc15!important;-webkit-text-fill-color:#000!important;}
+.rc-question-fab.has-unread{isolation:isolate;animation:rc-question-unread-pulse 2.4s ease-in-out infinite;}
+.rc-question-fab.has-unread::after{content:'✦';position:absolute;right:-4px;top:-6px;color:#fff2a6;font-size:13px;line-height:1;text-shadow:0 0 5px #facc15,0 0 11px #facc15;animation:rc-question-sparkle 1.7s ease-in-out infinite;}
+@keyframes rc-question-unread-pulse{0%,100%{box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 0 0 rgba(250,204,21,0)}50%{box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 0 5px rgba(250,204,21,.18)}}
+@keyframes rc-question-sparkle{0%,100%{opacity:.35;transform:scale(.72) rotate(0deg)}50%{opacity:1;transform:scale(1.18) rotate(35deg)}}
 .rc-question-icon{color:#000!important;background:#facc15!important;}
 .rc-question-of-day.is-notice{cursor:pointer;text-align:left;font:inherit;}
 .rc-question-of-day.is-notice .rc-question-copy span{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:#fff;}

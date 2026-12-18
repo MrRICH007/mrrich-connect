@@ -650,6 +650,7 @@ const [savingEdit, setSavingEdit] = useState(false);
   const [questionCommentDrafts, setQuestionCommentDrafts] = useState<Record<string,string>>({});
   const [questionAnswerBusy, setQuestionAnswerBusy] = useState(false);
   const [questionCommentBusy, setQuestionCommentBusy] = useState<string | null>(null);
+  const [questionHasUnreadAnswers, setQuestionHasUnreadAnswers] = useState(false);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [mediaUploadBusy, setMediaUploadBusy] = useState(false);
@@ -714,6 +715,40 @@ const voiceChunksRef = useRef<Blob[]>([]);
     localStorage.setItem(seenKey, '1');
     return () => window.clearTimeout(timer);
   }, [userId]);
+
+  // Track answers posted by other members since the user last opened today's question.
+  // Realtime updates make the shortcut sparkle without repeatedly polling the database.
+  useEffect(() => {
+    if (!userId || !questionDateKey || !supabase) return;
+    const seenKey = `rc-question-answers-seen:${userId}:${questionDateKey}`;
+    const seenAt = localStorage.getItem(seenKey) || new Date(0).toISOString();
+    let cancelled = false;
+    void supabase.from('daily_question_answers')
+      .select('id,user_id,created_at')
+      .eq('question_date', questionDateKey)
+      .neq('user_id', userId)
+      .gt('created_at', seenAt)
+      .limit(1)
+      .then(({ data, error }) => {
+        if (!cancelled && !error) setQuestionHasUnreadAnswers(Boolean(data?.length));
+      });
+    const channel = supabase.channel(`daily-question-unread-${userId}-${questionDateKey}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'daily_question_answers', filter: `question_date=eq.${questionDateKey}` }, payload => {
+        const row = payload.new as { user_id?: string };
+        if (row.user_id && row.user_id !== userId) setQuestionHasUnreadAnswers(true);
+      })
+      .subscribe();
+    return () => { cancelled = true; void supabase.removeChannel(channel); };
+  }, [userId, questionDateKey, supabase]);
+
+  function openDailyQuestion() {
+    if (userId && questionDateKey) {
+      localStorage.setItem(`rc-question-answers-seen:${userId}:${questionDateKey}`, new Date().toISOString());
+    }
+    setQuestionHasUnreadAnswers(false);
+    setQuestionPopupOpen(false);
+    setQuestionExpanded(true);
+  }
 
   useEffect(() => {
     if (!questionExpanded || !questionDateKey || !supabase) return;
@@ -4036,7 +4071,7 @@ async function playVoiceNote(message: ChatMessage) {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     const horizontal =
-      Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.15;
+      Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.12;
 
     if (!horizontal) {
       setPageSwipeOffset(0);
@@ -4134,8 +4169,8 @@ async function playVoiceNote(message: ChatMessage) {
       onTouchMove={handlePageTouchMove}
       onTouchEnd={handlePageTouchEnd}
     >
-    {userId && questionDateKey && questionPopupOpen && <button type="button" className="rc-question-of-day is-notice" aria-label="Open question of the day" onClick={() => { setQuestionPopupOpen(false); setQuestionExpanded(true); }}><span className="rc-question-icon">?</span><span className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><span>{dailyQuestion}</span></span><X size={16} onClick={e => { e.stopPropagation(); setQuestionPopupOpen(false); }}/></button>}
-    {userId && questionDateKey && !questionPopupOpen && !questionExpanded && <button type="button" className="rc-question-fab" aria-label="Open question of the day" onClick={() => setQuestionExpanded(true)}>?</button>}
+    {userId && questionDateKey && !selectedConversation && questionPopupOpen && <button type="button" className="rc-question-of-day is-notice" aria-label="Open question of the day" onClick={openDailyQuestion}><span className="rc-question-icon">?</span><span className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><span>{dailyQuestion}</span></span><X size={16} onClick={e => { e.stopPropagation(); setQuestionPopupOpen(false); }}/></button>}
+    {userId && questionDateKey && !selectedConversation && !questionPopupOpen && !questionExpanded && <button type="button" className={`rc-question-fab${questionHasUnreadAnswers ? ' has-unread' : ''}`} aria-label={questionHasUnreadAnswers ? 'Open question of the day; new answers' : 'Open question of the day'} onClick={openDailyQuestion}>?</button>}
     {userId && questionDateKey && questionExpanded && <div className="rc-question-backdrop" onClick={() => setQuestionExpanded(false)}><section className="rc-question-of-day is-expanded" role="dialog" aria-modal="true" aria-label="Question of the day" onClick={e => e.stopPropagation()}><header className="rc-question-expanded-head"><span className="rc-question-icon">?</span><div className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><p>{dailyQuestion}</p></div><button type="button" aria-label="Close question" onClick={() => setQuestionExpanded(false)}><X size={18}/></button></header><form className="rc-question-answer-form" onSubmit={submitDailyQuestionAnswer}><textarea value={questionAnswerDraft} onChange={e => setQuestionAnswerDraft(e.target.value)} maxLength={1200} rows={3} placeholder="Share your answer with the community…"/><button type="submit" className="rc-primary" disabled={!questionAnswerDraft.trim() || questionAnswerBusy}>{questionAnswerBusy ? 'Publishing…' : questionAnswers.some(row => row.user_id === userId) ? 'Update answer' : 'Publish answer'}</button></form><div className="rc-question-answers"><div className="rc-question-answers-title"><strong>Community answers</strong><span>{questionAnswers.length}</span></div>{questionAnswers.length ? questionAnswers.map(answer => <article className="rc-question-answer-card" key={answer.id}><div className="rc-question-answer-author">{answer.avatar_url ? <img src={answer.avatar_url} alt=""/> : <span>{(answer.nickname || 'M')[0].toUpperCase()}</span>}<strong>@{answer.nickname || 'Member'}</strong><time>{new Date(answer.created_at).toLocaleDateString()}</time></div><p>{answer.answer}</p>{questionComments.filter(comment => comment.answer_id === answer.id).map(comment => <div className="rc-question-comment" key={comment.id}><strong>@{comment.nickname || 'Member'}</strong><span>{comment.comment}</span></div>)}<div className="rc-question-comment-compose"><input value={questionCommentDrafts[answer.id] || ''} maxLength={500} onChange={e => setQuestionCommentDrafts(old => ({...old,[answer.id]:e.target.value}))} placeholder="Write a comment…"/><button type="button" aria-label="Post comment" disabled={!(questionCommentDrafts[answer.id] || '').trim() || questionCommentBusy === answer.id} onClick={() => void submitDailyQuestionComment(answer.id)}><Send size={16}/></button></div></article>) : <p className="rc-muted">Be the first to share an answer today.</p>}</div></section></div>}
     {chatMediaViewer && <div className="rc-chat-media-viewer" role="dialog" aria-modal="true" aria-label="Full-screen shared media" onClick={() => setChatMediaViewer(null)}>
       <button type="button" className="rc-chat-media-viewer-close" aria-label="Close media viewer" onClick={() => setChatMediaViewer(null)}><X size={24}/></button>
@@ -5039,7 +5074,7 @@ async function playVoiceNote(message: ChatMessage) {
 @media (max-width: 800px) {
   .rc-swipe-viewport:has(.rc-messages-layout.has-chat) { min-height: 100dvh; }
 }
-.rc-swipe-stage.is-swiping { transition: transform 85ms linear; }
+.rc-swipe-stage.is-swiping { transition: transform 100ms cubic-bezier(.16,1,.3,1); }
 .rc-shell { position: relative; }
       /* The mobile chat overlay lives inside a transformed swipe track. Keep it
          sized and positioned against its own page panel, not the 500%-wide track. */
