@@ -52,6 +52,7 @@ type ChatMessage = {
   } | null;
   read_by?: string[];
   delivered_by?: string[];
+  local_pending?: boolean;
 };
 
 type IncomingRequest = {
@@ -542,6 +543,7 @@ export default function Home() {
   const [pageSwipeOffset, setPageSwipeOffset] = useState(0);
   const [pageSwipeAnimating, setPageSwipeAnimating] = useState(false);
   const [conversationList, setConversationList] = useState<Conversation[]>([]);
+  const [conversationSearch, setConversationSearch] = useState('');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   // Keep recently opened conversations in memory so returning to a chat feels instant.
   const chatMessageCache = useRef<Record<string, ChatMessage[]>>({});
@@ -632,6 +634,12 @@ const [savingEdit, setSavingEdit] = useState(false);
     setShowInstallHelp(true);
   }
   const [sendingMessage, setSendingMessage] = useState(false);
+  type QueuedTextMessage = { localId: string; conversationId: string; senderId: string; body: string; createdAt: string; nickname: string; avatarUrl: string | null };
+  const [offlineMessageQueue, setOfflineMessageQueue] = useState<QueuedTextMessage[]>([]);
+  const offlineQueueBusyRef = useRef(false);
+  const [questionPopupOpen, setQuestionPopupOpen] = useState(false);
+  const [questionExpanded, setQuestionExpanded] = useState(false);
+  const [questionDateKey, setQuestionDateKey] = useState('');
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [mediaUploadBusy, setMediaUploadBusy] = useState(false);
@@ -663,6 +671,79 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [conversationBlockStatus, setConversationBlockStatus] = useState<'you' | 'them' | 'both' | null>(null);
   const [chatEntranceCharacter, setChatEntranceCharacter] = useState<string | null>(null);
+
+  const dailyQuestions = [
+    'If you could instantly master one skill, what would it be and why?',
+    'What is one small thing that makes a campus day better?',
+    'Which subject or topic could you talk about for hours?',
+    'What is a goal you want to achieve before this semester ends?',
+    'If you could start a student club, what would it focus on?',
+    'What is the best advice someone has given you?',
+    'Would you rather work on a project alone or with a team? Why?',
+    'What new place in your city would you like to explore?',
+    'What invention would make student life easier?',
+    'What is one habit you would like to build this year?',
+    'Which book, film, or series has changed how you see something?',
+    'What does a successful university experience mean to you?',
+    'If you had a free day with no deadlines, how would you spend it?',
+    'What is something you wish more people understood about your course?',
+  ];
+  const localToday = new Date();
+  const localDayNumber = Math.floor(Date.UTC(localToday.getFullYear(), localToday.getMonth(), localToday.getDate()) / 86400000);
+  const dailyQuestion = dailyQuestions[localDayNumber % dailyQuestions.length];
+  useEffect(() => {
+    if (!userId) return;
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    setQuestionDateKey(today);
+    const seenKey = `rc-question-seen:${userId}:${today}`;
+    if (localStorage.getItem(seenKey)) { setQuestionExpanded(false); return; }
+    setQuestionPopupOpen(true);
+    const timer = window.setTimeout(() => setQuestionPopupOpen(false), 5000);
+    localStorage.setItem(seenKey, '1');
+    return () => window.clearTimeout(timer);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const key = `rc-offline-message-queue:${userId}`;
+    try { setOfflineMessageQueue(JSON.parse(localStorage.getItem(key) || '[]') as QueuedTextMessage[]); } catch { setOfflineMessageQueue([]); }
+  }, [userId]);
+  useEffect(() => {
+    if (!userId) return;
+    try { localStorage.setItem(`rc-offline-message-queue:${userId}`, JSON.stringify(offlineMessageQueue)); } catch { /* Queue remains in memory if storage is unavailable. */ }
+  }, [offlineMessageQueue, userId]);
+
+  useEffect(() => {
+    if (!supabase || !userId || !navigator.onLine || !offlineMessageQueue.length || offlineQueueBusyRef.current) return;
+    let cancelled = false;
+    const flush = async () => {
+      offlineQueueBusyRef.current = true;
+      try {
+        for (const queued of offlineMessageQueue) {
+          if (cancelled) break;
+          const { data, error } = await supabase.from('messages').insert({ conversation_id: queued.conversationId, sender_id: queued.senderId, body: queued.body }).select('id,conversation_id,sender_id,body,created_at').single();
+          if (error) break; // Preserve order; retry the remaining queue on the next online event.
+          const saved = { ...decodeChatMessage(data as ChatMessage), sender_nickname: queued.nickname, sender_avatar_url: queued.avatarUrl };
+          const cached = chatMessageCache.current[queued.conversationId] || readDeviceCache<ChatMessage[]>(`rc-device-cache-v2:${userId}:messages:${queued.conversationId}`) || [];
+          const replaced = cached.map(m => m.id === queued.localId ? saved : m);
+          chatMessageCache.current[queued.conversationId] = replaced;
+          writeDeviceCache(`rc-device-cache-v2:${userId}:messages:${queued.conversationId}`, replaced);
+          if (chatMessagesCacheConversationIdRef.current === queued.conversationId) setChatMessages(old => old.map(m => m.id === queued.localId ? saved : m));
+          setConversationList(old => old.map(c => c.id === queued.conversationId ? { ...c, lastMessageAt: saved.created_at, lastMessagePreview: saved.body } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
+          setOfflineMessageQueue(old => old.filter(item => item.localId !== queued.localId));
+        }
+      } finally { offlineQueueBusyRef.current = false; }
+    };
+    void flush();
+    return () => { cancelled = true; };
+  }, [offlineMessageQueue, supabase, userId]);
+  useEffect(() => {
+    const retry = () => { setOfflineMessageQueue(old => [...old]); };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, []);
+
   const chatEntranceTimer = useRef<number | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -2577,9 +2658,15 @@ const voiceChunksRef = useRef<Blob[]>([]);
     const requestSequence = (chatFetchSequenceRef.current[conversationId] || 0) + 1;
     chatFetchSequenceRef.current[conversationId] = requestSequence;
     const cachedMessages = chatMessageCache.current[conversationId] || readDeviceCache<ChatMessage[]>(cacheKey);
+    let queuedForConversation: ChatMessage[] = [];
+    try {
+      const queued = JSON.parse(localStorage.getItem(`rc-offline-message-queue:${userId}`) || '[]') as QueuedTextMessage[];
+      queuedForConversation = queued.filter(item => item.conversationId === conversationId).map(item => ({ id: item.localId, conversation_id: item.conversationId, sender_id: item.senderId, body: item.body, created_at: item.createdAt, sender_nickname: item.nickname, sender_avatar_url: item.avatarUrl, local_pending: true }));
+    } catch { /* Ignore malformed local queue data. */ }
+    const initialCached = [...(cachedMessages || []).filter(m => !queuedForConversation.some(q => q.id === m.id)), ...queuedForConversation].sort((a,b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     chatMessagesCacheConversationIdRef.current = conversationId;
-    chatMessageCache.current[conversationId] = cachedMessages || [];
-    setChatMessages(cachedMessages || []);
+    chatMessageCache.current[conversationId] = initialCached;
+    setChatMessages(initialCached);
 
     // Only a non-empty cached snapshot can short-circuit the initial fetch.
     // An empty array may have been written while switching conversations and
@@ -3080,43 +3167,50 @@ async function playVoiceNote(message: ChatMessage) {
   async function sendDraft() {
     const body = draftMessage.trim();
     if (!supabase || !userId || !selectedConversation || !body || sendingMessage) return;
-    
-    if (selectedConversation.kind === 'person' && selectedConversation.otherUserId) {
-      const { data: blockRows, error: blockError } = await supabase
-        .from('user_blocks')
-        .select('blocker_id,blocked_id')
-        .or(
-          `and(blocker_id.eq.${userId},blocked_id.eq.${selectedConversation.otherUserId}),and(blocker_id.eq.${selectedConversation.otherUserId},blocked_id.eq.${userId})`
-        );
+    const conversation = selectedConversation;
+    const storedBody = replyTo ? `[[RC_REPLY]]${JSON.stringify({ sender_id: replyTo.sender_id, sender_nickname: replyTo.sender_nickname || (replyTo.sender_id === userId ? 'You' : 'Member'), body: replyTo.body.slice(0, 500) })}\n${body}` : body;
+    const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
+    const optimistic: ChatMessage = { id: localId, conversation_id: conversation.id, sender_id: userId, body: storedBody, created_at: new Date().toISOString(), sender_nickname: profileForm.nickname || nickname || 'You', sender_avatar_url: profileForm.avatar_url || profiles.find(p => p.id === userId)?.avatar_url || null, local_pending: true };
 
-      if (blockError) {
-        setStatus('Could not verify block status. Message not sent.');
-        return;
-      }
+    if (!navigator.onLine) {
+      setChatMessages(old => [...old, optimistic]);
+      setOfflineMessageQueue(old => [...old, { localId, conversationId: conversation.id, senderId: userId, body: storedBody, createdAt: optimistic.created_at, nickname: optimistic.sender_nickname || 'You', avatarUrl: optimistic.sender_avatar_url || null }]);
+      setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: optimistic.created_at, lastMessagePreview: body } : c));
+      setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
+      return;
+    }
 
+    if (conversation.kind === 'person' && conversation.otherUserId) {
+      const { data: blockRows, error: blockError } = await supabase.from('user_blocks').select('blocker_id,blocked_id').or(`and(blocker_id.eq.${userId},blocked_id.eq.${conversation.otherUserId}),and(blocker_id.eq.${conversation.otherUserId},blocked_id.eq.${userId})`);
+      if (blockError) { setStatus('Could not verify block status. Message not sent.'); return; }
       if (blockRows && blockRows.length > 0) {
-        const youBlocked = blockRows.some(row => row.blocker_id === userId && row.blocked_id === selectedConversation.otherUserId);
-        const theyBlocked = blockRows.some(row => row.blocker_id === selectedConversation.otherUserId && row.blocked_id === userId);
-        setConversationBlockStatus(youBlocked && theyBlocked ? 'both' : youBlocked ? 'you' : 'them');
-        return;
+        const youBlocked = blockRows.some(row => row.blocker_id === userId && row.blocked_id === conversation.otherUserId);
+        const theyBlocked = blockRows.some(row => row.blocker_id === conversation.otherUserId && row.blocked_id === userId);
+        setConversationBlockStatus(youBlocked && theyBlocked ? 'both' : youBlocked ? 'you' : 'them'); return;
       }
     }
-    
     setSendingMessage(true);
-    const storedBody = replyTo ? `[[RC_REPLY]]${JSON.stringify({ sender_id: replyTo.sender_id, sender_nickname: replyTo.sender_nickname || (replyTo.sender_id === userId ? 'You' : 'Member'), body: replyTo.body.slice(0, 500) })}\n${body}` : body;
-    const { data, error } = await supabase.from('messages').insert({
-      conversation_id: selectedConversation.id, sender_id: userId, body: storedBody
-    }).select('id,conversation_id,sender_id,body,created_at').single();
+    setChatMessages(old => [...old, optimistic]);
+    const { data, error } = await supabase.from('messages').insert({ conversation_id: conversation.id, sender_id: userId, body: storedBody }).select('id,conversation_id,sender_id,body,created_at').single();
     setSendingMessage(false);
-    if (error) { setStatus(`Message not sent: ${error.message}`); return; }
-    const { data: sender } = await supabase.from('profiles').select('nickname,avatar_url').eq('id', userId).maybeSingle();
-    setChatMessages(old => [...old, { ...decodeChatMessage(data as ChatMessage), sender_nickname: sender?.nickname || 'You', sender_avatar_url: sender?.avatar_url || null }]);
-    setConversationList(old => old.map(c => c.id === selectedConversation.id ? { ...c, lastMessageAt: (data as ChatMessage).created_at } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
-    setDraftMessage('');
-    setReplyTo(null);
-    setShowEmojiPicker(false);
-  } 
-  
+    if (error) {
+      const networkFailure = !navigator.onLine || /failed to fetch|network|timeout|connection|load failed/i.test(error.message || '');
+      if (networkFailure) {
+        setOfflineMessageQueue(old => [...old, { localId, conversationId: conversation.id, senderId: userId, body: storedBody, createdAt: optimistic.created_at, nickname: optimistic.sender_nickname || 'You', avatarUrl: optimistic.sender_avatar_url || null }]);
+        setChatMessages(old => old.map(m => m.id === localId ? optimistic : m));
+        setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
+      } else {
+        setChatMessages(old => old.filter(m => m.id !== localId));
+        setStatus(`Message not sent: ${error.message}`);
+      }
+      return;
+    }
+    const saved = { ...decodeChatMessage(data as ChatMessage), sender_nickname: optimistic.sender_nickname, sender_avatar_url: optimistic.sender_avatar_url };
+    setChatMessages(old => old.map(m => m.id === localId ? saved : m));
+    setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: saved.created_at, lastMessagePreview: body } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
+    setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
+  }
+
   async function saveEditedMessage() {
     const body = editMessageText.trim();
 
@@ -3965,6 +4059,8 @@ async function playVoiceNote(message: ChatMessage) {
       onTouchMove={handlePageTouchMove}
       onTouchEnd={handlePageTouchEnd}
     >
+    {userId && questionDateKey && (questionPopupOpen || questionExpanded) && <div className={`rc-question-of-day ${questionPopupOpen ? 'is-notice' : 'is-expanded'}`} role="dialog" aria-label="Question of the day"><div className="rc-question-icon">?</div><div className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><p>{dailyQuestion}</p></div><button type="button" aria-label="Close question" onClick={() => { setQuestionPopupOpen(false); setQuestionExpanded(false); }}><X size={16}/></button></div>}
+    {userId && questionDateKey && !questionPopupOpen && !questionExpanded && <button type="button" className="rc-question-fab" aria-label="Open question of the day" onClick={() => setQuestionExpanded(true)}>?</button>}
     {chatMediaViewer && <div className="rc-chat-media-viewer" role="dialog" aria-modal="true" aria-label="Full-screen shared media" onClick={() => setChatMediaViewer(null)}>
       <button type="button" className="rc-chat-media-viewer-close" aria-label="Close media viewer" onClick={() => setChatMediaViewer(null)}><X size={24}/></button>
       {chatMediaViewer.type === 'image' ? <img src={chatMediaViewer.url} alt="Shared image full screen" onClick={e => e.stopPropagation()}/> : <video src={chatMediaViewer.url} controls autoPlay playsInline onClick={e => e.stopPropagation()}/>}
@@ -4085,7 +4181,7 @@ async function playVoiceNote(message: ChatMessage) {
         {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button>}
       </div>
     </header>
-      <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile', 'Feed'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Requests' && <button type="button" className="rc-icon-btn rc-requests-back-button" aria-label="Back to Messages" onClick={() => setTab('Messages')}><ArrowLeft size={18}/></button>}{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}<h1>{page.name === 'Messages' ? 'Messages' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Feed' ? 'Campus Feed' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
+      <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile', 'Feed'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Requests' && <button type="button" className="rc-icon-btn rc-requests-back-button" aria-label="Back to Messages" onClick={() => setTab('Messages')}><ArrowLeft size={18}/></button>}{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}{page.name === 'Messages' && !selectedConversation ? <label className="rc-conversation-search"><Search size={18}/><input value={conversationSearch} onChange={e => setConversationSearch(e.target.value)} placeholder="Search conversations" aria-label="Search conversations"/><button type="button" onClick={() => setConversationSearch('')} aria-label="Clear search" style={{display:conversationSearch ? 'inline-flex' : 'none'}}><X size={15}/></button></label> : <h1>{page.name === 'Messages' ? '' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Feed' ? 'Campus Feed' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>}{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
         {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-message-requests-button" aria-label={`Message requests${requests ? `, ${requests} pending` : ''}`} onClick={() => { setTab('Requests'); void loadIncomingRequests(); }}><Bell size={19}/>{requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}</button>}
         {page.name === 'Messages' && userId && isAdmin && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
         {page.name === 'Requests' && <button className="rc-icon-btn" aria-label="Refresh message requests" onClick={() => void loadIncomingRequests()}><RefreshCw size={18}/></button>}
@@ -4099,7 +4195,8 @@ async function playVoiceNote(message: ChatMessage) {
       {page.name === 'Messages' && <section className={`rc-messages-layout ${selectedConversation ? 'has-chat' : ''} ${chatExiting ? 'chat-exiting' : ''}`}>
         <aside className="rc-inbox-space" aria-label="Conversations">
           <div className="rc-inbox-scroll">
-            {conversationList.map(convo => (
+            {conversationList.length > 0 && conversationSearch.trim() && !conversationList.some(c => `${c.title} ${c.lastMessagePreview || ''}`.toLowerCase().includes(conversationSearch.trim().toLowerCase())) && <div className="rc-inbox-empty-search">No matching conversations.</div>}
+            {conversationList.filter(convo => !conversationSearch.trim() || `${convo.title} ${convo.lastMessagePreview || ''}`.toLowerCase().includes(conversationSearch.trim().toLowerCase())).map(convo => (
               <div className="rc-inbox-entry" key={convo.id}>
                 <button
                   type="button"
@@ -4355,6 +4452,7 @@ async function playVoiceNote(message: ChatMessage) {
 )}
               
               
+              {message.local_pending && <small className="rc-message-pending">Sending...</small>}
               <small className="rc-message-time">
                 {new Date(message.created_at).toLocaleTimeString([], {
                   hour: '2-digit',

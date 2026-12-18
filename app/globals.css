@@ -296,3 +296,18 @@
 .rc-composer .rc-send-btn{color:#70aaff!important;background:transparent!important;border:0!important;border-radius:0!important;width:36px!important;height:40px!important;min-width:36px!important;}
 .rc-composer textarea[name="chat-message"]{min-width:0!important;flex:1 1 auto!important;}
 .rc-feed-actions button[aria-label="Share feed"]{color:#fff;}
+
+
+/* Conversation search and offline message state */
+.rc-conversation-search{display:flex;align-items:center;gap:10px;width:min(100%,440px);min-height:44px;padding:0 13px;border:1px solid rgba(148,163,184,.22);border-radius:14px;background:#080f1d;color:#94a3b8;box-sizing:border-box}
+.rc-conversation-search input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#fff!important;font:inherit;font-size:14px!important;box-shadow:none!important}
+.rc-conversation-search button{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#94a3b8;padding:4px}
+.rc-inbox-empty-search{padding:22px 14px;text-align:center;color:#94a3b8;font-size:13px}
+.rc-message-pending{display:block;margin:3px 4px 1px;color:#facc15;font-size:10px;font-weight:700;text-align:right}
+.rc-question-of-day{position:fixed;z-index:10050;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);width:min( min(92vw, 470px), calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid rgba(250,204,21,.38);border-radius:17px;background:rgba(8,15,29,.97);box-shadow:0 12px 40px rgba(0,0,0,.42);color:#fff;animation:rc-question-drop .24s ease-out}
+.rc-question-icon,.rc-question-fab{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#facc15;color:#07111f;font-weight:900;font-size:21px}
+.rc-question-copy{min-width:0;flex:1}.rc-question-copy strong{font-size:10px;letter-spacing:1.2px;color:#facc15}.rc-question-copy p{margin:4px 0 0;font-size:13px;line-height:1.4}.rc-question-of-day>button{border:0;background:transparent;color:#94a3b8;padding:5px}
+.rc-question-fab{position:fixed;z-index:10049;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));border:0;box-shadow:0 6px 22px rgba(0,0,0,.4);cursor:pointer}
+.rc-question-of-day.is-expanded{top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,420px);padding:20px;box-shadow:0 0 0 100vmax rgba(0,0,0,.62),0 18px 50px rgba(0,0,0,.5)}
+@keyframes rc-question-drop{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+.rc-question-fab{animation:rc-question-shrink .22s ease-out}@keyframes rc-question-shrink{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:scale(1)}}
