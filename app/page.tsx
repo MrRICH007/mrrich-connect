@@ -34,6 +34,9 @@ type Profile = {
   total_online_seconds?: number | null;
 };
 
+type DailyQuestionAnswer = { id: string; user_id: string; question_date: string; question_text: string; answer: string; created_at: string; nickname?: string; avatar_url?: string | null };
+type DailyQuestionComment = { id: string; answer_id: string; user_id: string; comment: string; created_at: string; nickname?: string };
+
 type ChatMessage = {
   id: string;
   conversation_id: string;
@@ -634,12 +637,19 @@ const [savingEdit, setSavingEdit] = useState(false);
     setShowInstallHelp(true);
   }
   const [sendingMessage, setSendingMessage] = useState(false);
+  const sendDraftLockRef = useRef(false);
   type QueuedTextMessage = { localId: string; conversationId: string; senderId: string; body: string; createdAt: string; nickname: string; avatarUrl: string | null };
   const [offlineMessageQueue, setOfflineMessageQueue] = useState<QueuedTextMessage[]>([]);
   const offlineQueueBusyRef = useRef(false);
   const [questionPopupOpen, setQuestionPopupOpen] = useState(false);
   const [questionExpanded, setQuestionExpanded] = useState(false);
   const [questionDateKey, setQuestionDateKey] = useState('');
+  const [questionAnswerDraft, setQuestionAnswerDraft] = useState('');
+  const [questionAnswers, setQuestionAnswers] = useState<DailyQuestionAnswer[]>([]);
+  const [questionComments, setQuestionComments] = useState<DailyQuestionComment[]>([]);
+  const [questionCommentDrafts, setQuestionCommentDrafts] = useState<Record<string,string>>({});
+  const [questionAnswerBusy, setQuestionAnswerBusy] = useState(false);
+  const [questionCommentBusy, setQuestionCommentBusy] = useState<string | null>(null);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [mediaUploadBusy, setMediaUploadBusy] = useState(false);
@@ -667,6 +677,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       textarea.style.height = '';
     }
   }, [draftMessage]);
+  useEffect(() => { if (draftMessage.trim()) sendDraftLockRef.current = false; }, [draftMessage]);
 
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [conversationBlockStatus, setConversationBlockStatus] = useState<'you' | 'them' | 'both' | null>(null);
@@ -703,6 +714,60 @@ const voiceChunksRef = useRef<Blob[]>([]);
     localStorage.setItem(seenKey, '1');
     return () => window.clearTimeout(timer);
   }, [userId]);
+
+  useEffect(() => {
+    if (!questionExpanded || !questionDateKey || !supabase) return;
+    let cancelled = false;
+    void (async () => {
+      const { data: answers, error } = await supabase.from('daily_question_answers').select('id,user_id,question_date,question_text,answer,created_at').eq('question_date', questionDateKey).order('created_at', { ascending: false }).limit(100);
+      if (error) { if (!cancelled) setStatus(`Question answers are not ready yet. Apply the daily-question SQL migration: ${error.message}`); return; }
+      const answerRows = (answers || []) as DailyQuestionAnswer[];
+      const userIds = Array.from(new Set(answerRows.map(row => row.user_id)));
+      const answerIds = answerRows.map(row => row.id);
+      const [{ data: people }, { data: comments }] = await Promise.all([
+        userIds.length ? supabase.from('profiles').select('id,nickname,avatar_url').in('id', userIds) : Promise.resolve({ data: [] as any[] }),
+        answerIds.length ? supabase.from('daily_question_comments').select('id,answer_id,user_id,comment,created_at').in('answer_id', answerIds).order('created_at', { ascending: true }) : Promise.resolve({ data: [] as any[] })
+      ]);
+      if (cancelled) return;
+      const personMap = new Map<string, any>((people || []).map((person: any) => [person.id, person] as [string, any]));
+      setQuestionAnswers(answerRows.map(row => ({ ...row, nickname: (personMap.get(row.user_id) as any)?.nickname || 'Member', avatar_url: (personMap.get(row.user_id) as any)?.avatar_url || null })));
+      const commentRows = (comments || []) as DailyQuestionComment[];
+      const commentUserIds = Array.from(new Set(commentRows.map(row => row.user_id)));
+      const { data: commentPeople } = commentUserIds.length ? await supabase.from('profiles').select('id,nickname').in('id', commentUserIds) : { data: [] as any[] };
+      const commentNames = new Map<string, string>((commentPeople || []).map((person: any) => [person.id, person.nickname || 'Member'] as [string, string]));
+      setQuestionComments(commentRows.map(row => ({ ...row, nickname: commentNames.get(row.user_id) || 'Member' })));
+      const mine = answerRows.find(row => row.user_id === userId);
+      setQuestionAnswerDraft(mine?.answer || '');
+    })();
+    return () => { cancelled = true; };
+  }, [questionExpanded, questionDateKey, supabase, userId]);
+
+  async function submitDailyQuestionAnswer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const answer = questionAnswerDraft.trim();
+    if (!supabase || !userId || !questionDateKey || !answer || questionAnswerBusy) return;
+    setQuestionAnswerBusy(true);
+    const { data, error } = await supabase.from('daily_question_answers').upsert({ user_id: userId, question_date: questionDateKey, question_text: dailyQuestion, answer, updated_at: new Date().toISOString() }, { onConflict: 'user_id,question_date' }).select('id,user_id,question_date,question_text,answer,created_at').single();
+    setQuestionAnswerBusy(false);
+    if (error) { setStatus(`Could not publish your answer: ${error.message}`); return; }
+    if (data) setQuestionAnswers(old => [{ ...data, nickname: profileForm.nickname || nickname || 'You', avatar_url: profileForm.avatar_url || null }, ...old.filter(row => row.user_id !== userId)]);
+    setStatus('Your answer has been published.');
+  }
+
+  async function submitDailyQuestionComment(answerId: string) {
+    const comment = (questionCommentDrafts[answerId] || '').trim();
+    if (!supabase || !userId || !comment || questionCommentBusy) return;
+    setQuestionCommentBusy(answerId);
+    const { error } = await supabase.from('daily_question_comments').insert({ answer_id: answerId, user_id: userId, comment });
+    setQuestionCommentBusy(null);
+    if (error) { setStatus(`Could not post comment: ${error.message}`); return; }
+    setQuestionCommentDrafts(old => ({ ...old, [answerId]: '' }));
+    const { data: freshComments } = await supabase.from('daily_question_comments').select('id,answer_id,user_id,comment,created_at').in('answer_id', questionAnswers.map(row => row.id)).order('created_at', { ascending: true });
+    const ids = Array.from(new Set((freshComments || []).map((row: any) => row.user_id)));
+    const { data: people } = ids.length ? await supabase.from('profiles').select('id,nickname').in('id', ids) : { data: [] as any[] };
+    const names = new Map<string, string>((people || []).map((person: any) => [person.id, person.nickname || 'Member'] as [string, string]));
+    setQuestionComments(((freshComments || []) as DailyQuestionComment[]).map(row => ({ ...row, nickname: names.get(row.user_id) || 'Member' })));
+  }
 
   useEffect(() => {
     if (!userId) return;
@@ -3166,7 +3231,11 @@ async function playVoiceNote(message: ChatMessage) {
 
   async function sendDraft() {
     const body = draftMessage.trim();
-    if (!supabase || !userId || !selectedConversation || !body || sendingMessage) return;
+    if (!supabase || !userId || !selectedConversation || !body || sendingMessage || sendDraftLockRef.current) return;
+    sendDraftLockRef.current = true;
+    setSendingMessage(true);
+    let keepSendLockUntilNextDraft = false;
+    try {
     const conversation = selectedConversation;
     const storedBody = replyTo ? `[[RC_REPLY]]${JSON.stringify({ sender_id: replyTo.sender_id, sender_nickname: replyTo.sender_nickname || (replyTo.sender_id === userId ? 'You' : 'Member'), body: replyTo.body.slice(0, 500) })}\n${body}` : body;
     const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
@@ -3177,6 +3246,8 @@ async function playVoiceNote(message: ChatMessage) {
       setOfflineMessageQueue(old => [...old, { localId, conversationId: conversation.id, senderId: userId, body: storedBody, createdAt: optimistic.created_at, nickname: optimistic.sender_nickname || 'You', avatarUrl: optimistic.sender_avatar_url || null }]);
       setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: optimistic.created_at, lastMessagePreview: body } : c));
       setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
+      keepSendLockUntilNextDraft = true;
+      setSendingMessage(false);
       return;
     }
 
@@ -3189,10 +3260,8 @@ async function playVoiceNote(message: ChatMessage) {
         setConversationBlockStatus(youBlocked && theyBlocked ? 'both' : youBlocked ? 'you' : 'them'); return;
       }
     }
-    setSendingMessage(true);
     setChatMessages(old => [...old, optimistic]);
     const { data, error } = await supabase.from('messages').insert({ conversation_id: conversation.id, sender_id: userId, body: storedBody }).select('id,conversation_id,sender_id,body,created_at').single();
-    setSendingMessage(false);
     if (error) {
       const networkFailure = !navigator.onLine || /failed to fetch|network|timeout|connection|load failed/i.test(error.message || '');
       if (networkFailure) {
@@ -3209,6 +3278,12 @@ async function playVoiceNote(message: ChatMessage) {
     setChatMessages(old => old.map(m => m.id === localId ? saved : m));
     setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: saved.created_at, lastMessagePreview: body } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
     setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
+    } catch (error) {
+      setStatus(`Message could not be sent: ${error instanceof Error ? error.message : 'Please try again.'}`);
+    } finally {
+      if (!keepSendLockUntilNextDraft) sendDraftLockRef.current = false;
+      setSendingMessage(false);
+    }
   }
 
   async function saveEditedMessage() {
@@ -4059,8 +4134,9 @@ async function playVoiceNote(message: ChatMessage) {
       onTouchMove={handlePageTouchMove}
       onTouchEnd={handlePageTouchEnd}
     >
-    {userId && questionDateKey && (questionPopupOpen || questionExpanded) && <div className={`rc-question-of-day ${questionPopupOpen ? 'is-notice' : 'is-expanded'}`} role="dialog" aria-label="Question of the day"><div className="rc-question-icon">?</div><div className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><p>{dailyQuestion}</p></div><button type="button" aria-label="Close question" onClick={() => { setQuestionPopupOpen(false); setQuestionExpanded(false); }}><X size={16}/></button></div>}
+    {userId && questionDateKey && questionPopupOpen && <button type="button" className="rc-question-of-day is-notice" aria-label="Open question of the day" onClick={() => { setQuestionPopupOpen(false); setQuestionExpanded(true); }}><span className="rc-question-icon">?</span><span className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><span>{dailyQuestion}</span></span><X size={16} onClick={e => { e.stopPropagation(); setQuestionPopupOpen(false); }}/></button>}
     {userId && questionDateKey && !questionPopupOpen && !questionExpanded && <button type="button" className="rc-question-fab" aria-label="Open question of the day" onClick={() => setQuestionExpanded(true)}>?</button>}
+    {userId && questionDateKey && questionExpanded && <div className="rc-question-backdrop" onClick={() => setQuestionExpanded(false)}><section className="rc-question-of-day is-expanded" role="dialog" aria-modal="true" aria-label="Question of the day" onClick={e => e.stopPropagation()}><header className="rc-question-expanded-head"><span className="rc-question-icon">?</span><div className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><p>{dailyQuestion}</p></div><button type="button" aria-label="Close question" onClick={() => setQuestionExpanded(false)}><X size={18}/></button></header><form className="rc-question-answer-form" onSubmit={submitDailyQuestionAnswer}><textarea value={questionAnswerDraft} onChange={e => setQuestionAnswerDraft(e.target.value)} maxLength={1200} rows={3} placeholder="Share your answer with the community…"/><button type="submit" className="rc-primary" disabled={!questionAnswerDraft.trim() || questionAnswerBusy}>{questionAnswerBusy ? 'Publishing…' : questionAnswers.some(row => row.user_id === userId) ? 'Update answer' : 'Publish answer'}</button></form><div className="rc-question-answers"><div className="rc-question-answers-title"><strong>Community answers</strong><span>{questionAnswers.length}</span></div>{questionAnswers.length ? questionAnswers.map(answer => <article className="rc-question-answer-card" key={answer.id}><div className="rc-question-answer-author">{answer.avatar_url ? <img src={answer.avatar_url} alt=""/> : <span>{(answer.nickname || 'M')[0].toUpperCase()}</span>}<strong>@{answer.nickname || 'Member'}</strong><time>{new Date(answer.created_at).toLocaleDateString()}</time></div><p>{answer.answer}</p>{questionComments.filter(comment => comment.answer_id === answer.id).map(comment => <div className="rc-question-comment" key={comment.id}><strong>@{comment.nickname || 'Member'}</strong><span>{comment.comment}</span></div>)}<div className="rc-question-comment-compose"><input value={questionCommentDrafts[answer.id] || ''} maxLength={500} onChange={e => setQuestionCommentDrafts(old => ({...old,[answer.id]:e.target.value}))} placeholder="Write a comment…"/><button type="button" aria-label="Post comment" disabled={!(questionCommentDrafts[answer.id] || '').trim() || questionCommentBusy === answer.id} onClick={() => void submitDailyQuestionComment(answer.id)}><Send size={16}/></button></div></article>) : <p className="rc-muted">Be the first to share an answer today.</p>}</div></section></div>}
     {chatMediaViewer && <div className="rc-chat-media-viewer" role="dialog" aria-modal="true" aria-label="Full-screen shared media" onClick={() => setChatMediaViewer(null)}>
       <button type="button" className="rc-chat-media-viewer-close" aria-label="Close media viewer" onClick={() => setChatMediaViewer(null)}><X size={24}/></button>
       {chatMediaViewer.type === 'image' ? <img src={chatMediaViewer.url} alt="Shared image full screen" onClick={e => e.stopPropagation()}/> : <video src={chatMediaViewer.url} controls autoPlay playsInline onClick={e => e.stopPropagation()}/>}
@@ -4624,7 +4700,7 @@ async function playVoiceNote(message: ChatMessage) {
         {discoverProfiles.length === 0 && <div className="rc-empty-state"><div className="rc-empty-icon"><Users size={27}/></div><h2>{discoverQuery || discoverFilter !== 'all' ? 'No matching members' : 'No people to show yet'}</h2><p>{discoverQuery || discoverFilter !== 'all' ? 'Try a different search or filter. Search currently checks the members loaded by Discover.' : 'New members will appear here when they create a profile.'}</p>{!profileExists && <button className="rc-primary" onClick={openProfileEditor}>Create profile <Plus size={16}/></button>}{(discoverQuery || discoverFilter !== 'all') && <button className="rc-secondary" onClick={() => { setDiscoverQuery(''); setDiscoverFilter('all'); }}>Clear search and filters</button>}</div>}
       </section>}
 
-      {page.name === 'Groups' && <section className="rc-content-section"><div className="rc-group-list">{groups.map(g => <div className="rc-group-row-wrap" key={g.id}><button className="rc-group-row" onClick={() => { void (async () => { if (!supabase) return; if (!g.conversation_id) { setStatus('This group does not have a chat yet. Ask its owner to recreate it after the SQL migration.'); return; } const { data: conversationId, error } = await supabase.rpc('join_group_with_conversation', { p_group_id: g.id }); if (error) { setStatus(`Could not join group: ${error.message}`); return; } setJoinedGroupIds(current => current.includes(g.id) ? current : [...current, g.id]); const joinedConversationId = conversationId || g.conversation_id!; await supabase.from('hidden_conversations').delete().eq('user_id', userId).eq('conversation_id', joinedConversationId); setSelectedConversation({id: joinedConversationId, title:g.name,kind:'group',avatarUrl:g.avatar_url}); setTab('Messages'); await loadConversations(); })(); }}><span className="rc-group-icon">{g.avatar_url ? <img src={g.avatar_url} alt=""/> : <Users size={22}/>}</span><span className="rc-group-info"><strong>{g.name}</strong><small>MR RICH CONNECT community</small></span><span className="rc-arrow">→</span></button><div className="rc-group-row-actions">{joinedGroupIds.includes(g.id) && <button type="button" className="rc-group-leave-action" onClick={() => void leaveGroup(g.id, g.name)} aria-label={`Leave ${g.name}`} title="Leave group">Leave</button>}{(g.created_by === userId || isAdmin) && <button type="button" className="rc-group-settings-action" aria-label={`Settings for ${g.name}`} title="Group settings" onClick={() => openGroupSettings(g)}><Settings size={17}/></button>}</div>
+      {page.name === 'Groups' && <section className="rc-content-section"><div className="rc-group-list rc-groups-grid">{groups.map(g => <div className="rc-group-row-wrap" key={g.id}><button className="rc-group-row" onClick={() => { void (async () => { if (!supabase) return; if (!g.conversation_id) { setStatus('This group does not have a chat yet. Ask its owner to recreate it after the SQL migration.'); return; } const { data: conversationId, error } = await supabase.rpc('join_group_with_conversation', { p_group_id: g.id }); if (error) { setStatus(`Could not join group: ${error.message}`); return; } setJoinedGroupIds(current => current.includes(g.id) ? current : [...current, g.id]); const joinedConversationId = conversationId || g.conversation_id!; await supabase.from('hidden_conversations').delete().eq('user_id', userId).eq('conversation_id', joinedConversationId); setSelectedConversation({id: joinedConversationId, title:g.name,kind:'group',avatarUrl:g.avatar_url}); setTab('Messages'); await loadConversations(); })(); }}><span className="rc-group-icon">{g.avatar_url ? <img src={g.avatar_url} alt=""/> : <Users size={22}/>}</span><span className="rc-group-info"><strong>{g.name}</strong><small>MR RICH CONNECT community</small></span><span className="rc-arrow">→</span></button><div className="rc-group-row-actions">{joinedGroupIds.includes(g.id) && <button type="button" className="rc-group-leave-action" onClick={() => void leaveGroup(g.id, g.name)} aria-label={`Leave ${g.name}`} title="Leave group">Leave</button>}{(g.created_by === userId || isAdmin) && <button type="button" className="rc-group-settings-action" aria-label={`Settings for ${g.name}`} title="Group settings" onClick={() => openGroupSettings(g)}><Settings size={17}/></button>}</div>
 </div>)}</div>{groups.length === 0 &&
 <div className="rc-empty-state"><div className="rc-empty-icon"><Users size={27}/></div><h2>No groups yet</h2><p>Create the first group for your community.</p><button className="rc-primary" onClick={() => setShowGroup(true)}><Plus size={16}/> Create group</button></div>}</section>}
 
@@ -4655,7 +4731,7 @@ async function playVoiceNote(message: ChatMessage) {
       {page.name === 'Requests' && <section className="rc-content-section">
         {incomingRequests.length > 0 ? <div className="rc-group-list">{incomingRequests.map(request => <article className="rc-person-card rc-request-slim" key={request.id}><div className="rc-request-top"><button type="button" className="rc-avatar rc-avatar-large rc-request-profile-trigger" onClick={() => setPublicProfile(profiles.find(p => p.id === request.sender_id) || { id: request.sender_id, nickname: request.sender_nickname, level: null, college: null, school: null, avatar_url: request.sender_avatar_url || null, premium_status: request.sender_premium_status || 'inactive', premium_title: request.sender_premium_title || null })}>{request.sender_avatar_url ? <img src={request.sender_avatar_url} alt=""/> : request.sender_nickname[0]?.toUpperCase() || 'M'}</button><div className="rc-request-details"><h3>@{request.sender_nickname}{request.sender_premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={15}/>} {request.sender_premium_status === 'active' && request.sender_premium_title && <small className="rc-premium-title">{request.sender_premium_title}</small>}</h3><p>Wants to start a private conversation.</p><small>{new Date(request.created_at).toLocaleDateString()}</small></div></div><div className="rc-request-actions"><button className="rc-secondary" disabled={requestBusy === request.id} onClick={() => void respondToRequest(request.id, 'decline')}>Decline</button><button className="rc-primary" disabled={requestBusy === request.id} onClick={() => void respondToRequest(request.id, 'accept')}>{requestBusy === request.id ? 'Please wait…' : 'Accept'}</button></div></article>)}</div> : <div className="rc-empty-state"><div className="rc-empty-icon"><Bell size={27}/></div><h2>{requests ? `${requests} pending request${requests === 1 ? '' : 's'}` : 'No new requests'}</h2><p>{requests ? 'A request exists, but the request details could not be loaded. Check the status message above and your Supabase policies.' : 'When someone sends you a message request, it will appear here.'}</p></div>}</section>}
 
-      {page.name === 'My Profile' && <section className="rc-profile-page">{profileExists ? <><div className="rc-profile-card rc-profile-card-holo"><ProfileAvatarScene profile={{ id: userId || 'self', nickname: nickname || profileForm.nickname, level: profileForm.level || null, college: profileForm.college || null, school: profileForm.school || null, department: profileForm.department || null, avatar_url: profileForm.avatar_url || null, premium_status: profiles.find(p => p.id === userId)?.premium_status || 'inactive', premium_title: profileForm.premium_title, total_online_seconds: profiles.find(p => p.id === userId)?.total_online_seconds || 0 }} /><div className="rc-profile-avatar-actions"><label className="rc-avatar-upload-action"><Pencil size={15}/> {avatarUploading ? 'Uploading…' : 'Update Avatar Image'}<input className="rc-hidden-file" type="file" accept="image/*" onChange={e => void uploadAvatar(e.target.files?.[0])} disabled={avatarUploading}/></label></div><h2>@{nickname}{profiles.find(p => p.id === userId)?.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{profiles.find(p => p.id === userId)?.premium_status === 'active' && profileForm.premium_title && <p className="rc-premium-title">{profileForm.premium_title}</p>}<div className="rc-lifetime-summary"><strong className={`rc-experience-title rc-rank-${getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds)}</strong><strong className="rc-lifetime-hours">{Math.floor((profiles.find(p => p.id === userId)?.total_online_seconds || 0) / 3600)} <span>lifetime hours</span></strong></div><div className="rc-referral-summary"><span>People invited</span><strong>{myReferralCount}</strong></div><button className="rc-primary" onClick={() => { setEditingProfile(true); setShowProfile(true); }}><Pencil size={16}/> Edit profile</button></div><div className="rc-privacy-card"><ShieldCheck size={20}/><div><strong>Your information stays private</strong><p>Your name, phone number, department and email aren't shown on your public profile.</p></div></div></> : <div className="rc-empty-state"><div className="rc-empty-icon"><UserRound size={27}/></div><h2>Create your profile</h2><p>Choose a nickname and add your school details to join the community.</p><button className="rc-primary" onClick={openProfileEditor}>Create profile <Plus size={16}/></button></div>}{<section className="rc-content-section rc-online-rankings"><div className="rc-section-title"><div><h2>Community rankings</h2><p>Members ranked by recorded online hours.</p></div></div><div className="rc-group-list">{(() => { const ranked = [...profiles].sort((a,b)=>rankingSeconds(b)-rankingSeconds(a)); const top = ranked.slice(0,10); const meIndex = ranked.findIndex(p => p.id === userId); if (meIndex >= 10 && meIndex >= 0) top.push(ranked[meIndex]); return top.map(p => { const rank = ranked.findIndex(r => r.id === p.id) + 1; return <div className={`rc-group-row ${p.id === userId ? 'rc-current-rank' : ''}`} key={p.id}><span className="rc-group-icon">#{rank > 999 ? '999+' : rank}</span><span className="rc-group-info"><strong>@{p.nickname}{p.premium_status === 'active' ? ' ★' : ''}</strong><small className={`rc-rank-${getExperienceTitle(p.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(p.total_online_seconds)}{p.premium_status === 'active' && p.premium_title ? ` · ${p.premium_title}` : ''}</small></span><span className="rc-arrow">{Math.floor(rankingSeconds(p)/3600)}<span className="rc-hour-unit">h</span></span></div>; }); })()}</div></section>}</section>}
+      {page.name === 'My Profile' && <section className="rc-profile-page">{profileExists ? <><div className="rc-profile-card rc-profile-card-holo"><ProfileAvatarScene profile={{ id: userId || 'self', nickname: nickname || profileForm.nickname, level: profileForm.level || null, college: profileForm.college || null, school: profileForm.school || null, department: profileForm.department || null, avatar_url: profileForm.avatar_url || null, premium_status: profiles.find(p => p.id === userId)?.premium_status || 'inactive', premium_title: profileForm.premium_title, total_online_seconds: profiles.find(p => p.id === userId)?.total_online_seconds || 0 }} /><div className="rc-profile-avatar-actions"><label className="rc-avatar-upload-action"><Pencil size={15}/> {avatarUploading ? 'Uploading…' : 'Update Avatar Image'}<input className="rc-hidden-file" type="file" accept="image/*" onChange={e => void uploadAvatar(e.target.files?.[0])} disabled={avatarUploading}/></label></div><h2>@{nickname}{profiles.find(p => p.id === userId)?.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{profiles.find(p => p.id === userId)?.premium_status === 'active' && profileForm.premium_title && <p className="rc-premium-title">{profileForm.premium_title}</p>}<div className="rc-lifetime-summary"><strong className={`rc-experience-title rc-rank-${getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(profiles.find(p => p.id === userId)?.total_online_seconds)}</strong><strong className="rc-lifetime-hours">{Math.floor((profiles.find(p => p.id === userId)?.total_online_seconds || 0) / 3600)} <span>lifetime hours</span></strong></div><div className="rc-referral-summary"><span>People invited</span><strong>{myReferralCount}</strong></div><div className="rc-profile-actions"><button className="rc-primary" onClick={() => { setEditingProfile(true); setShowProfile(true); }}><Pencil size={16}/> Edit profile</button><button type="button" className="rc-profile-premium-button" onClick={() => setTab('Premium')}><Crown size={16}/> Premium</button></div></div><div className="rc-privacy-card"><ShieldCheck size={20}/><div><strong>Your information stays private</strong><p>Your name, phone number, department and email aren't shown on your public profile.</p></div></div></> : <div className="rc-empty-state"><div className="rc-empty-icon"><UserRound size={27}/></div><h2>Create your profile</h2><p>Choose a nickname and add your school details to join the community.</p><button className="rc-primary" onClick={openProfileEditor}>Create profile <Plus size={16}/></button></div>}{<section className="rc-content-section rc-online-rankings"><div className="rc-section-title"><div><h2>Community rankings</h2><p>Members ranked by recorded online hours.</p></div></div><div className="rc-group-list">{(() => { const ranked = [...profiles].sort((a,b)=>rankingSeconds(b)-rankingSeconds(a)); const top = ranked.slice(0,10); const meIndex = ranked.findIndex(p => p.id === userId); if (meIndex >= 10 && meIndex >= 0) top.push(ranked[meIndex]); return top.map(p => { const rank = ranked.findIndex(r => r.id === p.id) + 1; return <div className={`rc-group-row ${p.id === userId ? 'rc-current-rank' : ''}`} key={p.id}><span className="rc-group-icon">#{rank > 999 ? '999+' : rank}</span><span className="rc-group-info"><strong>@{p.nickname}{p.premium_status === 'active' ? ' ★' : ''}</strong><small className={`rc-rank-${getExperienceTitle(p.total_online_seconds).toLowerCase().replace(' ', '-')}`}>{getExperienceTitle(p.total_online_seconds)}{p.premium_status === 'active' && p.premium_title ? ` · ${p.premium_title}` : ''}</small></span><span className="rc-arrow">{Math.floor(rankingSeconds(p)/3600)}<span className="rc-hour-unit">h</span></span></div>; }); })()}</div></section>}</section>}
 
       {page.name === 'Premium' && <section className="rc-content-section rc-premium-page">
         <button className="rc-secondary rc-premium-back" onClick={() => setTab('My Profile')}><ArrowLeft size={16}/> Back to profile</button>
@@ -4688,7 +4764,6 @@ async function playVoiceNote(message: ChatMessage) {
 
     {userId && !selectedConversation && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium' && item.name !== 'Requests').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { if (tab === item.name) return; if (pageSwipeStageRef.current) { pageSwipeStageRef.current.style.transition = 'none'; pageSwipeStageRef.current.style.transform = ''; } setPageSwipeAnimating(false); setPageSwipeOffset(0); setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
 
-    {userId && !selectedConversation && !showProfile && !showGroup && !marketplaceOpen && <button type="button" className="rc-floating-premium rc-floating-premium-icon" aria-label="Open Premium membership" title="Premium membership" onClick={() => { setTab('Premium'); setFeaturesMenuOpen(false); }}><Crown size={19}/></button>}
     {userId && !selectedConversation && !showProfile && !showGroup && !showEmojiPicker && !marketplaceOpen && !inviteOpen && <div className="rc-features-wrap" style={invitePosition ? { left: invitePosition.x, top: invitePosition.y, right: 'auto', bottom: 'auto' } : undefined}>
       <button type="button" className="rc-features-button" onPointerDown={e => { inviteWasDragged.current=false; const r=e.currentTarget.getBoundingClientRect(); inviteDrag.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:invitePosition?.x??r.left,originY:invitePosition?.y??r.top}; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e=>{const d=inviteDrag.current;if(!d||d.pointerId!==e.pointerId)return;if(Math.abs(e.clientX-d.startX)>5||Math.abs(e.clientY-d.startY)>5)inviteWasDragged.current=true;const r=e.currentTarget.getBoundingClientRect();const minY=Math.min(220,Math.max(8,window.innerHeight-r.height-8));setInvitePosition({x:Math.max(8,Math.min(window.innerWidth-r.width-8,d.originX+e.clientX-d.startX)),y:Math.max(minY,Math.min(window.innerHeight-r.height-8,d.originY+e.clientY-d.startY))});}} onPointerUp={e=>{if(inviteDrag.current?.pointerId===e.pointerId)inviteDrag.current=null;}} onPointerCancel={()=>{inviteDrag.current=null;}} onClick={()=>{if(inviteWasDragged.current){inviteWasDragged.current=false;return;}setFeaturesMenuOpen(v=>!v);}} aria-label="Open Features menu" aria-expanded={featuresMenuOpen}><Sparkles size={22}/>{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount>99?'99+':unreadAnnouncementCount}</i>}</button>
       {featuresMenuOpen&&<div className="rc-features-menu"><button onClick={()=>{setFeaturesMenuOpen(false);setMatchMakerOpen(true);setMatchGenerated(false);}}> <Users size={17}/> Match Maker</button><button onClick={()=>{setFeaturesMenuOpen(false);setContestOpen(true);setActiveContest(null);setContestResults(null);void loadContests();}}> <Trophy size={17}/> Contest</button><button onClick={()=>{setFeaturesMenuOpen(false);setTab('Feed');}}> <CircleDot size={17}/> Feed</button><button onClick={()=>{setFeaturesMenuOpen(false);setMarketplaceOpen(true);}}><Store size={17}/> Marketplace</button><button onClick={()=>{setFeaturesMenuOpen(false);void openInviteCard();}}><UserPlus size={17}/> Invite</button><button onClick={()=>{setFeaturesMenuOpen(false);void loadAnnouncements();setAnnouncementOpen(true);setUnreadAnnouncementCount(0);}}><Megaphone size={17}/> Announcements{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount}</i>}</button></div>}
