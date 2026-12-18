@@ -901,6 +901,11 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [statusBusy, setStatusBusy] = useState(false);
   const [statusViewerIndex, setStatusViewerIndex] = useState(0);
   const [statusViewerItems, setStatusViewerItems] = useState<any[]>([]);
+  const [viewedFeedUserIds, setViewedFeedUserIds] = useState<string[]>([]);
+  const [feedHeartBurst, setFeedHeartBurst] = useState(false);
+  const feedHeartTimer = useRef<number | null>(null);
+  const feedTapRef = useRef<{at:number;index:number;x:number}|null>(null);
+  const feedSuppressTapRef = useRef(false);
   const [statusPaused, setStatusPaused] = useState(false);
   const [statusRemainingMs, setStatusRemainingMs] = useState(5000);
   const [statusProgressRun, setStatusProgressRun] = useState(0);
@@ -1853,8 +1858,20 @@ const voiceChunksRef = useRef<Blob[]>([]);
       setStatusType('error');
       return;
     }
-    setStatusRows(data || []);
-    }, [supabase]);
+    const rows = data || [];
+    setStatusRows(rows);
+    const ids = rows.map((row:any) => row.id).filter(Boolean);
+    if (userId && ids.length) {
+      const { data: views } = await supabase.from('status_views').select('status_id').eq('viewer_id', userId).in('status_id', ids);
+      const seen = new Set((views || []).map((view:any) => view.status_id));
+      const byUser = new Map<string, any[]>();
+      rows.forEach((row:any) => { const key=String(row.user_id); if(!byUser.has(key)) byUser.set(key,[]); byUser.get(key)!.push(row); });
+      const fullyViewed = Array.from(byUser.entries()).filter(([id, userRows]) => id !== String(userId) && userRows.length > 0 && userRows.every((row:any) => seen.has(row.id))).map(([id]) => id);
+      setViewedFeedUserIds(fullyViewed);
+    } else {
+      setViewedFeedUserIds([]);
+    }
+    }, [supabase, userId]);
 
   // Public feed links open the shared post first, followed by other active campus feeds.
   // Reading is public; engagement remains account-only.
@@ -2150,7 +2167,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
     setStatusViewerItems(orderedRows);
     setStatusViewerIndex(startIndex);setStatusViewerOpen(true);
     void Promise.all(orderedRows.map((row:any)=>loadFeedEngagement(row.id)));
-    void supabase.from('status_views').upsert(orderedRows.filter((row:any)=>row.user_id===userIdToView).map((row:any)=>({status_id:row.id,viewer_id:userId})),{onConflict:'status_id,viewer_id'});
+    const rowsToMark = orderedRows.filter((row:any)=>row.user_id===userIdToView);
+    void supabase.from('status_views').upsert(rowsToMark.map((row:any)=>({status_id:row.id,viewer_id:userId})),{onConflict:'status_id,viewer_id'});
+    if (String(userIdToView) !== String(userId)) setViewedFeedUserIds(old => old.includes(String(userIdToView)) ? old : [...old, String(userIdToView)]);
   }
   async function shareCampusFeed() {
     const item = statusViewerItems[statusViewerIndex];
@@ -2217,6 +2236,18 @@ const voiceChunksRef = useRef<Blob[]>([]);
     setFeedLikeCounts(old=>({...old,[statusId]:likes?.length||0}));
     setFeedCommentCounts(old=>({...old,[statusId]:comments?.length||0}));
     setFeedLikedIds(old=>mine?.length?[...new Set([...old,statusId])]:old.filter(id=>id!==statusId));
+  }
+  async function likeFeedStatus(statusId:string) {
+    if (!supabase || !userId || !statusId || feedLikedIds.includes(statusId) || feedActionBusy) return;
+    setFeedLikedIds(old => old.includes(statusId) ? old : [...old, statusId]);
+    setFeedLikeCounts(old => ({...old, [statusId]: (old[statusId] || 0) + 1}));
+    const { error } = await supabase.from('feed_likes').insert({status_id:statusId,user_id:userId});
+    if (error) { setFeedLikedIds(old => old.filter(id => id !== statusId)); setStatus(`Could not update like: ${error.message}`); setStatusType('error'); void loadFeedEngagement(statusId); }
+  }
+  function showFeedHeart() {
+    setFeedHeartBurst(true);
+    if (feedHeartTimer.current !== null) window.clearTimeout(feedHeartTimer.current);
+    feedHeartTimer.current = window.setTimeout(() => { setFeedHeartBurst(false); feedHeartTimer.current = null; }, 850);
   }
   async function toggleFeedLike() {
     const item=statusViewerItems[statusViewerIndex]; if(!supabase||!userId||!item||feedActionBusy)return;
@@ -4006,7 +4037,7 @@ async function playVoiceNote(message: ChatMessage) {
     // Allow swipes to begin anywhere over the conversation list, including on a row;
     // normal taps still open that conversation because navigation only happens after a clear horizontal drag.
     if (target.closest('input, textarea, select, [contenteditable="true"], .rc-message-row, .rc-bottom-nav, .rc-modal, .rc-modal-backdrop') ||
-        (target.closest('button') && !inConversationList && !target.closest('.rc-group-row') && !target.closest('.rc-group-row-wrap'))) {
+        (target.closest('button') && !inConversationList && !target.closest('.rc-group-row') && !target.closest('.rc-group-row-wrap') && !(tab === 'Feed' && target.closest('.rc-campus-feed-row')))) {
       pageSwipeStart.current = null;
       return;
     }
@@ -4746,11 +4777,19 @@ async function playVoiceNote(message: ChatMessage) {
             return acc;
           }, []).map((row:any) => [row.user_id, row])).values()) as any[];
           if (userId && !grouped.some((row:any)=>row.user_id===userId)) grouped.unshift({id:null,user_id:userId,image_path:null,created_at:new Date().toISOString()});
-          grouped.sort((a:any,b:any) => a.user_id === userId ? -1 : b.user_id === userId ? 1 : new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
+          grouped.sort((a:any,b:any) => {
+            if (a.user_id === userId) return -1;
+            if (b.user_id === userId) return 1;
+            const aViewed = viewedFeedUserIds.includes(String(a.user_id));
+            const bViewed = viewedFeedUserIds.includes(String(b.user_id));
+            if (aViewed !== bViewed) return aViewed ? 1 : -1;
+            return new Date(b.created_at).getTime()-new Date(a.created_at).getTime();
+          });
           return grouped.length ? grouped.map((row:any) => {
             const member = profiles.find(p => p.id === row.user_id);
             const avatar = row.image_preview || (row.image_path ? supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl : null) || member?.avatar_url;
-            return <button type="button" className="rc-campus-feed-row" key={row.user_id} onClick={() => row.pending ? undefined : row.id ? void openStatusViewer(row.user_id) : (setStatusOpen(true),setStatusComposerOpen(true))}>
+            const feedViewed = viewedFeedUserIds.includes(String(row.user_id));
+            return <button type="button" className={`rc-campus-feed-row ${feedViewed ? 'is-viewed' : 'is-unviewed'}`} key={row.user_id} onClick={() => row.pending ? undefined : row.id ? void openStatusViewer(row.user_id) : (setStatusOpen(true),setStatusComposerOpen(true))}>
               <span className="rc-campus-feed-avatar">{avatar ? <img src={avatar} alt=""/> : <UserRound size={24}/>}</span>
               <span className="rc-campus-feed-identity"><strong>{row.user_id === userId ? 'Your Feed' : `@${member?.nickname || 'Member'}`}</strong><small>@{member?.nickname || 'Member'} · {member?.level || 'Campus member'}</small>{row.pending && <small className="rc-campus-feed-pending">Sending feed…</small>}</span>
               <span className="rc-campus-feed-preview">{row.image_preview ? <img src={row.image_preview} alt=""/> : row.image_path ? <img src={supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl} alt=""/> : null}</span>
@@ -4834,11 +4873,12 @@ async function playVoiceNote(message: ChatMessage) {
         <section
           className={`rc-status-viewer ${statusPaused ? 'is-paused' : ''}`}
           onClick={e => e.stopPropagation()}
+          onDoubleClick={e => { if ((e.target as HTMLElement).closest('.rc-feed-actions,.rc-status-close,.rc-status-visit-link')) return; const item=statusViewerItems[statusViewerIndex]; if(item){ showFeedHeart(); if(!feedLikedIds.includes(item.id)) void likeFeedStatus(item.id); } }}
           onPointerDown={e => { if (e.pointerType !== 'touch') pauseStatusViewer(); }}
           onPointerUp={e => { if (e.pointerType !== 'touch') resumeStatusViewer(); }}
           onPointerCancel={e => { if (e.pointerType !== 'touch') resumeStatusViewer(); }}
           onContextMenu={e => e.preventDefault()}
-          onTouchStart={e=>{const t=e.touches[0];feedTouchStart.current={x:t.clientX,y:t.clientY};feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);pauseStatusViewer();}}
+          onTouchStart={e=>{const t=e.touches[0];const now=Date.now();const previousTap=feedTapRef.current;const tapTarget=e.target as HTMLElement;if(previousTap&&now-previousTap.at<320&&Math.abs(t.clientX-previousTap.x)<48&&!tapTarget.closest('.rc-feed-actions,.rc-status-close,.rc-status-visit-link')){const likedItem=statusViewerItems[previousTap.index];feedSuppressTapRef.current=true;feedTapRef.current=null;feedTouchStart.current=null;setStatusViewerIndex(previousTap.index);showFeedHeart();if(likedItem&&!feedLikedIds.includes(likedItem.id))void likeFeedStatus(likedItem.id);pauseStatusViewer();return;}feedTapRef.current={at:now,index:statusViewerIndex,x:t.clientX};feedTouchStart.current={x:t.clientX,y:t.clientY};feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);pauseStatusViewer();}}
           onTouchMove={e=>{const start=feedTouchStart.current;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.touches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;if(Math.abs(dy)<Math.abs(dx)*1.15)return;e.preventDefault();setFeedSwipeDirection(dy<0?-1:1);const users:string[]=Array.from(new Set<string>(statusViewerItems.map((row:any)=>String(row.user_id))));const currentUser=String(statusViewerItems[statusViewerIndex].user_id);const current=users.indexOf(currentUser);const nextUserIndex=Math.max(0,Math.min(users.length-1,current+(dy<0?1:-1)));const targetUser=users[nextUserIndex];if(!targetUser||targetUser===currentUser){feedSwipeTargetRef.current=null;setFeedSwipeTargetIndex(null);setFeedSwipeOffset(0);return;}const targetRows=statusViewerItems.map((row:any,index:number)=>({row,index})).filter(({row}:any)=>String(row.user_id)===targetUser);const target=dy<0?targetRows[0]?.index:targetRows[targetRows.length-1]?.index;feedSwipeTargetRef.current=target??null;setFeedSwipeTargetIndex(target??null);setFeedSwipeOffset(Math.max(-window.innerHeight,Math.min(window.innerHeight,dy)));}}
           onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start)return;const t=e.changedTouches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;const target=feedSwipeTargetRef.current;if(Math.abs(dy)<65||Math.abs(dy)<Math.abs(dx)*1.2||target===null||target===undefined){feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();return;}beginFeedSwipeTransition(target,dy<0?-1:1);}}
           onTouchCancel={()=>{feedTouchStart.current=null;feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();}}
@@ -4852,8 +4892,9 @@ async function playVoiceNote(message: ChatMessage) {
             </div>
             {(() => { const poster = profiles.find(p => p.id === statusViewerItems[statusViewerIndex].user_id); return <div className="rc-feed-poster"><strong>@{poster?.nickname || 'Member'}</strong><span>{poster?.level || 'Campus member'} · {poster?.department || poster?.college || ''}</span></div>; })()}
             <button type="button" className="rc-status-close" onClick={() => setStatusViewerOpen(false)} aria-label="Close status"><X size={22}/></button>
-            <button type="button" className="rc-status-tap-zone previous" aria-label="Previous status" onClick={() => moveStatusViewer(-1)}/>
-            <button type="button" className="rc-status-tap-zone next" aria-label="Next status" onClick={() => moveStatusViewer(1)}/>
+            <button type="button" className="rc-status-tap-zone previous" aria-label="Previous status" onClick={() => {if(feedSuppressTapRef.current){feedSuppressTapRef.current=false;return;}moveStatusViewer(-1);}}/>
+            <button type="button" className="rc-status-tap-zone next" aria-label="Next status" onClick={() => {if(feedSuppressTapRef.current){feedSuppressTapRef.current=false;return;}moveStatusViewer(1);}}/>
+            {feedHeartBurst && <div className="rc-feed-heart-burst" aria-hidden="true"><Heart size={92} fill="#2785ff" color="#2785ff" strokeWidth={1.5}/></div>}
             <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>
             <div className="rc-feed-actions" onPointerDown={e=>e.stopPropagation()}>
               <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void toggleFeedLike();}}><Heart size={25} color="#2785ff" fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'#2785ff':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>

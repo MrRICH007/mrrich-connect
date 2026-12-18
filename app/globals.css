@@ -313,13 +313,11 @@
 .rc-question-fab{animation:rc-question-shrink .22s ease-out}@keyframes rc-question-shrink{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:scale(1)}}
 
 /* Question of the Day community responses and relocated shortcut. */
-.rc-question-fab{right:21px!important;bottom:calc(88px + env(safe-area-inset-bottom) + 64px)!important;color:#000!important;background:#facc15!important;font-weight:950!important;}
-.rc-question-fab{color:#000!important;background:#facc15!important;-webkit-text-fill-color:#000!important;}
+.rc-question-fab{right:21px!important;bottom:calc(88px + env(safe-area-inset-bottom) + 64px)!important;font-weight:950!important;}
 .rc-question-fab.has-unread{isolation:isolate;animation:rc-question-unread-pulse 2.4s ease-in-out infinite;}
 .rc-question-fab.has-unread::after{content:'✦';position:absolute;right:-4px;top:-6px;color:#fff2a6;font-size:13px;line-height:1;text-shadow:0 0 5px #facc15,0 0 11px #facc15;animation:rc-question-sparkle 1.7s ease-in-out infinite;}
 @keyframes rc-question-unread-pulse{0%,100%{box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 0 0 rgba(250,204,21,0)}50%{box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 0 5px rgba(250,204,21,.18)}}
 @keyframes rc-question-sparkle{0%,100%{opacity:.35;transform:scale(.72) rotate(0deg)}50%{opacity:1;transform:scale(1.18) rotate(35deg)}}
-.rc-question-icon{color:#000!important;background:#facc15!important;}
 .rc-question-of-day.is-notice{cursor:pointer;text-align:left;font:inherit;}
 .rc-question-of-day.is-notice .rc-question-copy span{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:#fff;}
 .rc-question-backdrop{position:fixed;inset:0;z-index:10048;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72);}
@@ -362,3 +360,18 @@
 .rc-profile-premium-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border:1px solid rgba(250,204,21,.45);border-radius:11px;background:rgba(250,204,21,.12);color:#facc15;font-weight:800;cursor:pointer;}
 .rc-message-pending{color:#facc15!important;}
 @media(max-width:420px){.rc-content-section .rc-groups-grid{gap:8px!important;}.rc-groups-grid>.rc-group-row-wrap>.rc-group-row{padding:9px!important;gap:7px!important;}.rc-groups-grid .rc-group-icon{width:34px!important;height:34px!important;flex-basis:34px!important;}.rc-groups-grid .rc-group-info strong{font-size:12px;}}
+
+
+/* Campus feed: unread feeds first (yellow ring), viewed feeds last (blue ring). */
+.rc-campus-feed-row.is-unviewed .rc-campus-feed-avatar{border:3px solid #facc15!important;box-shadow:0 0 0 2px rgba(250,204,21,.16)!important;}
+.rc-campus-feed-row.is-viewed .rc-campus-feed-avatar{border:3px solid #2874ff!important;box-shadow:0 0 0 2px rgba(40,116,255,.16)!important;}
+.rc-campus-feed-row{touch-action:pan-y!important;-webkit-tap-highlight-color:transparent;}
+
+/* Keep the swipe layers on a solid canvas to prevent black/transparent flashes. */
+.rc-status-screen{background:#050914!important;}
+.rc-status-viewer{background:#050914!important;isolation:isolate!important;contain:paint!important;}
+.rc-status-screen .rc-feed-slide-layer{background:#050914!important;backface-visibility:hidden!important;transform-style:preserve-3d!important;will-change:transform!important;}
+.rc-status-screen .rc-status-image{background:#050914!important;backface-visibility:hidden!important;transform:translateZ(0)!important;}
+.rc-feed-heart-burst{position:absolute!important;z-index:30!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%) scale(1)!important;display:grid!important;place-items:center!important;pointer-events:none!important;filter:drop-shadow(0 8px 20px rgba(0,0,0,.45))!important;animation:rc-feed-heart-pop .85s cubic-bezier(.16,.85,.25,1) both!important;}
+@keyframes rc-feed-heart-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(-18deg)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.2) rotate(7deg)}55%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(.88) rotate(0)}}
+.rc-swipe-stage.is-swiping{transition:transform 78ms cubic-bezier(.2,.86,.24,1)!important;}
