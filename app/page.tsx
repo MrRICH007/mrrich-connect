@@ -13,7 +13,7 @@ import {
   Bell, Crown, Hash, Heart, MessageSquare, Repeat, Newspaper, LogIn, LogOut, MessageCircle, Search, ShieldCheck,
   Users, UserRound, Wifi, Pencil, Plus, Send, Smile, ArrowLeft, RefreshCw,
   X, Sparkles, Zap, ArrowDown, Store, Settings, CircleDot, Check, Megaphone, BadgeCheck,
-  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download
+  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download, Smartphone, Shirt, BookOpen, Utensils, Home, BriefcaseBusiness, Grid3X3
 } from 'lucide-react';
 const NIGERIAN_SCHOOLS = [
   'Abia State University','Abubakar Tafawa Balewa University','Achievers University','Adekunle Ajasin University','Adeleke University','Admiralty University of Nigeria','Ahmadu Bello University','Ajayi Crowther University','Akwa Ibom State University','Al-Hikmah University','Ambrose Alli University','American University of Nigeria','Anchor University','Arthur Jarvis University','Atiba University','Augustine University','Babcock University','Bauchi State University','Bayero University Kano','Baze University','Bells University of Technology','Benson Idahosa University','Benue State University','Bingham University','Bowen University','Caleb University','Caritas University','Chrisland University','Christopher University','Clifford University','Coal City University','Covenant University','Crawford University','Crescent University','Delta State University','Dennis Osadebay University','Dominican University','Ebonyi State University','Edo State University Uzairue','Edwin Clark University','Ekiti State University','Elizade University','Evangel University','Federal University Gashua','Federal University Of Petroleum Resources, Effurun (FUPRE)','Federal University Gusau','Federal University Kashere','Federal University Lafia','Federal University Lokoja','Federal University Otuoke','Federal University Oye-Ekiti','Federal University of Agriculture Abeokuta','Federal University of Technology Akure','Federal University of Technology Minna','Federal University of Technology Owerri','Federal University Dutse','Federal University Birnin Kebbi','Federal University Dutsin-Ma','Federal University Wukari','Fountain University','Godfrey Okoye University','Gombe State University','Gregory University','Hallmark University','Hezekiah University','Ibrahim Badamasi Babangida University','Igbinedion University','Ignatius Ajuru University of Education','Imo State University','Joseph Ayo Babalola University','Kaduna State University','Kano University of Science and Technology','Kebbi State University of Science and Technology','Kings University','Kogi State University','KolaDaisi University','Kwara State University','Lagos State University','Lagos State University of Education','Landmark University','Lead City University','Madonna University','McPherson University','Michael and Cecilia Ibru University','Michael Okpara University of Agriculture','Modibbo Adama University','Mountain Top University','Nasarawa State University','National Open University of Nigeria','Niger Delta University','Nigerian Army University Biu','Nigerian Defence Academy','Nile University of Nigeria','Nnamdi Azikiwe University','Northwest University Kano','Novena University','Obafemi Awolowo University','Oduduwa University','Olabisi Onabanjo University','Ondo State University of Medical Sciences','Osun State University','Pan-Atlantic University','Paul University','Plateau State University','Redeemer’s University','Renaissance University','Rhema University','Ritman University','Rivers State University','Salem University','Samuel Adegboyega University','Skyline University Nigeria','Sokoto State University','Southwestern University Nigeria','Spiritan University','Summit University','Tai Solarin University of Education','Tansian University','Taraba State University','The University of Africa Toru-Orua','Thomas Adewumi University','Umaru Musa Yar’Adua University','University of Abuja','University of Benin','University of Calabar','University of Cross River State','University of Ibadan','University of Ilorin','University of Jos','University of Lagos','University of Maiduguri','University of Mkar','University of Nigeria Nsukka','University of Port Harcourt','University of Uyo','Usmanu Danfodiyo University','Veritas University','Wellspring University','Wesley University','Western Delta University','Yobe State University','Adamawa State Polytechnic','Auchi Polytechnic','Abia State Polytechnic','Abubakar Tatari Ali Polytechnic','Akanu Ibiam Federal Polytechnic Unwana','Akwa Ibom State Polytechnic','Benue State Polytechnic','Delta State Polytechnic Otefe-Oghara','Delta State Polytechnic Ogwashi-Uku','Edo State Polytechnic Usen','Federal Polytechnic Ado-Ekiti','Federal Polytechnic Bauchi','Federal Polytechnic Bida','Federal Polytechnic Damaturu','Federal Polytechnic Ede','Federal Polytechnic Idah','Federal Polytechnic Ilaro','Federal Polytechnic Kaura Namoda','Federal Polytechnic Mubi','Federal Polytechnic Nasarawa','Federal Polytechnic Nekede','Federal Polytechnic Offa','Federal Polytechnic Oko','Federal Polytechnic Ukana','Gateway ICT Polytechnic','Hassan Usman Katsina Polytechnic','Imo State Polytechnic','Institute of Management and Technology Enugu','Kaduna Polytechnic','Kano State Polytechnic','Kwara State Polytechnic','Lagos State Polytechnic','Moshood Abiola Polytechnic','Niger State Polytechnic','Nuhu Bamalli Polytechnic','Ogun State Institute of Technology','Osun State Polytechnic Iree','Plateau State Polytechnic','Ramat Polytechnic','Rivers State Polytechnic','The Polytechnic Ibadan','Yaba College of Technology','Adeyemi College of Education','Alvan Ikoku Federal College of Education','College of Education Agbor','College of Education Akwanga','College of Education Ekiadolor','College of Education Gindiri','College of Education Hong','College of Education Ikere-Ekiti','College of Education Katsina-Ala','College of Education Minna','College of Education Oro','College of Education Warri','Emmanuel Alayande College of Education','Federal College of Education Abeokuta','Federal College of Education Asaba','Federal College of Education Kano','Federal College of Education Kontagora','Federal College of Education Obudu','Federal College of Education Okene','Federal College of Education Omoku','Federal College of Education Pankshin','Federal College of Education (Technical) Akoka','Federal College of Education (Technical) Bichi','Federal College of Education (Technical) Gombe','Federal College of Education (Technical) Umunze','Federal College of Education Zaria','Kashim Ibrahim College of Education','Lagos State College of Education','Nwafor Orizu College of Education','Tai Solarin College of Education','Isaac Jasper Boro College of Education'
@@ -931,6 +931,88 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const sharedFeedHandledRef = useRef(false);
   const statusTimer = useRef<number | null>(null);
   const [marketplaceOpen, setMarketplaceOpen] = useState(false);
+  const [marketplaceListings, setMarketplaceListings] = useState<any[]>([]);
+  const [marketplaceLoading, setMarketplaceLoading] = useState(false);
+  const [marketplaceSearch, setMarketplaceSearch] = useState('');
+  const [marketplaceCategory, setMarketplaceCategory] = useState('All');
+  const [marketplaceSlide, setMarketplaceSlide] = useState(0);
+  const [marketplaceCreateOpen, setMarketplaceCreateOpen] = useState(false);
+  const [marketplaceSaving, setMarketplaceSaving] = useState(false);
+  const [marketplaceImages, setMarketplaceImages] = useState<File[]>([]);
+  const [marketplaceDraft, setMarketplaceDraft] = useState({ title: '', description: '', price: '', category: 'Electronics', listing_type: 'product', condition: 'Used', location: '', image_url: '', negotiable: true });
+
+
+  const MARKET_CATEGORIES = ['All', 'Electronics', 'Fashion', 'Books', 'Food', 'Accommodation', 'Services', 'Other'];
+  const loadMarketplaceListings = useCallback(async () => {
+    if (!supabase) return;
+    setMarketplaceLoading(true);
+    try {
+      const { data, error } = await supabase.from('marketplace_listings')
+        .select('id,user_id,title,description,price,category,listing_type,condition,location,image_url,image_urls,negotiable,is_featured,created_at')
+        .eq('status', 'active').order('created_at', { ascending: false }).limit(60);
+      if (error) throw error;
+      const rows = data || [];
+      const sellerIds = [...new Set(rows.map((item: any) => item.user_id).filter(Boolean))];
+      let sellerMap: Record<string, any> = {};
+      if (sellerIds.length) {
+        const { data: sellers } = await supabase.from('profiles').select('id,nickname,avatar_url,premium_status').in('id', sellerIds);
+        sellerMap = Object.fromEntries((sellers || []).map((seller: any) => [seller.id, seller]));
+      }
+      setMarketplaceListings(rows.map((item: any) => ({ ...item, seller: sellerMap[item.user_id] || null })));
+    } catch (error: any) {
+      console.warn('Marketplace listings could not be loaded:', error?.message || error);
+      setMarketplaceListings([]);
+    } finally { setMarketplaceLoading(false); }
+  }, [supabase]);
+  useEffect(() => { if (marketplaceOpen) void loadMarketplaceListings(); }, [marketplaceOpen, loadMarketplaceListings]);
+  const featuredMarketplaceListings = marketplaceListings.filter((item: any) => item.is_featured).length
+    ? marketplaceListings.filter((item: any) => item.is_featured)
+    : marketplaceListings.slice(0, 5);
+  useEffect(() => {
+    if (!marketplaceOpen || featuredMarketplaceListings.length < 2) return;
+    const timer = window.setInterval(() => setMarketplaceSlide(current => (current + 1) % featuredMarketplaceListings.length), 2000);
+    return () => window.clearInterval(timer);
+  }, [marketplaceOpen, featuredMarketplaceListings.length]);
+  const createMarketplaceListing = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase || !userId || !marketplaceDraft.title.trim() || !marketplaceDraft.price.trim()) return;
+    const amount = Number(marketplaceDraft.price.replace(/,/g, ''));
+    if (!Number.isFinite(amount) || amount < 0) { setStatus('Enter a valid price in Naira.'); setStatusType('error'); return; }
+    if (marketplaceImages.some(file => !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
+      setStatus('Use image files no larger than 5 MB each.'); setStatusType('error'); return;
+    }
+    setMarketplaceSaving(true);
+    try {
+      const uploadedImageUrls: string[] = [];
+      for (let index = 0; index < marketplaceImages.length; index++) {
+        const file = marketplaceImages[index];
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const storagePath = `${userId}/${Date.now()}-${index}-${safeName}`;
+        const { error: uploadError } = await supabase.storage.from('marketplace-images').upload(storagePath, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw uploadError;
+        const { data: publicImage } = supabase.storage.from('marketplace-images').getPublicUrl(storagePath);
+        if (publicImage?.publicUrl) uploadedImageUrls.push(publicImage.publicUrl);
+      }
+      if (marketplaceDraft.image_url.trim()) uploadedImageUrls.unshift(marketplaceDraft.image_url.trim());
+      const { error } = await supabase.from('marketplace_listings').insert({
+        user_id: userId, title: marketplaceDraft.title.trim(), description: marketplaceDraft.description.trim(),
+        price: amount, category: marketplaceDraft.category, listing_type: marketplaceDraft.listing_type,
+        condition: marketplaceDraft.listing_type === 'service' ? null : marketplaceDraft.condition,
+        location: marketplaceDraft.location.trim() || null, image_url: uploadedImageUrls[0] || null, image_urls: uploadedImageUrls,
+        negotiable: marketplaceDraft.negotiable, status: 'active'
+      });
+      if (error) throw error;
+      setMarketplaceCreateOpen(false);
+      setMarketplaceImages([]);
+      setMarketplaceDraft({ title: '', description: '', price: '', category: 'Electronics', listing_type: 'product', condition: 'Used', location: '', image_url: '', negotiable: true });
+      setStatus('Your listing is now live in MR RICH MARKET.');
+      setStatusType('success');
+      await loadMarketplaceListings();
+    } catch (error: any) {
+      setStatus(error?.message || 'Could not publish your listing. Please try again.');
+      setStatusType('error');
+    } finally { setMarketplaceSaving(false); }
+  };
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteToken, setInviteToken] = useState('');
   const [inviteBusy, setInviteBusy] = useState(false);
@@ -4244,7 +4326,7 @@ async function playVoiceNote(message: ChatMessage) {
     </div>}
     {(!userId || forceContestAuth) ? (pendingSharedContestId && activeContest && !showContestAuth && !forceContestAuth ? <>
       <header className="rc-mobile-header">
-        <div className="rc-brand"><div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div><div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div></div>
+        <div className="rc-brand-type rc-brand-full"><strong>MR RICH CONNECT</strong></div>
         <>{isMobileWeb && !appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}<button className="rc-small-login" onClick={() => { setShowContestAuth(true); setAuthMode('signin'); }}>Sign in</button></>
       </header>
       <section className="rc-contest-screen rc-shared-public-contest">
@@ -4264,11 +4346,7 @@ async function playVoiceNote(message: ChatMessage) {
       </section>
     </> : <>
     <header className={`rc-mobile-header ${!userId ? 'rc-auth-header' : ''}`}>
-      <div className="rc-brand">
-        <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div>
-        <div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div>
-        {isCurrentUserPremium && <BadgeCheck className="rc-premium-header-tick" size={17} aria-label="Premium account" />}
-      </div>
+      <div className="rc-brand-type rc-brand-full"><strong>MR RICH CONNECT</strong></div>
       <div className="rc-header-actions">
         {!userId && isMobileWeb && !appIsInstalled && <button type="button" className="rc-download-app" onClick={() => void installApp()}><Download size={16}/> Download Android App</button>}
         {userId && <span className="rc-online-pill"><i/> {onlineCount} online</span>}
@@ -4306,23 +4384,18 @@ async function playVoiceNote(message: ChatMessage) {
         <small className="rc-privacy"><ShieldCheck size={14}/> Full name and phone are private. Email stays in your authentication account.</small>
       </form>
     </section>
-    </>) : <div className="rc-swipe-viewport"><div ref={pageSwipeStageRef} onTransitionEnd={e => { if (e.target === e.currentTarget && e.propertyName === 'transform') setPageSwipeAnimating(false); }} className={`rc-swipe-stage ${pageSwipeAnimating ? 'is-swiping' : ''}`} style={{ transform: `translate3d(calc(-${(NAV_ITEMS.findIndex(item => item.name === tab) < 0 ? 0 : NAV_ITEMS.findIndex(item => item.name === tab)) * (100 / NAV_ITEMS.length)}% + ${pageSwipeOffset}px),0,0)` }}>
+    </>) : <>
+    <header className="rc-mobile-header rc-global-app-header">
+      <div className="rc-brand-type rc-brand-full"><strong>MR RICH CONNECT</strong></div>
+      <div className="rc-header-actions"><span className="rc-online-pill"><i/> {onlineCount} online</span><button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button></div>
+    </header>
+    <div className="rc-swipe-viewport"><div ref={pageSwipeStageRef} onTransitionEnd={e => { if (e.target === e.currentTarget && e.propertyName === 'transform') setPageSwipeAnimating(false); }} className={`rc-swipe-stage ${pageSwipeAnimating ? 'is-swiping' : ''}`} style={{ transform: `translate3d(calc(-${(NAV_ITEMS.findIndex(item => item.name === tab) < 0 ? 0 : NAV_ITEMS.findIndex(item => item.name === tab)) * (100 / NAV_ITEMS.length)}% + ${pageSwipeOffset}px),0,0)` }}>
       {NAV_ITEMS.map((page, pageIndex) => {
         const activeIndex = NAV_ITEMS.findIndex(item => item.name === tab);
         const isActive = page.name === tab;
         const isSwipeNeighbor = Math.abs(pageIndex - activeIndex) === 1;
         return <section className={`rc-tab-panel ${isActive || isSwipeNeighbor ? 'rc-panel-visible' : 'rc-panel-hidden'}`} key={page.name} aria-hidden={!isActive}>
-    <header className="rc-mobile-header">
-      <div className="rc-brand">
-        <div className="rc-brand-mark"><MessageCircle size={31} strokeWidth={2.3}/><Wifi className="rc-logo-wifi" size={15} strokeWidth={3}/><span className="rc-santa-hat" aria-hidden="true"><i/></span></div>
-        <div className="rc-brand-type"><strong>MR RICH</strong><span>CONNECT</span></div>
-        {isCurrentUserPremium && <BadgeCheck className="rc-premium-header-tick" size={17} aria-label="Premium account" />}
-      </div>
-      <div className="rc-header-actions">
-        {userId && <span className="rc-online-pill"><i/> {onlineCount} online</span>}
-        {userId ? <button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button> : <button className="rc-small-login" onClick={() => document.getElementById('rc-email')?.focus()}>Login</button>}
-      </div>
-    </header>
+
       <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile', 'Feed'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Requests' && <button type="button" className="rc-icon-btn rc-requests-back-button" aria-label="Back to Messages" onClick={() => setTab('Messages')}><ArrowLeft size={18}/></button>}{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}{page.name === 'Messages' && !selectedConversation ? <label className="rc-conversation-search"><Search size={18}/><input value={conversationSearch} onChange={e => setConversationSearch(e.target.value)} placeholder="Search conversations" aria-label="Search conversations"/><button type="button" onClick={() => setConversationSearch('')} aria-label="Clear search" style={{display:conversationSearch ? 'inline-flex' : 'none'}}><X size={15}/></button></label> : <h1>{page.name === 'Messages' ? '' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Feed' ? 'Campus Feed' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>}{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
         {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-message-requests-button" aria-label={`Message requests${requests ? `, ${requests} pending` : ''}`} onClick={() => { setTab('Requests'); void loadIncomingRequests(); }}><Bell size={19}/>{requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}</button>}
         {page.name === 'Messages' && userId && isAdmin && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
@@ -4832,7 +4905,8 @@ async function playVoiceNote(message: ChatMessage) {
       </section>}
       </section>;
       })}
-    </div></div>}
+    </div></div>
+    </>}
 
 
 
@@ -4964,7 +5038,34 @@ async function playVoiceNote(message: ChatMessage) {
       </section>
     </div>}
 
-    {marketplaceOpen && <div className="rc-marketplace-screen"><button className="rc-icon-btn rc-marketplace-back" onClick={() => setMarketplaceOpen(false)} aria-label="Back"><ArrowLeft size={19}/></button><div className="rc-marketplace-message"><div className="rc-empty-icon"><Store size={30}/></div><h1>Marketplace coming soon</h1><p>We’re preparing something useful for the MR RICH CONNECT community.</p><button className="rc-primary" onClick={() => setMarketplaceOpen(false)}>Back to MR RICH CONNECT</button></div></div>}
+    {marketplaceOpen && <div className="rc-marketplace-screen">
+      <header className="rc-market-header">
+        <button type="button" className="rc-icon-btn" onClick={() => setMarketplaceOpen(false)} aria-label="Back to MR RICH CONNECT"><ArrowLeft size={19}/></button>
+        <div><strong>MR RICH <span>MARKET</span></strong><small>BUY · SELL · DISCOVER · CONNECT</small></div>
+        <button type="button" className="rc-icon-btn" onClick={() => void loadMarketplaceListings()} aria-label="Refresh listings"><RefreshCw size={18}/></button>
+      </header>
+      <div className="rc-market-content">
+        <label className="rc-market-search"><Search size={19}/><input value={marketplaceSearch} onChange={e=>setMarketplaceSearch(e.target.value)} placeholder="Search products, services, shops..." aria-label="Search marketplace"/>{marketplaceSearch && <button type="button" onClick={()=>setMarketplaceSearch('')} aria-label="Clear search"><X size={16}/></button>}</label>
+        <div className="rc-market-section-head"><div><span className="rc-market-eyebrow">EXPLORE</span><h2>Discover</h2></div><span className="rc-market-count">{marketplaceListings.length} listings</span></div>
+        <div className="rc-market-category-grid">{[{name:'Electronics',icon:Smartphone},{name:'Fashion',icon:Shirt},{name:'Books',icon:BookOpen},{name:'Food',icon:Utensils},{name:'Accommodation',icon:Home},{name:'Services',icon:BriefcaseBusiness},{name:'Other',icon:Grid3X3},{name:'All',icon:Store}].map(category=><button type="button" key={category.name} className={marketplaceCategory===category.name?'active':''} onClick={()=>setMarketplaceCategory(category.name)}><span><category.icon size={20}/></span><small>{category.name}</small></button>)}</div>
+        <section className="rc-featured-market">
+          <div className="rc-market-section-head"><div><span className="rc-market-eyebrow">HANDPICKED FOR YOU</span><h2>Featured products & services</h2></div><Sparkles size={19}/></div>
+          {featuredMarketplaceListings.length ? (() => { const item = featuredMarketplaceListings[marketplaceSlide % featuredMarketplaceListings.length]; return <article className="rc-featured-card" key={item.id}>
+            <div className="rc-featured-photo">{(item.image_urls?.[0] || item.image_url) ? <img src={item.image_urls?.[0] || item.image_url} alt={item.title}/> : <div className="rc-market-image-placeholder"><Store size={42}/><span>{item.category}</span></div>}<span className="rc-featured-tag">FEATURED</span></div>
+            <div className="rc-featured-info"><div><span className="rc-market-type">{item.listing_type==='service'?'SERVICE':'PRODUCT'} · {item.category}</span><h3>{item.title}</h3><p>{item.seller?.nickname ? '@'+item.seller.nickname.replace(/^@/,'') : 'MR RICH MARKET seller'}{item.location ? ' · '+item.location : ''}</p></div><strong>₦{Number(item.price||0).toLocaleString('en-NG')}</strong></div>
+            <div className="rc-featured-controls"><div>{featuredMarketplaceListings.map((_:any,index:number)=><button key={index} type="button" className={index===marketplaceSlide%featuredMarketplaceListings.length?'active':''} onClick={()=>setMarketplaceSlide(index)} aria-label={'Show featured item '+(index+1)}/>)}</div><button type="button" onClick={()=>{const convo=conversationList.find(c=>c.kind==='person'&&c.otherUserId===item.user_id);if(convo){setSelectedConversation(convo);setTab('Messages');void markConversationRead(convo.id);}else{void sendRequest(item.user_id);setTab('Messages');}setMarketplaceOpen(false);}}>Contact seller <ArrowLeft size={15}/></button></div>
+          </article>; })() : <div className="rc-market-empty-feature"><Sparkles size={24}/><strong>Featured listings are coming from our community</strong><span>Products and services selected for the spotlight will appear here.</span></div>}
+        </section>
+        <div className="rc-market-section-head rc-market-trending-head"><div><span className="rc-market-eyebrow">FRESH FROM THE COMMUNITY</span><h2>{marketplaceCategory==='All'?'Trending around you':marketplaceCategory}</h2></div><span className="rc-market-count">{marketplaceListings.filter((item:any)=>(marketplaceCategory==='All'||item.category===marketplaceCategory)&&((item.title+' '+(item.description||'')).toLowerCase().includes(marketplaceSearch.toLowerCase()))).length} results</span></div>
+        {marketplaceLoading ? <div className="rc-market-loading"><RefreshCw size={20}/> Loading listings…</div> : <div className="rc-market-grid">{marketplaceListings.filter((item:any)=>(marketplaceCategory==='All'||item.category===marketplaceCategory)&&((item.title+' '+(item.description||'')+' '+(item.seller?.nickname||'')).toLowerCase().includes(marketplaceSearch.toLowerCase()))).map((item:any)=><article className="rc-market-product" key={item.id}>
+          <div className="rc-market-product-photo">{(item.image_urls?.[0] || item.image_url) ? <img src={item.image_urls?.[0] || item.image_url} alt={item.title}/> : <div className="rc-market-image-placeholder"><Store size={30}/><span>{item.category}</span></div>}<span className="rc-market-product-kind">{item.listing_type==='service'?'SERVICE':'PRODUCT'}</span></div>
+          <div className="rc-market-product-info"><span className="rc-market-type">{item.category}{item.condition?' · '+item.condition:''}</span><h3>{item.title}</h3><strong>₦{Number(item.price||0).toLocaleString('en-NG')}</strong><p>{item.seller?.nickname?'@'+item.seller.nickname.replace(/^@/,''):'Community seller'}{item.location?' · '+item.location:''}</p><button type="button" onClick={()=>{const convo=conversationList.find(c=>c.kind==='person'&&c.otherUserId===item.user_id);if(convo){setSelectedConversation(convo);setTab('Messages');void markConversationRead(convo.id);}else{void sendRequest(item.user_id);setTab('Messages');}setMarketplaceOpen(false);}}>Contact seller <ArrowLeft size={14}/></button></div>
+        </article>)}</div>}
+        {!marketplaceLoading && marketplaceListings.length===0 && <div className="rc-market-empty"><Store size={30}/><strong>Be the first to list something</strong><span>Your campus marketplace starts with the community. List a product or service to get started.</span><button type="button" onClick={()=>setMarketplaceCreateOpen(true)}>Create the first listing</button></div>}
+      </div>
+      <button type="button" className="rc-market-sell-fab" onClick={()=>setMarketplaceCreateOpen(true)}><Plus size={20}/> Sell something</button>
+      {marketplaceCreateOpen && <div className="rc-market-modal-backdrop" onClick={()=>setMarketplaceCreateOpen(false)}><form className="rc-market-create-modal" onSubmit={createMarketplaceListing} onClick={e=>e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={()=>setMarketplaceCreateOpen(false)} aria-label="Close"><X size={19}/></button><span className="rc-market-eyebrow">REACH YOUR COMMUNITY</span><h2>Create a listing</h2><label>What are you listing?<input required maxLength={90} value={marketplaceDraft.title} onChange={e=>setMarketplaceDraft({...marketplaceDraft,title:e.target.value})} placeholder="e.g. HP laptop, Graphic design service"/></label><label>Description<textarea maxLength={1200} value={marketplaceDraft.description} onChange={e=>setMarketplaceDraft({...marketplaceDraft,description:e.target.value})} placeholder="Tell buyers what they should know"/></label><div className="rc-market-form-row"><label>Price (₦)<input required inputMode="decimal" value={marketplaceDraft.price} onChange={e=>setMarketplaceDraft({...marketplaceDraft,price:e.target.value})} placeholder="15000"/></label><label>Type<select value={marketplaceDraft.listing_type} onChange={e=>setMarketplaceDraft({...marketplaceDraft,listing_type:e.target.value})}><option value="product">Product</option><option value="service">Service</option></select></label></div><div className="rc-market-form-row"><label>Category<select value={marketplaceDraft.category} onChange={e=>setMarketplaceDraft({...marketplaceDraft,category:e.target.value})}>{MARKET_CATEGORIES.filter(c=>c!=='All').map(c=><option key={c}>{c}</option>)}</select></label>{marketplaceDraft.listing_type==='product'&&<label>Condition<select value={marketplaceDraft.condition} onChange={e=>setMarketplaceDraft({...marketplaceDraft,condition:e.target.value})}><option>New</option><option>Used</option></select></label>}</div><label>Location (optional)<input value={marketplaceDraft.location} onChange={e=>setMarketplaceDraft({...marketplaceDraft,location:e.target.value})} placeholder="e.g. Campus / City"/></label><label>Product photos (up to 5 · 5 MB each)<input type="file" accept="image/*" multiple onChange={e=>setMarketplaceImages(Array.from(e.target.files||[]).slice(0,5))}/>{marketplaceImages.length>0&&<small className="rc-market-files-selected">{marketplaceImages.length} photo{marketplaceImages.length===1?'':'s'} selected: {marketplaceImages.map(file=>file.name).join(', ')}</small>}</label><label>Or use an image URL (optional)<input type="url" value={marketplaceDraft.image_url} onChange={e=>setMarketplaceDraft({...marketplaceDraft,image_url:e.target.value})} placeholder="https://..."/></label><label className="rc-market-check"><input type="checkbox" checked={marketplaceDraft.negotiable} onChange={e=>setMarketplaceDraft({...marketplaceDraft,negotiable:e.target.checked})}/> Price is negotiable</label><button className="rc-primary rc-full" type="submit" disabled={marketplaceSaving}>{marketplaceSaving?'Publishing…':'Publish listing'}</button></form></div>}
+    </div>}
 
     {showProfile && <div className="rc-modal-backdrop" onClick={() => { setShowProfile(false); setEditingProfile(false); }}><form className="rc-modal" onSubmit={saveProfile} onClick={e => e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={() => { setShowProfile(false); setEditingProfile(false); }} aria-label="Close"><X size={20}/></button><span className="rc-eyebrow">YOUR PUBLIC IDENTITY</span><h2>{editingProfile ? 'Edit profile' : 'Create your profile'}</h2><p className="rc-muted">Public details are visible to members. Private details are only readable by your own account.</p><label>Nickname<input required maxLength={24} value={profileForm.nickname} onChange={e => setProfileForm({...profileForm, nickname:e.target.value})} placeholder="@yournickname"/></label><label>Level<select value={profileForm.level} onChange={e => setProfileForm({...profileForm,level:e.target.value})}><option value="">Select level</option>{PROFILE_LEVELS.map(level=><option key={level} value={level}>{level}</option>)}</select></label><label>College<input value={profileForm.college} onChange={e => setProfileForm({...profileForm, college:e.target.value})} placeholder="Your college"/></label><label>School / institution<input value={profileForm.school} onChange={e => setProfileForm({...profileForm,school:e.target.value})} placeholder="Type to search Nigerian institutions…" autoComplete="off"/><div className="rc-school-options rc-school-search-results">{NIGERIAN_SCHOOLS.filter(s=>profileForm.school.trim().length>0 && s.toLocaleLowerCase().includes(profileForm.school.toLocaleLowerCase())).slice(0,8).map(s=><button type="button" key={s} className="rc-secondary" onClick={()=>setProfileForm({...profileForm,school:s})}>{s}</button>)}</div></label>
 <label>Department<input value={profileForm.department} onChange={e => setProfileForm({...profileForm, department:e.target.value})} placeholder="Your department"/></label>
@@ -7163,10 +7264,101 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-intro-ad-media img{display:block;width:100%;height:100%;object-fit:contain}
       .rc-intro-ad-frame h2{margin:0;font-size:clamp(19px,4vw,27px);font-weight:850}
       .rc-intro-ad-countdown{font-size:12px;color:#b5bfd0}
+      /* Fixed, single-line app identity header: independent of the swipe track. */
+      .rc-global-app-header {
+        position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important;
+        height: 64px !important; min-height: 64px !important; box-sizing: border-box !important;
+        padding: 8px 16px !important; z-index: 95 !important;
+        background: rgba(5,11,24,.98) !important; border-bottom: 1px solid rgba(148,163,184,.14) !important;
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+      }
+      .rc-brand-full { display:flex !important; min-width:0 !important; flex:1 1 auto !important; }
+      .rc-brand-full strong { color:#f8fafc !important; white-space:nowrap !important; font:800 clamp(17px,4.5vw,22px) Manrope,sans-serif !important; letter-spacing:-.65px !important; }
+      .rc-swipe-viewport { margin-top:64px !important; }
+      @media (max-width:800px) {
+        .rc-swipe-viewport { height:calc(100dvh - 64px) !important; min-height:0 !important; }
+        .rc-global-app-header { padding-left:14px !important; padding-right:12px !important; }
+        .rc-global-app-header .rc-online-pill { font-size:10px !important; }
+      }
+      /* MR RICH MARKET */
+      .rc-marketplace-screen { position:fixed !important; inset:0 !important; z-index:110 !important; display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:flex-start !important; overflow:hidden !important; padding:0 !important; background:#080e1d !important; color:#f8fafc !important; }
+      .rc-market-header { height:66px; flex:0 0 66px; display:flex; align-items:center; gap:13px; padding:0 16px; border-bottom:1px solid rgba(148,163,184,.15); background:#080e1d; }
+      .rc-market-header > div { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+      .rc-market-header strong { font:800 18px Manrope,sans-serif; letter-spacing:-.5px; white-space:nowrap; }
+      .rc-market-header strong span { color:#facc15; }
+      .rc-market-header small { color:#8fa2c2; font-size:9px; font-weight:800; letter-spacing:1.3px; }
+      .rc-market-content { width:min(100%,920px); box-sizing:border-box; margin:0 auto; padding:17px 16px 110px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; flex:1; }
+      .rc-market-search { display:flex; align-items:center; gap:10px; min-height:48px; box-sizing:border-box; padding:0 14px; border:1px solid rgba(148,163,184,.18); border-radius:13px; background:#121f37; color:#91a4c5; }
+      .rc-market-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:#f8fafc; font-size:13px; font-family:inherit; }
+      .rc-market-search input::placeholder { color:#8292ad; }
+      .rc-market-search button { display:grid; place-items:center; padding:5px; color:#cbd5e1; background:transparent; border:0; }
+      .rc-market-section-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:22px 0 12px; }
+      .rc-market-section-head h2 { margin:3px 0 0; font:800 18px Manrope,sans-serif; letter-spacing:-.4px; }
+      .rc-market-eyebrow { color:#facc15; font-size:9px; font-weight:800; letter-spacing:1.4px; }
+      .rc-market-count { color:#8494b0; font-size:10px; white-space:nowrap; }
+      .rc-market-categories { display:flex; gap:8px; overflow-x:auto; padding:2px 0 8px; scrollbar-width:none; }
+      .rc-market-categories::-webkit-scrollbar { display:none; }
+      .rc-market-categories button { flex:0 0 auto; padding:8px 13px; border:1px solid rgba(148,163,184,.16); border-radius:22px; background:#111d32; color:#aebbd0; font-size:11px; font-weight:700; }
+      .rc-market-categories button.active { border-color:#facc15; background:#facc15; color:#08101f; }
+      .rc-featured-market .rc-market-section-head { margin-top:18px; }
+      .rc-featured-card { animation:rc-market-slide-in .32s ease-out both; overflow:hidden; border:1px solid rgba(96,165,250,.22); border-radius:17px; background:linear-gradient(135deg,#142644,#0d192d 75%); }
+      .rc-featured-photo { height:180px; position:relative; overflow:hidden; background:#14233d; }
+      .rc-featured-photo img,.rc-market-product-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+      .rc-featured-tag { position:absolute; top:12px; left:12px; padding:6px 9px; border-radius:6px; background:#facc15; color:#101827; font-size:9px; font-weight:900; letter-spacing:1px; }
+      .rc-featured-info { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:13px 14px 8px; }
+      .rc-featured-info h3 { margin:4px 0; font-size:17px; font-weight:800; }
+      .rc-featured-info p,.rc-market-product-info p { margin:4px 0 0; color:#91a2bc; font-size:10px; }
+      .rc-featured-info > strong { color:#facc15; font-size:17px; white-space:nowrap; }
+      .rc-market-type { color:#8fa7cb; font-size:9px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; }
+      .rc-featured-controls { display:flex; justify-content:space-between; align-items:center; padding:8px 14px 13px; }
+      .rc-featured-controls > div { display:flex; gap:5px; }
+      .rc-featured-controls > div button { width:6px; height:6px; padding:0; border:0; border-radius:9px; background:#50617a; }
+      .rc-featured-controls > div button.active { width:19px; background:#facc15; }
+      .rc-featured-controls > button,.rc-market-product-info > button { display:flex; align-items:center; gap:7px; padding:8px 11px; border:0; border-radius:8px; background:#1d4ed8; color:white; font-size:10px; font-weight:800; }
+      .rc-featured-controls > button svg,.rc-market-product-info > button svg { transform:rotate(180deg); }
+      .rc-market-image-placeholder { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#9db6dc; background:radial-gradient(circle at 50% 35%,#233e68,#101d34 75%); }
+      .rc-market-image-placeholder span { font-size:10px; font-weight:800; letter-spacing:1px; }
+      .rc-market-trending-head { margin-top:25px; }
+      .rc-market-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+      .rc-market-product { overflow:hidden; border:1px solid rgba(148,163,184,.15); border-radius:13px; background:#101c30; min-width:0; }
+      .rc-market-product-photo { height:122px; position:relative; overflow:hidden; background:#14233d; }
+      .rc-market-product-kind { position:absolute; bottom:8px; left:8px; padding:4px 6px; border-radius:5px; background:rgba(4,10,22,.82); color:#facc15; font-size:8px; font-weight:900; }
+      .rc-market-product-info { padding:10px; }
+      .rc-market-product-info h3 { margin:4px 0 6px; font-size:13px; line-height:1.3; overflow-wrap:anywhere; }
+      .rc-market-product-info > strong { color:#facc15; font-size:14px; }
+      .rc-market-product-info > button { width:100%; justify-content:center; margin-top:10px; padding:9px 7px; }
+      .rc-market-empty-feature,.rc-market-empty,.rc-market-loading { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:25px 18px; border:1px dashed rgba(148,163,184,.24); border-radius:14px; background:#101c30; color:#9eb0cb; text-align:center; }
+      .rc-market-empty-feature strong,.rc-market-empty strong { color:#e5edf9; font-size:12px; }
+      .rc-market-empty-feature span,.rc-market-empty span { max-width:290px; font-size:10px; line-height:1.5; }
+      .rc-market-empty { margin-top:14px; padding:30px 18px; }
+      .rc-market-empty button { margin-top:6px; padding:10px 15px; border:0; border-radius:9px; background:#facc15; color:#101827; font-size:11px; font-weight:900; }
+      .rc-market-loading { flex-direction:row; border:0; background:transparent; }
+      .rc-market-sell-fab { position:absolute; right:17px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:3; display:flex; align-items:center; gap:8px; padding:13px 17px; border:0; border-radius:28px; background:#facc15; color:#08101f; box-shadow:0 8px 24px rgba(0,0,0,.35); font-size:12px; font-weight:900; }
+      .rc-market-modal-backdrop { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,.76); }
+      .rc-market-create-modal { position:relative; width:min(100%,480px); max-height:90dvh; overflow-y:auto; padding:25px 18px 18px; box-sizing:border-box; border:1px solid rgba(96,165,250,.25); border-radius:17px; background:#0d192d; color:#f8fafc; display:flex; flex-direction:column; gap:11px; }
+      .rc-market-create-modal h2 { margin:0 0 5px; font-size:21px; }
+      .rc-market-create-modal label { display:flex; flex-direction:column; gap:6px; color:#b8c7dc; font-size:11px; font-weight:700; }
+      .rc-market-create-modal input:not([type=checkbox]),.rc-market-create-modal textarea,.rc-market-create-modal select { width:100%; box-sizing:border-box; padding:11px; border:1px solid rgba(148,163,184,.2); border-radius:9px; outline:0; background:#14233d; color:#f8fafc; font:inherit; }
+      .rc-market-create-modal textarea { min-height:76px; resize:vertical; }
+      .rc-market-form-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .rc-market-check { flex-direction:row !important; align-items:center; }
+      .rc-market-check input { accent-color:#facc15; }
+      @media(max-width:390px) { .rc-featured-photo { height:150px; } .rc-market-product-photo { height:105px; } .rc-market-section-head h2 { font-size:16px; } .rc-market-header strong { font-size:16px; } }
+
+      .rc-market-category-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin:15px 0 2px; }
+      .rc-market-category-grid button { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:11px 4px 9px; border:1px solid rgba(148,163,184,.12); border-radius:12px; background:#111d32; color:#c7d4e8; }
+      .rc-market-category-grid button span { width:38px; height:38px; display:grid; place-items:center; border-radius:11px; background:#1a2d4b; color:#78aaff; }
+      .rc-market-category-grid button small { font-size:9px; font-weight:750; white-space:nowrap; }
+      .rc-market-category-grid button.active { border-color:rgba(250,204,21,.65); background:rgba(250,204,21,.08); }
+      .rc-market-category-grid button.active span { background:#facc15; color:#0b1424; }
+      .rc-market-files-selected { color:#91a4c5; font-size:10px; line-height:1.45; overflow-wrap:anywhere; }
+      .rc-market-create-modal input[type=file] { padding:9px !important; font-size:10px; }
+      @keyframes rc-market-slide-in { from { opacity:.55; transform:translateX(16px); } to { opacity:1; transform:translateX(0); } }
       `
     }
 
       
+
 
 </style>
   </main>
