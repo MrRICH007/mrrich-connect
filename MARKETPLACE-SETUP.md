@@ -12,3 +12,9 @@ Featured carousel behavior:
 - The carousel advances every 2 seconds when there are at least two featured listings.
 - If no listings have been explicitly featured, the latest active listings are used as the carousel fallback.
 - To feature a listing, an administrator can set `is_featured = true` for that listing in the Supabase SQL Editor. Ordinary members cannot set this field through the app.
+
+## Seller tools update
+
+After deploying the seller tools update, run `supabase/MR_RICH_CONNECT_marketplace_seller_tools.sql` once in the Supabase SQL Editor. This adds the optional public seller phone number and the row-level security policies that allow each seller to edit or delete only their own listings. The featured flag remains admin-controlled.
+
+Seller phone numbers entered in a listing are public and appear on that listing's detail view as a tap-to-call action. Sellers can leave the field blank.
