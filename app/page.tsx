@@ -13,7 +13,7 @@ import {
   Bell, Crown, Hash, Heart, MessageSquare, Repeat, Newspaper, LogIn, LogOut, MessageCircle, Search, ShieldCheck,
   Users, UserRound, Wifi, Pencil, Plus, Send, Smile, ArrowLeft, RefreshCw,
   X, Sparkles, Zap, ArrowDown, Store, Settings, CircleDot, Check, Megaphone, BadgeCheck,
-  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download, Phone, ChevronLeft, ChevronRight, Smartphone, Shirt, BookOpen, Utensils, Home as HomeIcon, BriefcaseBusiness, Grid3X3
+  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download, Phone, Eye, ChevronLeft, ChevronRight, Smartphone, Shirt, BookOpen, Utensils, Home as HomeIcon, BriefcaseBusiness, Grid3X3
 } from 'lucide-react';
 const NIGERIAN_SCHOOLS = [
   'Abia State University','Abubakar Tafawa Balewa University','Achievers University','Adekunle Ajasin University','Adeleke University','Admiralty University of Nigeria','Ahmadu Bello University','Ajayi Crowther University','Akwa Ibom State University','Al-Hikmah University','Ambrose Alli University','American University of Nigeria','Anchor University','Arthur Jarvis University','Atiba University','Augustine University','Babcock University','Bauchi State University','Bayero University Kano','Baze University','Bells University of Technology','Benson Idahosa University','Benue State University','Bingham University','Bowen University','Caleb University','Caritas University','Chrisland University','Christopher University','Clifford University','Coal City University','Covenant University','Crawford University','Crescent University','Delta State University','Dennis Osadebay University','Dominican University','Ebonyi State University','Edo State University Uzairue','Edwin Clark University','Ekiti State University','Elizade University','Evangel University','Federal University Gashua','Federal University Of Petroleum Resources, Effurun (FUPRE)','Federal University Gusau','Federal University Kashere','Federal University Lafia','Federal University Lokoja','Federal University Otuoke','Federal University Oye-Ekiti','Federal University of Agriculture Abeokuta','Federal University of Technology Akure','Federal University of Technology Minna','Federal University of Technology Owerri','Federal University Dutse','Federal University Birnin Kebbi','Federal University Dutsin-Ma','Federal University Wukari','Fountain University','Godfrey Okoye University','Gombe State University','Gregory University','Hallmark University','Hezekiah University','Ibrahim Badamasi Babangida University','Igbinedion University','Ignatius Ajuru University of Education','Imo State University','Joseph Ayo Babalola University','Kaduna State University','Kano University of Science and Technology','Kebbi State University of Science and Technology','Kings University','Kogi State University','KolaDaisi University','Kwara State University','Lagos State University','Lagos State University of Education','Landmark University','Lead City University','Madonna University','McPherson University','Michael and Cecilia Ibru University','Michael Okpara University of Agriculture','Modibbo Adama University','Mountain Top University','Nasarawa State University','National Open University of Nigeria','Niger Delta University','Nigerian Army University Biu','Nigerian Defence Academy','Nile University of Nigeria','Nnamdi Azikiwe University','Northwest University Kano','Novena University','Obafemi Awolowo University','Oduduwa University','Olabisi Onabanjo University','Ondo State University of Medical Sciences','Osun State University','Pan-Atlantic University','Paul University','Plateau State University','Redeemer’s University','Renaissance University','Rhema University','Ritman University','Rivers State University','Salem University','Samuel Adegboyega University','Skyline University Nigeria','Sokoto State University','Southwestern University Nigeria','Spiritan University','Summit University','Tai Solarin University of Education','Tansian University','Taraba State University','The University of Africa Toru-Orua','Thomas Adewumi University','Umaru Musa Yar’Adua University','University of Abuja','University of Benin','University of Calabar','University of Cross River State','University of Ibadan','University of Ilorin','University of Jos','University of Lagos','University of Maiduguri','University of Mkar','University of Nigeria Nsukka','University of Port Harcourt','University of Uyo','Usmanu Danfodiyo University','Veritas University','Wellspring University','Wesley University','Western Delta University','Yobe State University','Adamawa State Polytechnic','Auchi Polytechnic','Abia State Polytechnic','Abubakar Tatari Ali Polytechnic','Akanu Ibiam Federal Polytechnic Unwana','Akwa Ibom State Polytechnic','Benue State Polytechnic','Delta State Polytechnic Otefe-Oghara','Delta State Polytechnic Ogwashi-Uku','Edo State Polytechnic Usen','Federal Polytechnic Ado-Ekiti','Federal Polytechnic Bauchi','Federal Polytechnic Bida','Federal Polytechnic Damaturu','Federal Polytechnic Ede','Federal Polytechnic Idah','Federal Polytechnic Ilaro','Federal Polytechnic Kaura Namoda','Federal Polytechnic Mubi','Federal Polytechnic Nasarawa','Federal Polytechnic Nekede','Federal Polytechnic Offa','Federal Polytechnic Oko','Federal Polytechnic Ukana','Gateway ICT Polytechnic','Hassan Usman Katsina Polytechnic','Imo State Polytechnic','Institute of Management and Technology Enugu','Kaduna Polytechnic','Kano State Polytechnic','Kwara State Polytechnic','Lagos State Polytechnic','Moshood Abiola Polytechnic','Niger State Polytechnic','Nuhu Bamalli Polytechnic','Ogun State Institute of Technology','Osun State Polytechnic Iree','Plateau State Polytechnic','Ramat Polytechnic','Rivers State Polytechnic','The Polytechnic Ibadan','Yaba College of Technology','Adeyemi College of Education','Alvan Ikoku Federal College of Education','College of Education Agbor','College of Education Akwanga','College of Education Ekiadolor','College of Education Gindiri','College of Education Hong','College of Education Ikere-Ekiti','College of Education Katsina-Ala','College of Education Minna','College of Education Oro','College of Education Warri','Emmanuel Alayande College of Education','Federal College of Education Abeokuta','Federal College of Education Asaba','Federal College of Education Kano','Federal College of Education Kontagora','Federal College of Education Obudu','Federal College of Education Okene','Federal College of Education Omoku','Federal College of Education Pankshin','Federal College of Education (Technical) Akoka','Federal College of Education (Technical) Bichi','Federal College of Education (Technical) Gombe','Federal College of Education (Technical) Umunze','Federal College of Education Zaria','Kashim Ibrahim College of Education','Lagos State College of Education','Nwafor Orizu College of Education','Tai Solarin College of Education','Isaac Jasper Boro College of Education'
@@ -902,6 +902,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [statusViewerIndex, setStatusViewerIndex] = useState(0);
   const [statusViewerItems, setStatusViewerItems] = useState<any[]>([]);
   const [viewedFeedUserIds, setViewedFeedUserIds] = useState<string[]>([]);
+  const [viewedFeedIds, setViewedFeedIds] = useState<string[]>([]);
+  const [feedViewCounts, setFeedViewCounts] = useState<Record<string, number>>({});
+  const [feedRepostCounts, setFeedRepostCounts] = useState<Record<string, number>>({});
   const [feedHeartBurst, setFeedHeartBurst] = useState(false);
   const feedHeartTimer = useRef<number | null>(null);
   const feedTapRef = useRef<{at:number;index:number;x:number}|null>(null);
@@ -1044,6 +1047,13 @@ const voiceChunksRef = useRef<Blob[]>([]);
     setMarketplaceSelectedListing(null);
     setStatus('Listing deleted.'); setStatusType('success');
     await loadMarketplaceListings();
+  };
+  const marketplaceListingMessage = (item:any) => `[[RC_MARKET_LISTING]]${JSON.stringify({id:item.id,title:item.title,price:item.price,image_url:item.image_urls?.[0]||item.image_url||null,category:item.category,listing_type:item.listing_type})}\nI'm interested in this listing. Is it still available?`;
+  const messageMarketplaceSeller = (item:any) => {
+    const convo=conversationList.find(c=>c.kind==='person'&&c.otherUserId===item.user_id);
+    setMarketplaceSelectedListing(null);setMarketplaceOpen(false);setMarketplaceSellerId(null);
+    if(convo){setSelectedConversation(convo);setTab('Messages');setDraftMessage(marketplaceListingMessage(item));setReplyTo(null);void markConversationRead(convo.id);}
+    else {setDraftMessage(marketplaceListingMessage(item));void sendRequest(item.user_id);setTab('Messages');setStatus('Message request sent. Once accepted, the listing-tagged message will be ready in your chat.');setStatusType('info');}
   };
   const openMarketplaceSeller = async (sellerId:string) => { setMarketplaceSellerId(sellerId); setMarketplaceSelectedListing(null); setMarketplaceSellerLoading(true); setMarketplaceSellerListings([]); setMarketplaceSellerProfile(null); if (!supabase) { setMarketplaceSellerLoading(false); return; } try { const [{data:rows,error},{data:profile}] = await Promise.all([supabase.from('marketplace_listings').select('id,user_id,title,description,price,category,listing_type,condition,location,image_url,image_urls,seller_phone,negotiable,is_featured,created_at').eq('user_id',sellerId).eq('status','active').order('created_at',{ascending:false}),supabase.from('profiles').select('id,nickname,avatar_url,premium_status').eq('id',sellerId).maybeSingle()]); if(error) throw error; setMarketplaceSellerListings(rows||[]); setMarketplaceSellerProfile(profile||marketplaceListings.find((row:any)=>row.user_id===sellerId)?.seller||null); } catch(error:any) { setStatus(error?.message||'Could not load seller listings.'); setStatusType('error'); } finally { setMarketplaceSellerLoading(false); } };
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -1978,13 +1988,31 @@ const voiceChunksRef = useRef<Blob[]>([]);
     const ids = rows.map((row:any) => row.id).filter(Boolean);
     if (userId && ids.length) {
       const { data: views } = await supabase.from('status_views').select('status_id').eq('viewer_id', userId).in('status_id', ids);
-      const seen = new Set((views || []).map((view:any) => view.status_id));
+      const seen = new Set((views || []).map((view:any) => String(view.status_id)));
+      setViewedFeedIds(Array.from(seen));
       const byUser = new Map<string, any[]>();
       rows.forEach((row:any) => { const key=String(row.user_id); if(!byUser.has(key)) byUser.set(key,[]); byUser.get(key)!.push(row); });
-      const fullyViewed = Array.from(byUser.entries()).filter(([id, userRows]) => id !== String(userId) && userRows.length > 0 && userRows.every((row:any) => seen.has(row.id))).map(([id]) => id);
+      const fullyViewed = Array.from(byUser.entries()).filter(([id, userRows]) => id !== String(userId) && userRows.length > 0 && userRows.every((row:any) => seen.has(String(row.id)))).map(([id]) => id);
       setViewedFeedUserIds(fullyViewed);
     } else {
+      setViewedFeedIds([]);
       setViewedFeedUserIds([]);
+    }
+    if (ids.length) {
+      const [{data:likes},{data:comments}] = await Promise.all([
+        supabase.from('feed_likes').select('status_id').in('status_id',ids),
+        supabase.from('feed_comments').select('status_id').in('status_id',ids)
+      ]);
+      const likeMap:Record<string,number> = {}; const commentMap:Record<string,number> = {};
+      (likes||[]).forEach((row:any)=>{likeMap[String(row.status_id)]=(likeMap[String(row.status_id)]||0)+1;});
+      (comments||[]).forEach((row:any)=>{commentMap[String(row.status_id)]=(commentMap[String(row.status_id)]||0)+1;});
+      setFeedLikeCounts(old=>({...old,...likeMap})); setFeedCommentCounts(old=>({...old,...commentMap}));
+      const { data: counts, error: countError } = await supabase.rpc('rc_feed_public_counts', { status_ids: ids });
+      if (!countError && counts) {
+        const viewsMap:Record<string,number> = {}; const repostMap:Record<string,number> = {};
+        (counts as any[]).forEach(row => { viewsMap[String(row.status_id)] = Number(row.view_count || 0); repostMap[String(row.status_id)] = Number(row.repost_count || 0); });
+        setFeedViewCounts(old => ({...old,...viewsMap})); setFeedRepostCounts(old => ({...old,...repostMap}));
+      }
     }
     }, [supabase, userId]);
 
@@ -2033,120 +2061,65 @@ const voiceChunksRef = useRef<Blob[]>([]);
   }, [userId, tab, loadStatuses]);
 
   async function publishStatus() {
-    if (!supabase || !userId) {
-      setStatus('Please sign in before publishing a status.');
-      setStatusType('error');
-      return;
+    if (!supabase || !userId) { setStatus('Please sign in before publishing a status.'); setStatusType('error'); return; }
+    const caption = statusCaption.trim();
+    if (!caption) { setStatus('Write something before publishing your feed.'); setStatusType('error'); return; }
+    if (caption.length > 1000) { setStatus('Campus Feed text is limited to 1,000 characters.'); setStatusType('error'); return; }
+    if (statusImage && (!statusImage.type.startsWith('image/') || statusImage.size > 10 * 1024 * 1024)) {
+      setStatus('Choose a valid image no larger than 10 MB.'); setStatusType('error'); return;
     }
-    if (!canPostStatus) {
-      setStatus('Please sign in before publishing a status.');
-      setStatusType('error');
-      return;
-    }
-    if (!statusImage || !statusCaption.trim()) {
-      setStatus('Choose a picture and add a caption.');
-      setStatusType('error');
-      return;
-    }
-    if (!statusImage.type.startsWith('image/')) {
-      setStatus('Please choose a valid image file.');
-      setStatusType('error');
-      return;
-    }
-    if (statusImage.size > 10 * 1024 * 1024) {
-      setStatus('Your status picture must be 10 MB or smaller.');
-      setStatusType('error');
-      return;
-    }
-
     setStatusBusy(true);
     const optimisticId = `pending-${Date.now()}`;
-    const optimisticPreview = URL.createObjectURL(statusImage);
-    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,image_preview:optimisticPreview,caption:statusCaption.trim().slice(0,200),created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
+    const optimisticPreview = statusImage ? URL.createObjectURL(statusImage) : null;
+    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,image_preview:optimisticPreview,caption,link_url:statusLink.trim()||null,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
     let uploadedPath = '';
     try {
-      // Normalize phone-camera formats to WebP/JPEG where the browser can decode
-      // them. The bucket accepts JPEG, PNG, WebP and GIF only.
-      let uploadFile = await compressUploadImage(statusImage, 1600, 0.84);
-      if (!['image/jpeg','image/png','image/webp','image/gif'].includes(uploadFile.type)) {
-        if (typeof createImageBitmap === 'undefined') throw new Error('This picture format is not supported by your browser. Please choose a JPG or PNG image.');
-        let bitmap: ImageBitmap;
-        try { bitmap = await createImageBitmap(statusImage); }
-        catch { throw new Error('Your phone image could not be decoded. Please choose a JPG or PNG image.'); }
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) { bitmap.close(); throw new Error('Could not prepare the picture for upload.'); }
-        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
-        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.84));
-        if (!blob) throw new Error('Could not convert the picture. Please try another image.');
-        uploadFile = new File([blob], `status-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      if (statusImage) {
+        let uploadFile = await compressUploadImage(statusImage, 1600, 0.84);
+        if (!['image/jpeg','image/png','image/webp','image/gif'].includes(uploadFile.type)) {
+          if (typeof createImageBitmap === 'undefined') throw new Error('This picture format is not supported. Choose a JPG or PNG image.');
+          let bitmap: ImageBitmap;
+          try { bitmap = await createImageBitmap(statusImage); } catch { throw new Error('Your phone image could not be decoded. Choose a JPG or PNG image.'); }
+          const canvas = document.createElement('canvas'); const scale = Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+          canvas.width=Math.max(1,Math.round(bitmap.width*scale)); canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+          const ctx=canvas.getContext('2d'); if(!ctx){bitmap.close();throw new Error('Could not prepare the picture for upload.');}
+          ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+          const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',0.84));
+          if(!blob)throw new Error('Could not convert the picture.');
+          uploadFile=new File([blob],`status-${Date.now()}.jpg`,{type:'image/jpeg'});
+        }
+        const extension=uploadFile.type==='image/webp'?'webp':uploadFile.type==='image/png'?'png':uploadFile.type==='image/gif'?'gif':'jpg';
+        const safeName=uploadFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+        const path=`${userId}/${Date.now()}-${safeName.replace(/\.[^.]+$/,'')}.${extension}`; uploadedPath=path;
+        const {error:uploadError}=await supabase.storage.from('status-images').upload(path,uploadFile,{upsert:false,contentType:uploadFile.type,cacheControl:'3600'});
+        if(uploadError)throw new Error(`Picture upload failed: ${uploadError.message}`);
       }
-      const extension = uploadFile.type === 'image/webp' ? 'webp' : uploadFile.type === 'image/png' ? 'png' : uploadFile.type === 'image/gif' ? 'gif' : 'jpg';
-      const safeName = uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const path = `${userId}/${Date.now()}-${safeName.replace(/\.[^.]+$/, '')}.${extension}`;
-      uploadedPath = path;
-      const { error: uploadError } = await supabase.storage
-        .from('status-images')
-        .upload(path, uploadFile, {
-          upsert: false,
-          contentType: uploadFile.type,
-          cacheControl: '3600'
-        });
-
-      if (uploadError) {
-        throw new Error(`Picture upload failed: ${uploadError.message}`);
-      }
-
-      const { error: insertError } = await supabase
-        .from('user_statuses')
-        .insert({
-          user_id: userId,
-          image_path: path,
-          caption: statusCaption.trim().slice(0, 200),
-          link_url: statusLink.trim() || null
-        });
-
-      if (insertError) {
-        await supabase.storage.from('status-images').remove([path]);
-        uploadedPath = '';
-        throw new Error(`Could not save your status: ${insertError.message}`);
-      }
-
-      // The database insert is committed at this point. Never delete the uploaded
-      // image because a later UI refresh or notification step fails.
-      uploadedPath = '';
-
-      // Close the composer before showing confirmation; otherwise the toast
-      // can sit behind the modal and make a successful publish look unresponsive.
-      setStatusComposerOpen(false);
-      setStatusOpen(false);
-      setStatusCaption('');
-      setStatusLink('');
-      setStatusImage(null);
-      try { await loadStatuses(); } catch (refreshError) { console.warn('Feed saved, but refreshing the feed failed:', refreshError); }
-      setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
-      URL.revokeObjectURL(optimisticPreview);
-      setStatusType('success');
-      setStatus('Feed published successfully. It will remain visible for 12 hours.');
-    } catch (error) {
-      if (uploadedPath) { try { await supabase.storage.from('status-images').remove([uploadedPath]); } catch {} }
-      setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
-      URL.revokeObjectURL(optimisticPreview);
-      const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
-      setStatusType('error');
-      setStatus(`Status was not published. ${message}`);
-    } finally {
-      setStatusBusy(false);
-    }
+      const {error:insertError}=await supabase.from('user_statuses').insert({user_id:userId,image_path:uploadedPath||null,caption,link_url:statusLink.trim()||null});
+      if(insertError)throw new Error(`Could not save your status: ${insertError.message}`);
+      uploadedPath='';
+      setStatusComposerOpen(false);setStatusOpen(false);setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusLinkOpen(false);
+      await loadStatuses();setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
+      if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
+      setStatusType('success');setStatus(statusImage?'Feed published successfully. It will remain visible for 12 hours.':'Text feed published successfully. It will remain visible for 12 hours.');
+    } catch(error) {
+      if(uploadedPath){try{await supabase.storage.from('status-images').remove([uploadedPath]);}catch{}}
+      setStatusRows(old=>old.filter(row=>row.id!==optimisticId));if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
+      setStatusType('error');setStatus(`Status was not published. ${error instanceof Error?error.message:'An unexpected error occurred.'}`);
+    } finally {setStatusBusy(false);}
   }
   useEffect(() => {
     if (!statusViewerOpen) return;
     setStatusRemainingMs(5000);
     setStatusProgressRun(run => run + 1);
-  }, [statusViewerOpen, statusViewerIndex]);
+    const item = statusViewerItems[statusViewerIndex];
+    if (item?.id && userId && item.user_id !== userId && supabase) {
+      if (!viewedFeedIds.includes(String(item.id))) {
+        setViewedFeedIds(old => old.includes(String(item.id)) ? old : [...old, String(item.id)]);
+        setFeedViewCounts(old => ({...old,[item.id]:(old[item.id]||0)+1}));
+      }
+      void supabase.from('status_views').upsert({status_id:item.id,viewer_id:userId},{onConflict:'status_id,viewer_id'});
+    }
+  }, [statusViewerOpen, statusViewerIndex, statusViewerItems, userId, supabase, viewedFeedIds]);
 
   useEffect(() => {
     const client = supabase;
@@ -2156,6 +2129,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     const channel = client.channel('campus-feed-engagement-live')
       .on('postgres_changes', {event:'*', schema:'public', table:'feed_likes'}, refreshEngagement)
       .on('postgres_changes', {event:'*', schema:'public', table:'feed_comments'}, refreshEngagement)
+      .on('postgres_changes', {event:'*', schema:'public', table:'feed_reposts'}, refreshEngagement)
       .subscribe();
     return () => { window.clearInterval(timer); void client.removeChannel(channel); };
   }, [statusViewerOpen, statusViewerItems, supabase]);
@@ -2267,7 +2241,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (next < first || next > last || String(statusViewerItems[next]?.user_id) !== currentUser) return;
     setStatusViewerIndex(next);
   }
-  async function openStatusViewer(userIdToView: string) {
+  async function openStatusViewer(statusIdToView: string) {
     if (!supabase || !userId) return;
     // The feed already contains the rows permitted by RLS. Re-querying here
     // can fail under a stricter per-row policy and leave the viewer unopened.
@@ -2277,14 +2251,17 @@ const voiceChunksRef = useRef<Blob[]>([]);
     // Personal feed is permanently first; other users follow most-recent update.
     const orderedUsers = [String(userId), ...userOrder.filter((id:any)=>String(id)!==String(userId)).sort((a:any,b:any)=>latestForUser(String(b))-latestForUser(String(a)))];
     const orderedRows = orderedUsers.flatMap((id:any)=>activeRows.filter((row:any)=>String(row.user_id)===String(id)).sort((a:any,b:any)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime()));
-    const startIndex = orderedRows.findIndex((row:any)=>String(row.user_id)===String(userIdToView));
+    const startIndex = orderedRows.findIndex((row:any)=>String(row.id)===String(statusIdToView));
     if (startIndex < 0) { setStatus('No active feed available.'); setStatusType('error'); return; }
     setStatusViewerItems(orderedRows);
     setStatusViewerIndex(startIndex);setStatusViewerOpen(true);
     void Promise.all(orderedRows.map((row:any)=>loadFeedEngagement(row.id)));
-    const rowsToMark = orderedRows.filter((row:any)=>row.user_id===userIdToView);
-    void supabase.from('status_views').upsert(rowsToMark.map((row:any)=>({status_id:row.id,viewer_id:userId})),{onConflict:'status_id,viewer_id'});
-    if (String(userIdToView) !== String(userId)) setViewedFeedUserIds(old => old.includes(String(userIdToView)) ? old : [...old, String(userIdToView)]);
+    const selectedRow = orderedRows[startIndex];
+    if (selectedRow && selectedRow.user_id !== userId) {
+      if (!viewedFeedIds.includes(String(selectedRow.id))) setFeedViewCounts(old=>({...old,[selectedRow.id]:(old[selectedRow.id]||0)+1}));
+      setViewedFeedIds(old => old.includes(String(selectedRow.id)) ? old : [...old, String(selectedRow.id)]);
+      void supabase.from('status_views').upsert({status_id:selectedRow.id,viewer_id:userId},{onConflict:'status_id,viewer_id'});
+    }
   }
   async function shareCampusFeed() {
     const item = statusViewerItems[statusViewerIndex];
@@ -2400,14 +2377,24 @@ const voiceChunksRef = useRef<Blob[]>([]);
     setFeedActionBusy(true);
     const optimisticId=`pending-repost-${Date.now()}`;
     setStatusRows(old=>[{...item,id:optimisticId,user_id:userId,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
-    const destination=`${userId}/${Date.now()}-repost-${item.id}.jpg`;
-    setStatus('Reposting feed…');setStatusType('info');
-    const {error:copyError}=await supabase.storage.from('status-images').copy(item.image_path,destination);
-    if(copyError){setStatusRows(old=>old.filter(row=>row.id!==optimisticId));setStatus(`Could not repost feed: ${copyError.message}`);setStatusType('error');setFeedActionBusy(false);return;}
-    const {error}=await supabase.from('user_statuses').insert({user_id:userId,image_path:destination,caption:item.caption,link_url:item.link_url||null});
-    if(error){await supabase.storage.from('status-images').remove([destination]);setStatusRows(old=>old.filter(row=>row.id!==optimisticId));setStatus(`Could not repost feed: ${error.message}`);setStatusType('error');}
-    else{setStatus('Feed reposted to your feed.');setStatusType('success');await loadStatuses();setStatusRows(old=>old.filter(row=>row.id!==optimisticId));}
-    setFeedActionBusy(false);
+    let destination='';
+    try {
+      let imagePath:string|null=null;
+      if(item.image_path){
+        destination=`${userId}/${Date.now()}-repost-${item.id}.jpg`;
+        const {error:copyError}=await supabase.storage.from('status-images').copy(item.image_path,destination);
+        if(copyError)throw new Error(copyError.message);
+        imagePath=destination;
+      }
+      const {data:created,error}=await supabase.from('user_statuses').insert({user_id:userId,image_path:imagePath,caption:item.caption,link_url:item.link_url||null}).select('id').single();
+      if(error)throw error;
+      const {error:repostError}=await supabase.from('feed_reposts').insert({status_id:item.id,user_id:userId,reposted_status_id:created.id});
+      if(repostError)throw repostError;
+      setStatus('Feed reposted to your feed.');setStatusType('success');await loadStatuses();
+    } catch(error:any) {
+      if(destination)await supabase.storage.from('status-images').remove([destination]);
+      setStatus(`Could not repost feed: ${error?.message||'Please try again.'}`);setStatusType('error');
+    } finally {setStatusRows(old=>old.filter(row=>row.id!==optimisticId));setFeedActionBusy(false);}
   }
   const loadAnnouncements = useCallback(async () => {
     if (!supabase) return;
@@ -3413,6 +3400,10 @@ async function playVoiceNote(message: ChatMessage) {
   async function sendDraft() {
     const body = draftMessage.trim();
     if (!supabase || !userId || !selectedConversation || !body || sendingMessage || sendDraftLockRef.current) return;
+    let chatPreview = body;
+    if (body.startsWith('[[RC_MARKET_LISTING]]')) {
+      try { const rest=body.slice('[[RC_MARKET_LISTING]]'.length); const end=rest.indexOf('}\n'); const listing=JSON.parse(rest.slice(0,end+1)); chatPreview=`🛍️ Listing: ${listing.title||'Marketplace item'}`; } catch { chatPreview='🛍️ Marketplace listing'; }
+    }
     sendDraftLockRef.current = true;
     setSendingMessage(true);
     let keepSendLockUntilNextDraft = false;
@@ -3425,7 +3416,7 @@ async function playVoiceNote(message: ChatMessage) {
     if (!navigator.onLine) {
       setChatMessages(old => [...old, optimistic]);
       setOfflineMessageQueue(old => [...old, { localId, conversationId: conversation.id, senderId: userId, body: storedBody, createdAt: optimistic.created_at, nickname: optimistic.sender_nickname || 'You', avatarUrl: optimistic.sender_avatar_url || null }]);
-      setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: optimistic.created_at, lastMessagePreview: body } : c));
+      setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: optimistic.created_at, lastMessagePreview: chatPreview } : c));
       setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
       keepSendLockUntilNextDraft = true;
       setSendingMessage(false);
@@ -3457,7 +3448,7 @@ async function playVoiceNote(message: ChatMessage) {
     }
     const saved = { ...decodeChatMessage(data as ChatMessage), sender_nickname: optimistic.sender_nickname, sender_avatar_url: optimistic.sender_avatar_url };
     setChatMessages(old => old.map(m => m.id === localId ? saved : m));
-    setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: saved.created_at, lastMessagePreview: body } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
+    setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: saved.created_at, lastMessagePreview: chatPreview } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
     setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
     } catch (error) {
       setStatus(`Message could not be sent: ${error instanceof Error ? error.message : 'Please try again.'}`);
@@ -4649,7 +4640,7 @@ async function playVoiceNote(message: ChatMessage) {
 ) : (
   <>
     
-{message.message_type === 'voice' ? (
+{message.body.startsWith('[[RC_MARKET_LISTING]]') ? (() => { let listing:any=null; let note=message.body; try { const rest=message.body.slice('[[RC_MARKET_LISTING]]'.length); const split=rest.indexOf('}\n'); if(split>=0){listing=JSON.parse(rest.slice(0,split+1));note=rest.slice(split+2);} } catch {} return <div className="rc-chat-market-listing-tag">{listing?.image_url&&<img src={listing.image_url} alt=""/>}<div><small>MR RICH MARKET LISTING</small><strong>{listing?.title||'Marketplace listing'}</strong>{listing?.price!==undefined&&<b>₦{Number(listing.price||0).toLocaleString('en-NG')}</b>}<p>{note||"I'm interested in this listing."}</p></div></div>; })() : message.message_type === 'voice' ? (
   <div style={{ minWidth: 220, maxWidth: '100%' }}>
     {voiceUrls[message.id] ? (
       <VoiceNotePlayer src={voiceUrls[message.id]} />
@@ -4880,34 +4871,29 @@ async function playVoiceNote(message: ChatMessage) {
 
       {page.name === 'Feed' && <section className="rc-content-section rc-campus-feed-list">
         {(() => {
-          const grouped = Array.from(new Map(statusRows.reduce((acc:any[], row:any) => {
-            if (!acc.some(x => x.user_id === row.user_id)) acc.push(row);
-            return acc;
-          }, []).map((row:any) => [row.user_id, row])).values()) as any[];
-          if (userId && !grouped.some((row:any)=>row.user_id===userId)) grouped.unshift({id:null,user_id:userId,image_path:null,created_at:new Date().toISOString()});
-          grouped.sort((a:any,b:any) => {
-            if (a.user_id === userId) return -1;
-            if (b.user_id === userId) return 1;
-            const aViewed = viewedFeedUserIds.includes(String(a.user_id));
-            const bViewed = viewedFeedUserIds.includes(String(b.user_id));
-            if (aViewed !== bViewed) return aViewed ? 1 : -1;
-            return new Date(b.created_at).getTime()-new Date(a.created_at).getTime();
+          const active = statusRows.filter((row:any)=>!row.pending && new Date(row.expires_at).getTime()>Date.now());
+          const sorted = [...active].sort((a:any,b:any)=>{
+            const av=viewedFeedIds.includes(String(a.id)); const bv=viewedFeedIds.includes(String(b.id));
+            if(av!==bv)return av?1:-1;
+            if(av&&bv){const atA=Date.parse(a.created_at||'')||0,atB=Date.parse(b.created_at||'')||0;return atA-atB;}
+            const ae=(feedLikeCounts[a.id]||0)+(feedCommentCounts[a.id]||0); const be=(feedLikeCounts[b.id]||0)+(feedCommentCounts[b.id]||0);
+            return be-ae || (Date.parse(b.created_at||'')||0)-(Date.parse(a.created_at||'')||0);
           });
-          return grouped.length ? grouped.map((row:any) => {
-            const member = profiles.find(p => p.id === row.user_id);
-            const avatar = row.image_preview || (row.image_path ? supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl : null) || member?.avatar_url;
-            const feedViewed = viewedFeedUserIds.includes(String(row.user_id));
-            return <button type="button" className={`rc-campus-feed-row rc-campus-feed-card ${feedViewed ? 'is-viewed' : 'is-unviewed'}`} key={row.user_id} onClick={() => row.pending ? undefined : row.id ? void openStatusViewer(row.user_id) : (setStatusOpen(true),setStatusComposerOpen(true))}>
-              <span className="rc-campus-feed-avatar">{avatar ? <img src={avatar} alt=""/> : <UserRound size={24}/>}</span>
-              <span className="rc-campus-feed-identity"><strong>{row.user_id === userId ? 'Your Feed' : `@${member?.nickname || 'Member'}`}</strong><small>@{member?.nickname || 'Member'} · {member?.level || 'Campus member'}</small>{row.pending && <small className="rc-campus-feed-pending">Sending feed…</small>}</span>
-              <span className="rc-campus-feed-preview">{row.image_preview ? <img src={row.image_preview} alt=""/> : row.image_path ? <img src={supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl} alt=""/> : null}</span>
+          const ownPending=statusRows.filter((row:any)=>row.pending);
+          const rows=[...ownPending,...sorted];
+          if(userId&&!rows.some((row:any)=>row.user_id===userId)) rows.unshift({id:null,user_id:userId,caption:'Create your first Campus Feed',created_at:new Date().toISOString()});
+          return rows.length ? rows.map((row:any)=>{
+            const member=profiles.find(p=>p.id===row.user_id); const isViewed=viewedFeedIds.includes(String(row.id));
+            const photo=row.image_preview||(row.image_path?supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl:null);
+            const premium=member?.premium_status==='active';
+            return <button type="button" className={`rc-campus-feed-row ${isViewed?'is-viewed':'is-unviewed'} ${row.pending?'is-pending':''}`} key={row.id||`own-${row.user_id}`} onClick={()=>row.pending?undefined:row.id?void openStatusViewer(row.id):(setStatusOpen(true),setStatusComposerOpen(true))}>
+              <span className="rc-campus-feed-preview-circle">{photo?<img src={photo} alt="Feed preview"/>:<span className="rc-campus-text-preview">{row.caption?.slice(0,70)||<Newspaper size={24}/>}</span>}</span>
+              <span className="rc-campus-feed-identity"><strong>@{member?.nickname||'Your Feed'} {premium&&<BadgeCheck className="rc-campus-feed-tick" size={15}/>}</strong><small>{member?.level||'Campus member'}</small>{row.pending&&<small className="rc-campus-feed-pending">Sending…</small>}</span>
+              {row.id&&<span className="rc-campus-feed-stats"><span><Eye size={13}/>{feedViewCounts[row.id]||0}</span><span><Heart size={13}/>{feedLikeCounts[row.id]||0}</span><span><MessageSquare size={13}/>{feedCommentCounts[row.id]||0}</span><span><Repeat size={13}/>{feedRepostCounts[row.id]||0}</span></span>}
             </button>;
-          }) : <div className="rc-empty-state"><div className="rc-empty-icon"><Newspaper size={26}/></div><h2>Your campus feed is quiet</h2><p>Share a moment or check back when your community posts.</p><button type="button" onClick={() => {setStatusOpen(true);setStatusComposerOpen(true);}}>Create a feed <Plus size={15}/></button></div>;
+          }) : <div className="rc-empty-state"><div className="rc-empty-icon"><Newspaper size={26}/></div><h2>Your campus feed is quiet</h2><p>Share a moment or check back when your community posts.</p><button type="button" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);}}>Create a feed <Plus size={15}/></button></div>;
         })()}
-        {tab === 'Feed' && typeof document !== 'undefined' && createPortal(
-          <button type="button" aria-label="Add Feed" title="Add Feed" className="rc-feature-fab rc-feed-add-fab rc-feed-add-fab-static" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={22}/></button>,
-          document.body
-        )}
+        {tab === 'Feed' && typeof document !== 'undefined' && createPortal(<button type="button" aria-label="Add Feed" title="Add Feed" className="rc-feature-fab rc-feed-add-fab rc-feed-add-fab-static" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={20}/></button>,document.body)}
       </section>}
 
       {page.name === 'Requests' && <section className="rc-content-section">
@@ -4995,7 +4981,7 @@ async function playVoiceNote(message: ChatMessage) {
         >
           {statusViewerItems[statusViewerIndex] && <>
           <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(0, ${feedSwipeOffset}px, 0)`,transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none'}}>
-            <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/>
+            {statusViewerItems[statusViewerIndex].image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content">{statusViewerItems[statusViewerIndex].caption}</div>}
             <div className="rc-status-progress-track rc-feed-progress-track" aria-hidden="true">
               {statusViewerItems.filter((item:any)=>item.user_id===statusViewerItems[statusViewerIndex].user_id).map((item:any, index:number, arr:any[]) => { const currentIndex=arr.findIndex(x=>x.id===statusViewerItems[statusViewerIndex].id); return <span className={`rc-feed-progress-segment ${index < currentIndex ? 'is-complete' : ''}`} key={item.id}><i className={index === currentIndex ? 'is-current' : ''} key={`${item.id}-${statusProgressRun}`} style={index === currentIndex ? {animationDuration:'5000ms',animationPlayState:statusPaused?'paused':'running'} : undefined}/></span>; })}
             </div>
@@ -5004,7 +4990,7 @@ async function playVoiceNote(message: ChatMessage) {
             <button type="button" className="rc-status-tap-zone previous" aria-label="Previous status" onClick={() => {if(feedSuppressTapRef.current){feedSuppressTapRef.current=false;return;}moveStatusViewer(-1);}}/>
             <button type="button" className="rc-status-tap-zone next" aria-label="Next status" onClick={() => {if(feedSuppressTapRef.current){feedSuppressTapRef.current=false;return;}moveStatusViewer(1);}}/>
             {feedHeartBurst && <div className="rc-feed-heart-burst" aria-hidden="true"><Heart size={92} fill="#2785ff" color="#2785ff" strokeWidth={1.5}/></div>}
-            <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>
+            {statusViewerItems[statusViewerIndex].image_path && <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>}
             <div className="rc-feed-actions" onPointerDown={e=>e.stopPropagation()}>
               <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void toggleFeedLike();}}><Heart size={25} color="#2785ff" fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'#2785ff':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
               <button type="button" aria-label="Comment on feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void openFeedComments();}}><MessageSquare size={24}/><small>{feedCommentCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
@@ -5014,7 +5000,7 @@ async function playVoiceNote(message: ChatMessage) {
             </div>
             {statusViewerItems[statusViewerIndex].link_url && <a className="rc-status-visit-link" href={statusViewerItems[statusViewerIndex].link_url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Visit Link</a>}
           </div>
-          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(0, ${feedSwipeOffset+(feedSwipeDirection<0?window.innerHeight:-window.innerHeight)}px, 0)`}} aria-hidden="true"><img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/></div>}
+          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(0, ${feedSwipeOffset+(feedSwipeDirection<0?window.innerHeight:-window.innerHeight)}px, 0)`}} aria-hidden="true">{statusViewerItems[feedSwipeTargetIndex].image_path?<img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/>:<div className="rc-status-text-only-content">{statusViewerItems[feedSwipeTargetIndex].caption}</div>}</div>}
           </>}
         </section>
       </div>,
@@ -5029,21 +5015,22 @@ async function playVoiceNote(message: ChatMessage) {
         {statusComposerOpen && <div className="rc-feature-compose-page"><div className="rc-feature-compose-top"><button type="button" className="rc-icon-btn" onClick={()=>{setStatusComposerOpen(false);setStatusOpen(false);}} aria-label="Close feed composer"><ArrowLeft size={20}/></button><strong>New feed</strong></div><form className="rc-status-compose-page" onSubmit={e=>{e.preventDefault();void publishStatus();}}>
           <h2>Create a feed post</h2>
           {canPostStatus ? <>
-            <input ref={statusFileInputRef} className="rc-status-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/*" onChange={e=>setStatusImage(e.target.files?.[0]||null)} required />
+            <input ref={statusFileInputRef} className="rc-status-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/*" onChange={e=>setStatusImage(e.target.files?.[0]||null)} />
             <button type="button" className={`rc-status-photo-button ${statusImage ? 'has-image' : ''}`} onClick={()=>statusFileInputRef.current?.click()}>
-              <ImagePlus size={22}/><span>{statusImage ? statusImage.name : 'Add a photo'}</span>
+              <ImagePlus size={22}/><span>{statusImage ? statusImage.name : 'Add a photo (optional)'}</span>
             </button>
-            <label className="rc-status-caption-field">Caption<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value)} maxLength={200} placeholder="Write a caption…" required/></label>
+            {statusImage&&<button type="button" className="rc-status-link-toggle" onClick={()=>setStatusImage(null)}>Remove photo</button>}
+            <label className="rc-status-caption-field">{statusImage?'Caption':'Text feed'}<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value.slice(0,1000))} maxLength={1000} placeholder={statusImage?'Write a caption…':'Write your Campus Feed (up to 1,000 characters)…'} required/><small>{statusCaption.length}/1,000 characters</small></label>
             <button type="button" className={`rc-status-link-toggle ${statusLinkOpen || statusLink ? 'active' : ''}`} onClick={()=>setStatusLinkOpen(v=>!v)}><Link2 size={18}/>{statusLink ? 'Edit link' : 'Add link'}</button>
             {statusLinkOpen && <label className="rc-status-link-field">Link<input type="url" value={statusLink} onChange={e=>setStatusLink(e.target.value)} placeholder="https://example.com"/></label>}
-            <button className="rc-primary rc-status-publish-button" type="submit" disabled={statusBusy || !statusImage || !statusCaption.trim()}>{statusBusy ? 'Publishing…' : 'Publish status'}</button>
+            <button className="rc-primary rc-status-publish-button" type="submit" disabled={statusBusy || !statusCaption.trim()}>{statusBusy ? 'Publishing…' : 'Publish feed'}</button>
           </> : <p className="rc-status-eligibility-note">Please sign in to publish a status.</p>}
         </form></div>}
 
       </div>
     </div>}
 
-    {feedCommentOpen && feedCommentStatus && typeof document !== 'undefined' && createPortal(<div className="rc-feed-comments-page"><header><button type="button" className="rc-icon-btn" onClick={()=>{setFeedCommentOpen(false);resumeStatusViewer();}} aria-label="Back to feed"><ArrowLeft size={20}/></button><div><h1>Comments</h1><p>Join the conversation</p></div></header><article className="rc-comment-feed-preview"><div className="rc-comment-feed-preview-image">{feedCommentStatus.image_path && <img src={supabase?.storage.from('status-images').getPublicUrl(feedCommentStatus.image_path).data.publicUrl} alt="Feed preview"/>}</div><div className="rc-comment-feed-preview-copy"><strong>@{profiles.find(p=>p.id===feedCommentStatus.user_id)?.nickname || 'Member'}</strong><p>{feedCommentStatus.caption || 'Shared a feed'}</p></div></article><div className="rc-feed-comments-list rc-feed-comments-page-list">{feedComments.length?feedComments.map((comment:any)=><p key={comment.id}><b>@{comment.nickname}</b>{comment.body}<small>{new Date(comment.created_at).toLocaleString()}</small></p>):<p className="rc-comments-empty">No comments yet. Be the first to comment.</p>}</div><form onSubmit={e=>{e.preventDefault();void postFeedComment();}}><input value={feedCommentDraft} onChange={e=>setFeedCommentDraft(e.target.value)} placeholder="Write a comment…" maxLength={200}/><button type="submit" disabled={feedActionBusy||!feedCommentDraft.trim()}><Send size={18}/></button></form></div>, document.body)}
+    {feedCommentOpen && feedCommentStatus && typeof document !== 'undefined' && createPortal(<div className="rc-feed-comments-page"><header><button type="button" className="rc-icon-btn" onClick={()=>{setFeedCommentOpen(false);resumeStatusViewer();}} aria-label="Back to feed"><ArrowLeft size={20}/></button><div><h1>Comments</h1><p>Join the conversation</p></div></header><article className="rc-comment-feed-preview"><div className="rc-comment-feed-preview-image">{feedCommentStatus.image_path ? <img src={supabase?.storage.from('status-images').getPublicUrl(feedCommentStatus.image_path).data.publicUrl} alt="Feed preview"/> : <p>{feedCommentStatus.caption}</p>}</div><div className="rc-comment-feed-preview-copy"><strong>@{profiles.find(p=>p.id===feedCommentStatus.user_id)?.nickname || 'Member'}</strong><p>{feedCommentStatus.caption || 'Shared a feed'}</p></div></article><div className="rc-feed-comments-list rc-feed-comments-page-list">{feedComments.length?feedComments.map((comment:any)=><p key={comment.id}><b>@{comment.nickname}</b>{comment.body}<small>{new Date(comment.created_at).toLocaleString()}</small></p>):<p className="rc-comments-empty">No comments yet. Be the first to comment.</p>}</div><form onSubmit={e=>{e.preventDefault();void postFeedComment();}}><input value={feedCommentDraft} onChange={e=>setFeedCommentDraft(e.target.value)} placeholder="Write a comment…" maxLength={200}/><button type="submit" disabled={feedActionBusy||!feedCommentDraft.trim()}><Send size={18}/></button></form></div>, document.body)}
 
     {announcementOpen && <div className="rc-announcement-screen"><header className="rc-announcement-header"><button className="rc-icon-btn" onClick={() => { setAnnouncementOpen(false); setAnnouncementComposerOpen(false); }} aria-label="Back"><ArrowLeft size={19}/></button><div><h1>Announcements</h1><p>Offers, updates and news from the community</p></div></header><div className="rc-announcement-content">{announcementComposerOpen ? <section className="rc-announcement-compose-page"><div className="rc-announcement-compose-top"><button type="button" className="rc-icon-btn" onClick={() => setAnnouncementComposerOpen(false)} aria-label="Back to announcements"><ArrowLeft size={19}/></button><strong>New announcement</strong></div>{isCurrentUserPremium ? <form className="rc-announcement-compose" onSubmit={e => { e.preventDefault(); void publishAnnouncement(); }}><span className="rc-eyebrow">PREMIUM PUBLISHER</span><h2>Share an announcement</h2><label>Image<input type="file" accept="image/*" onChange={e => setAnnouncementImage(e.target.files?.[0] || null)} required/></label>{announcementImage && <small className="rc-muted">Selected image: {announcementImage.name}</small>}<label>Caption<textarea value={announcementCaption} onChange={e => setAnnouncementCaption(e.target.value)} maxLength={500} placeholder="Write your offer, update or announcement…" required/></label><button className="rc-primary rc-full" type="submit" disabled={announcementBusy}>{announcementBusy ? 'Publishing…' : 'Publish announcement'}</button></form> : <p className="rc-announcement-view-note">Announcement publishing is available to Premium members.</p>}</section> : <>{announcements.length ? announcements.map(item => <article className="rc-announcement-card" key={item.id}><img src={item.image_url} alt="Community announcement"/><div><strong>@{item.author_nickname}</strong><p>{item.caption}</p><small>{new Date(item.created_at).toLocaleString()}</small></div></article>) : <div className="rc-empty-state"><Megaphone size={30}/><h2>No announcements yet</h2><p>New offers and updates will appear here.</p></div>}<button type="button" className="rc-announcement-fab" onClick={() => { setAnnouncementComposerOpen(true); setAnnouncementImage(null); setAnnouncementCaption(''); }}> <Plus size={19}/> Add Announcement</button></>}</div></div>}
     {publicProfile && <div className="rc-public-profile-backdrop" onClick={() => setPublicProfile(null)}><section className="rc-public-profile-card rc-public-profile-card-holo" onClick={e => e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={e => { e.stopPropagation(); setPublicProfile(null); }} aria-label="Close profile"><X size={20}/></button><ProfileAvatarScene profile={publicProfile} compact/><h2>@{publicProfile.nickname}{publicProfile.premium_status === 'active' && <BadgeCheck className="rc-premium-tick" size={19}/>}</h2>{publicProfile.premium_status === 'active' && publicProfile.premium_title && <strong className="rc-public-premium-title">{publicProfile.premium_title}</strong>}{publicProfile.bio && <div className="rc-public-profile-bio">{publicProfile.bio}</div>}<div className="rc-public-profile-hours"><strong>{getExperienceTitle(publicProfile.total_online_seconds)}</strong><span>{Math.floor((publicProfile.total_online_seconds || 0)/3600)} lifetime hours</span></div>{publicProfile.id !== userId && <button className="rc-primary rc-full" onClick={() => { const convo = conversationList.find(c => c.kind === 'person' && c.otherUserId === publicProfile.id); if (convo) { setSelectedConversation(convo); setTab('Messages'); void markConversationRead(convo.id); } else { void sendRequest(publicProfile.id); } setPublicProfile(null); }}>{conversationList.some(c => c.kind === 'person' && c.otherUserId === publicProfile.id) ? 'Message' : 'Connect'}</button>}</section></div>}
@@ -5100,7 +5087,7 @@ async function playVoiceNote(message: ChatMessage) {
       </div>
       <button type="button" className="rc-market-sell-fab" onClick={()=>{setMarketplaceEditingId(null);setMarketplaceCreateOpen(true);}}><Plus size={20}/> Sell something</button>
       {marketplaceCreateOpen && <div className="rc-market-modal-backdrop" onClick={()=>{setMarketplaceCreateOpen(false);setMarketplaceEditingId(null);}}><form className="rc-market-create-modal" onSubmit={createMarketplaceListing} onClick={e=>e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={()=>{setMarketplaceCreateOpen(false);setMarketplaceEditingId(null);}} aria-label="Close"><X size={19}/></button><span className="rc-market-eyebrow">REACH YOUR COMMUNITY</span><h2>{marketplaceEditingId ? 'Edit listing' : 'Create a listing'}</h2><label>What are you listing?<input required maxLength={90} value={marketplaceDraft.title} onChange={e=>setMarketplaceDraft({...marketplaceDraft,title:e.target.value})} placeholder="e.g. HP laptop, Graphic design service"/></label><label>Description<textarea maxLength={1200} value={marketplaceDraft.description} onChange={e=>setMarketplaceDraft({...marketplaceDraft,description:e.target.value})} placeholder="Tell buyers what they should know"/></label><div className="rc-market-form-row"><label>Price (₦)<input required inputMode="decimal" value={marketplaceDraft.price} onChange={e=>setMarketplaceDraft({...marketplaceDraft,price:e.target.value})} placeholder="15000"/></label><label>Type<select value={marketplaceDraft.listing_type} onChange={e=>setMarketplaceDraft({...marketplaceDraft,listing_type:e.target.value})}><option value="product">Product</option><option value="service">Service</option></select></label></div><div className="rc-market-form-row"><label>Category<select value={marketplaceDraft.category} onChange={e=>setMarketplaceDraft({...marketplaceDraft,category:e.target.value})}>{MARKET_CATEGORIES.filter(c=>c!=='All').map(c=><option key={c}>{c}</option>)}</select></label>{marketplaceDraft.listing_type==='product'&&<label>Condition<select value={marketplaceDraft.condition} onChange={e=>setMarketplaceDraft({...marketplaceDraft,condition:e.target.value})}><option>New</option><option>Used</option></select></label>}</div><label>Public seller phone number (optional)<input type="tel" value={marketplaceDraft.seller_phone} onChange={e=>setMarketplaceDraft({...marketplaceDraft,seller_phone:e.target.value})} placeholder="e.g. +2348012345678"/></label><label>Location (optional)<input value={marketplaceDraft.location} onChange={e=>setMarketplaceDraft({...marketplaceDraft,location:e.target.value})} placeholder="e.g. Campus / City"/></label><label>Product photos (up to 5 · 5 MB each)<input type="file" accept="image/*" multiple onChange={e=>setMarketplaceImages(Array.from(e.target.files||[]).slice(0,5))}/>{marketplaceImages.length>0&&<small className="rc-market-files-selected">{marketplaceImages.length} photo{marketplaceImages.length===1?'':'s'} selected: {marketplaceImages.map(file=>file.name).join(', ')}</small>}</label><label>Or use an image URL (optional)<input type="url" value={marketplaceDraft.image_url} onChange={e=>setMarketplaceDraft({...marketplaceDraft,image_url:e.target.value})} placeholder="https://..."/></label><label className="rc-market-check"><input type="checkbox" checked={marketplaceDraft.negotiable} onChange={e=>setMarketplaceDraft({...marketplaceDraft,negotiable:e.target.checked})}/> Price is negotiable</label><button className="rc-primary rc-full" type="submit" disabled={marketplaceSaving}>{marketplaceSaving?(marketplaceEditingId?'Saving…':'Publishing…'):(marketplaceEditingId?'Save changes':'Publish listing')}</button></form></div>}
-      {marketplaceSelectedListing && <div className="rc-market-modal-backdrop" onClick={()=>setMarketplaceSelectedListing(null)}><section className="rc-market-detail-modal" role="dialog" aria-modal="true" aria-label="Listing details" onClick={e=>e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={()=>setMarketplaceSelectedListing(null)} aria-label="Close"><X size={19}/></button><div className="rc-market-detail-gallery">{(() => { const photos = marketplaceSelectedListing.image_urls?.length ? marketplaceSelectedListing.image_urls : marketplaceSelectedListing.image_url ? [marketplaceSelectedListing.image_url] : []; return photos.length ? <><img src={photos[Math.min(marketplaceImageIndex,photos.length-1)]} alt={marketplaceSelectedListing.title}/>{photos.length>1&&<div className="rc-market-gallery-controls"><button type="button" onClick={()=>setMarketplaceImageIndex(i=>(i+photos.length-1)%photos.length)} aria-label="Previous image"><ChevronLeft size={20}/></button><span>{marketplaceImageIndex+1} / {photos.length}</span><button type="button" onClick={()=>setMarketplaceImageIndex(i=>(i+1)%photos.length)} aria-label="Next image"><ChevronRight size={20}/></button></div>}</> : <div className="rc-market-image-placeholder"><Store size={42}/><span>{marketplaceSelectedListing.category}</span></div>; })()}</div><div className="rc-market-detail-copy"><span className="rc-market-type">{marketplaceSelectedListing.listing_type==='service'?'SERVICE':'PRODUCT'} · {marketplaceSelectedListing.category}</span><h2>{marketplaceSelectedListing.title}</h2><strong className="rc-market-detail-price">₦{Number(marketplaceSelectedListing.price||0).toLocaleString('en-NG')}</strong><p>{marketplaceSelectedListing.description || 'No additional description provided.'}</p><div className="rc-market-detail-meta">{marketplaceSelectedListing.condition&&<span>Condition: {marketplaceSelectedListing.condition}</span>}{marketplaceSelectedListing.location&&<span>Location: {marketplaceSelectedListing.location}</span>}<span>{marketplaceSelectedListing.negotiable?'Price negotiable':'Fixed price'}</span></div><button type="button" className="rc-market-seller-profile-button" onClick={()=>openMarketplaceSeller(marketplaceSelectedListing.user_id)}><UserRound size={17}/> View seller profile and all listings</button>{marketplaceSelectedListing.seller_phone&&<a className="rc-market-call-button" href={`tel:${String(marketplaceSelectedListing.seller_phone).replace(/[^+0-9]/g,'')}`}><Phone size={17}/> Call seller · {marketplaceSelectedListing.seller_phone}</a>}<button type="button" className="rc-market-contact-button" onClick={()=>{const item=marketplaceSelectedListing;const convo=conversationList.find(c=>c.kind==='person'&&c.otherUserId===item.user_id);setMarketplaceSelectedListing(null);setMarketplaceOpen(false);if(convo){setSelectedConversation(convo);setTab('Messages');void markConversationRead(convo.id);}else{void sendRequest(item.user_id);setTab('Messages');}}}><MessageCircle size={17}/> Message seller</button>{marketplaceSelectedListing.user_id===userId&&<div className="rc-market-owner-actions"><button type="button" onClick={()=>openMarketplaceEditor(marketplaceSelectedListing)}><Pencil size={15}/> Edit listing</button><button type="button" onClick={()=>void deleteMarketplaceListing(marketplaceSelectedListing)}><Trash2 size={15}/> Delete listing</button></div>}</div></section></div>}
+      {marketplaceSelectedListing && <div className="rc-market-modal-backdrop" onClick={()=>setMarketplaceSelectedListing(null)}><section className="rc-market-detail-modal" role="dialog" aria-modal="true" aria-label="Listing details" onClick={e=>e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={()=>setMarketplaceSelectedListing(null)} aria-label="Close"><X size={19}/></button><div className="rc-market-detail-gallery">{(() => { const photos = marketplaceSelectedListing.image_urls?.length ? marketplaceSelectedListing.image_urls : marketplaceSelectedListing.image_url ? [marketplaceSelectedListing.image_url] : []; return photos.length ? <><img src={photos[Math.min(marketplaceImageIndex,photos.length-1)]} alt={marketplaceSelectedListing.title}/>{photos.length>1&&<div className="rc-market-gallery-controls"><button type="button" onClick={()=>setMarketplaceImageIndex(i=>(i+photos.length-1)%photos.length)} aria-label="Previous image"><ChevronLeft size={20}/></button><span>{marketplaceImageIndex+1} / {photos.length}</span><button type="button" onClick={()=>setMarketplaceImageIndex(i=>(i+1)%photos.length)} aria-label="Next image"><ChevronRight size={20}/></button></div>}</> : <div className="rc-market-image-placeholder"><Store size={42}/><span>{marketplaceSelectedListing.category}</span></div>; })()}</div><div className="rc-market-detail-copy"><span className="rc-market-type">{marketplaceSelectedListing.listing_type==='service'?'SERVICE':'PRODUCT'} · {marketplaceSelectedListing.category}</span><h2>{marketplaceSelectedListing.title}</h2><strong className="rc-market-detail-price">₦{Number(marketplaceSelectedListing.price||0).toLocaleString('en-NG')}</strong><p>{marketplaceSelectedListing.description || 'No additional description provided.'}</p><div className="rc-market-detail-meta">{marketplaceSelectedListing.condition&&<span>Condition: {marketplaceSelectedListing.condition}</span>}{marketplaceSelectedListing.location&&<span>Location: {marketplaceSelectedListing.location}</span>}<span>{marketplaceSelectedListing.negotiable?'Price negotiable':'Fixed price'}</span></div><button type="button" className="rc-market-seller-profile-button" onClick={()=>openMarketplaceSeller(marketplaceSelectedListing.user_id)}><UserRound size={17}/> View seller profile and all listings</button>{marketplaceSelectedListing.seller_phone&&<a className="rc-market-call-button" href={`tel:${String(marketplaceSelectedListing.seller_phone).replace(/[^+0-9]/g,'')}`}><Phone size={17}/> Call seller · {marketplaceSelectedListing.seller_phone}</a>}<button type="button" className="rc-market-contact-button" onClick={()=>messageMarketplaceSeller(marketplaceSelectedListing)}><MessageCircle size={17}/> Message seller</button>{marketplaceSelectedListing.user_id===userId&&<div className="rc-market-owner-actions"><button type="button" onClick={()=>openMarketplaceEditor(marketplaceSelectedListing)}><Pencil size={15}/> Edit listing</button><button type="button" onClick={()=>void deleteMarketplaceListing(marketplaceSelectedListing)}><Trash2 size={15}/> Delete listing</button></div>}</div></section></div>}
       {marketplaceSellerId && <div className="rc-market-modal-backdrop" onClick={()=>setMarketplaceSellerId(null)}><section className="rc-market-seller-modal" role="dialog" aria-modal="true" aria-label="Seller profile" onClick={e=>e.stopPropagation()}><button type="button" className="rc-modal-close" onClick={()=>setMarketplaceSellerId(null)} aria-label="Close"><X size={19}/></button>{(() => {const seller=marketplaceSellerProfile;const rows=marketplaceSellerListings;return <><div className="rc-market-seller-heading">{seller?.avatar_url?<img src={seller.avatar_url} alt=""/>:<span><UserRound size={25}/></span>}<div><small>SELLER PROFILE</small><h2>@{seller?.nickname||'Marketplace seller'}</h2><p>{rows.length} active listing{rows.length===1?'':'s'}</p></div></div>{marketplaceSellerId===userId&&<button type="button" className="rc-market-add-listing" onClick={()=>{setMarketplaceSellerId(null);setMarketplaceEditingId(null);setMarketplaceCreateOpen(true);}}><Plus size={16}/> Add another listing</button>}<div className="rc-market-seller-list">{marketplaceSellerLoading?<p>Loading seller listings…</p>:rows.length?rows.map((row:any)=><button type="button" key={row.id} onClick={()=>{setMarketplaceSellerId(null);setMarketplaceSelectedListing(row);setMarketplaceImageIndex(0);}}><span>{(row.image_urls?.[0]||row.image_url)?<img src={row.image_urls?.[0]||row.image_url} alt=""/>:<Store size={20}/>}</span><span><strong>{row.title}</strong><small>₦{Number(row.price||0).toLocaleString('en-NG')}</small></span><ChevronRight size={17}/></button>):<p>No active listings from this seller yet.</p>}</div></>;})()}</section></div>}
     </div>}
 
@@ -7451,6 +7438,18 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-feed-fullscreen .rc-global-app-header{display:none!important}.rc-feed-fullscreen .rc-swipe-viewport{margin-top:0!important;height:100dvh!important;max-height:100dvh!important}.rc-feed-fullscreen .rc-tab-panel{padding-top:env(safe-area-inset-top)!important;padding-bottom:env(safe-area-inset-bottom)!important}.rc-feed-fullscreen .rc-page-heading{display:none!important}.rc-feed-fullscreen .rc-content-section.rc-campus-feed-list{padding:12px 10px 82px!important;min-height:100dvh!important}
       .rc-campus-feed-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;align-content:start}.rc-campus-feed-row.rc-campus-feed-card{position:relative;display:block!important;min-height:220px;height:clamp(190px,34vh,310px);padding:0!important;border:1px solid #303030!important;border-radius:12px!important;overflow:hidden;background:#080808!important;text-align:left}.rc-campus-feed-card .rc-campus-feed-avatar{position:absolute;top:10px;left:10px;z-index:2;width:34px!important;height:34px!important;border:2px solid #facc15!important}.rc-campus-feed-card .rc-campus-feed-identity{position:absolute;left:9px;right:9px;bottom:9px;z-index:2;display:flex;flex-direction:column;gap:3px;padding:9px;border-radius:8px;background:linear-gradient(transparent,rgba(0,0,0,.92))!important;color:#fff!important}.rc-campus-feed-card .rc-campus-feed-identity strong{font-size:12px}.rc-campus-feed-card .rc-campus-feed-identity small{font-size:9px;color:#ddd!important}.rc-campus-feed-card .rc-campus-feed-preview{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:0!important;background:#111!important}.rc-campus-feed-card .rc-campus-feed-preview img{width:100%!important;height:100%!important;object-fit:cover!important}.rc-campus-feed-card .rc-campus-feed-pending{color:#facc15!important}.rc-feed-add-fab-static{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;right:14px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}
       @media(max-width:560px){.rc-featured-photo{height:250px!important}.rc-market-product-photo{height:155px!important}.rc-campus-feed-row.rc-campus-feed-card{height:clamp(175px,31vh,260px)}}
+
+      /* Campus Feed classic horizontal row: circular preview, identity and engagement. */
+      .rc-campus-feed-list{width:100%!important;max-width:none!important;display:flex!important;flex-direction:column!important;gap:0!important;padding:8px 0 90px!important;background:#000!important}
+      .rc-campus-feed-row{width:100%!important;min-height:92px!important;display:flex!important;align-items:center!important;gap:12px!important;padding:10px 14px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;background:transparent!important;color:#fff!important;text-align:left!important;box-shadow:none!important}
+      .rc-campus-feed-preview-circle{width:66px!important;height:66px!important;min-width:66px!important;border-radius:50%!important;overflow:hidden!important;display:grid!important;place-items:center!important;border:3px solid #facc15!important;background:#090909!important;padding:2px!important}
+      .rc-campus-feed-row.is-viewed .rc-campus-feed-preview-circle{border-color:#2785ff!important}.rc-campus-feed-preview-circle img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+      .rc-campus-text-preview{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;overflow:hidden;padding:7px;color:#fff;background:#050505;font-size:8px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+      .rc-campus-feed-identity{min-width:0;flex:1;display:flex!important;flex-direction:column!important;gap:4px!important;background:transparent!important;padding:0!important;color:#fff!important}.rc-campus-feed-identity strong{font-size:13px!important;font-weight:750!important;display:flex;align-items:center;gap:4px}.rc-campus-feed-identity small{font-size:11px!important;color:#aeb6c2!important}
+      .rc-campus-feed-tick{color:#facc15!important;fill:rgba(250,204,21,.14)!important;flex:none}.rc-campus-feed-stats{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:8px!important;max-width:128px!important;color:#d1d5db!important;font-size:10px!important}.rc-campus-feed-stats span{display:inline-flex!important;align-items:center!important;gap:3px!important;white-space:nowrap!important}.rc-campus-feed-stats span:nth-child(2) svg{color:#2785ff!important}.rc-campus-feed-stats span:nth-child(3) svg{color:#facc15!important}
+      .rc-campus-feed-row.is-pending{opacity:.65!important}.rc-status-text-only-content{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:54px 30px 110px;background:#000;color:#fff;font-size:clamp(22px,5vw,34px);font-weight:650;line-height:1.45;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;z-index:0}
+      .rc-chat-market-listing-tag{display:flex;gap:10px;align-items:center;min-width:190px;max-width:min(72vw,330px);padding:9px;border-radius:12px;background:rgba(250,204,21,.09);border:1px solid rgba(250,204,21,.42);color:#fff}.rc-chat-market-listing-tag img{width:54px;height:54px;object-fit:cover;border-radius:8px}.rc-chat-market-listing-tag div{display:flex;flex-direction:column;gap:3px;min-width:0}.rc-chat-market-listing-tag small{font-size:9px;letter-spacing:.08em;color:#facc15}.rc-chat-market-listing-tag strong{font-size:13px}.rc-chat-market-listing-tag b{font-size:12px;color:#facc15}.rc-chat-market-listing-tag p{margin:2px 0 0;font-size:12px;white-space:pre-wrap}
+      @media(max-width:560px){.rc-campus-feed-row{gap:9px!important;padding:9px 10px!important;min-height:84px!important}.rc-campus-feed-preview-circle{width:60px!important;height:60px!important;min-width:60px!important}.rc-campus-feed-stats{max-width:112px!important;gap:6px!important;font-size:9px!important}}
       `
     }
 
