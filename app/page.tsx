@@ -116,6 +116,19 @@ function campusTextBackground(id: string) {
   return CAMPUS_TEXT_DARKS[Math.abs(hash) % CAMPUS_TEXT_DARKS.length];
 }
 
+// Original, locally generated instrumental loops. Each track is 30 seconds and
+// is bundled once with the app; users do not upload or duplicate these files.
+const CAMPUS_FEED_MUSIC = [
+  { id: 'soft-focus', title: 'Soft Focus', genre: 'Chill & Lo-fi', file: 'soft-focus.mp3', duration: '0:30' },
+  { id: 'blue-hour', title: 'Blue Hour', genre: 'Chill & Lo-fi', file: 'blue-hour.mp3', duration: '0:30' },
+  { id: 'bright-days', title: 'Bright Days', genre: 'Upbeat', file: 'bright-days.mp3', duration: '0:30' },
+  { id: 'city-lights', title: 'City Lights', genre: 'Upbeat', file: 'city-lights.mp3', duration: '0:30' },
+  { id: 'open-skies', title: 'Open Skies', genre: 'Cinematic', file: 'open-skies.mp3', duration: '0:30' },
+  { id: 'golden-hour', title: 'Golden Hour', genre: 'Soft & Emotional', file: 'golden-hour.mp3', duration: '0:30' },
+  { id: 'afro-sunrise', title: 'Afro Sunrise', genre: 'Afro-inspired', file: 'afro-sunrise.mp3', duration: '0:30' },
+  { id: 'midnight-drive', title: 'Midnight Drive', genre: 'Cinematic', file: 'midnight-drive.mp3', duration: '0:30' },
+] as const;
+
 const NAV_ITEMS = [
   { name: 'Messages', icon: MessageCircle, hint: 'Your Conversations Will Appear Here.' },
   { name: 'Discover', icon: Search, hint: 'Find People Online' },
@@ -904,6 +917,11 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [statusLink, setStatusLink] = useState('');
   const [statusImage, setStatusImage] = useState<File | null>(null);
   const [statusVideo, setStatusVideo] = useState<File | null>(null);
+  const [statusMusicId, setStatusMusicId] = useState<string>('');
+  const [feedMusicMuted, setFeedMusicMuted] = useState(false);
+  const [feedMusicPlaying, setFeedMusicPlaying] = useState(false);
+  const [feedPreviewThumbnailMap, setFeedPreviewThumbnailMap] = useState<Record<string, string>>({});
+  const feedPreviewThumbnailCache = useRef<Record<string, string>>({});
   const statusVideoInputRef = useRef<HTMLInputElement | null>(null);
   const [statusLinkOpen, setStatusLinkOpen] = useState(false);
   const statusFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -1981,7 +1999,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     // profile foreign-key ambiguity cannot make a successful status invisible.
     const { data, error } = await supabase
       .from('user_statuses')
-      .select('id,user_id,caption,link_url,image_path,video_path,media_type,created_at,expires_at')
+      .select('id,user_id,caption,link_url,image_path,video_path,thumbnail_path,music_id,media_type,created_at,expires_at')
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false });
     if (error) {
@@ -2033,8 +2051,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
     void (async () => {
       const now = new Date().toISOString();
       const [{ data: selected, error }, { data: others }] = await Promise.all([
-        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,video_path,media_type,created_at,expires_at').eq('id', sharedId).gt('expires_at', now).maybeSingle(),
-        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,video_path,media_type,created_at,expires_at').gt('expires_at', now).order('created_at', { ascending: false }).limit(100)
+        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,video_path,thumbnail_path,music_id,media_type,created_at,expires_at').eq('id', sharedId).gt('expires_at', now).maybeSingle(),
+        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,video_path,thumbnail_path,music_id,media_type,created_at,expires_at').gt('expires_at', now).order('created_at', { ascending: false }).limit(100)
       ]);
       if (cancelled) return;
       if (error || !selected) {
@@ -2045,7 +2063,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       const rest = (others || []).filter((row:any) => row.id !== selected.id);
       const ordered = [selected, ...rest];
       setStatusViewerItems(ordered);
-      setStatusViewerIndex(0);
+      setStatusViewerIndex(0);setFeedMusicMuted(false);setFeedMusicPlaying(false);
       setStatusViewerOpen(true);
       void Promise.all(ordered.map((row:any) => loadFeedEngagement(row.id)));
     })();
@@ -2108,6 +2126,42 @@ const voiceChunksRef = useRef<Blob[]>([]);
     } finally { cleanup(); }
   }
 
+  async function createCampusVideoThumbnail(file: File): Promise<Blob | null> {
+    const objectUrl = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.preload = 'auto';
+    video.muted = true;
+    video.playsInline = true;
+    video.src = objectUrl;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        video.onloadeddata = () => resolve();
+        video.onerror = () => reject(new Error('Could not create a video preview.'));
+      });
+      if (video.duration > 0.25) {
+        try {
+          await new Promise<void>((resolve) => {
+            const done = () => resolve();
+            video.addEventListener('seeked', done, { once: true });
+            video.currentTime = Math.min(0.25, Math.max(0, video.duration / 20));
+            window.setTimeout(done, 900);
+          });
+        } catch { /* use the first decoded frame */ }
+      }
+      const width = video.videoWidth || 640;
+      const height = video.videoHeight || 360;
+      const scale = Math.min(1, 960 / Math.max(width, height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) return null;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.78));
+    } catch { return null; }
+    finally { video.pause(); video.removeAttribute('src'); video.load(); URL.revokeObjectURL(objectUrl); }
+  }
+
   async function publishStatus() {
     if (!supabase || !userId) { setStatus('Please sign in before publishing a status.'); setStatusType('error'); return; }
     const caption = statusCaption.trim();
@@ -2123,12 +2177,15 @@ const voiceChunksRef = useRef<Blob[]>([]);
       try { uploadVideo = await trimCampusVideoTo30Seconds(uploadVideo); }
       catch (error: any) { setStatus(error?.message || 'Could not trim this video to 30 seconds.'); setStatusType('error'); return; }
     }
+    const videoThumbnailBlob = uploadVideo ? await createCampusVideoThumbnail(uploadVideo) : null;
+    if (uploadVideo && !videoThumbnailBlob) { setStatus('Could not create a thumbnail for this video. Please choose a video your device can preview.'); setStatusType('error'); return; }
     setStatusBusy(true);
     const optimisticId = `pending-${Date.now()}`;
     const optimisticPreview = statusImage ? URL.createObjectURL(statusImage) : uploadVideo ? URL.createObjectURL(uploadVideo) : null;
-    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,video_path:null,media_type:uploadVideo?'video':statusImage?'image':'text',image_preview:optimisticPreview,caption,link_url:statusLink.trim()||null,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
+    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,video_path:null,media_type:uploadVideo?'video':statusImage?'image':'text',image_preview:optimisticPreview,caption,link_url:statusLink.trim()||null,music_id:statusMusicId||null,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
     let uploadedPath = '';
     let uploadedVideoPath = '';
+    let uploadedThumbnailPath = '';
     try {
       if (statusImage) {
         let uploadFile = await compressUploadImage(statusImage, 1600, 0.84);
@@ -2151,20 +2208,26 @@ const voiceChunksRef = useRef<Blob[]>([]);
         if(uploadError)throw new Error(`Picture upload failed: ${uploadError.message}`);
       }
       if (uploadVideo) {
+        const stamp = Date.now();
         const extension = uploadVideo.type.startsWith('video/webm') ? 'webm' : uploadVideo.type === 'video/quicktime' ? 'mov' : 'mp4';
-        uploadedVideoPath = `${userId}/${Date.now()}-feed-video.${extension}`;
+        uploadedVideoPath = `${userId}/${stamp}-feed-video.${extension}`;
         const {error:videoUploadError}=await supabase.storage.from('status-images').upload(uploadedVideoPath,uploadVideo,{upsert:false,contentType:uploadVideo.type,cacheControl:'3600'});
         if(videoUploadError) throw new Error(`Video upload failed: ${videoUploadError.message}`);
+        if (videoThumbnailBlob) {
+          uploadedThumbnailPath = `${userId}/${stamp}-feed-thumbnail.jpg`;
+          const {error:thumbnailError}=await supabase.storage.from('status-images').upload(uploadedThumbnailPath,videoThumbnailBlob,{upsert:false,contentType:'image/jpeg',cacheControl:'3600'});
+          if (thumbnailError) throw new Error(`Video thumbnail upload failed: ${thumbnailError.message}`);
+        }
       }
-      const {error:insertError}=await supabase.from('user_statuses').insert({user_id:userId,image_path:uploadedPath||null,video_path:uploadedVideoPath||null,media_type:uploadVideo?'video':statusImage?'image':'text',caption,link_url:statusLink.trim()||null});
+      const {error:insertError}=await supabase.from('user_statuses').insert({user_id:userId,image_path:uploadedPath||null,video_path:uploadedVideoPath||null,thumbnail_path:uploadedThumbnailPath||null,music_id:statusMusicId||null,media_type:uploadVideo?'video':statusImage?'image':'text',caption,link_url:statusLink.trim()||null});
       if(insertError)throw new Error(`Could not save your status: ${insertError.message}`);
       uploadedPath=''; uploadedVideoPath='';
-      setStatusComposerOpen(false);setStatusOpen(false);setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusVideo(null);setStatusLinkOpen(false);
+      setStatusComposerOpen(false);setStatusOpen(false);setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusVideo(null);setStatusMusicId('');setStatusLinkOpen(false);
       await loadStatuses();setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
       if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
       setStatusType('success');setStatus(uploadVideo?'Video feed published successfully. It will remain visible for 12 hours.':statusImage?'Feed published successfully. It will remain visible for 12 hours.':'Text feed published successfully. It will remain visible for 12 hours.');
     } catch(error) {
-      if(uploadedPath){try{await supabase.storage.from('status-images').remove([uploadedPath]);}catch{}} if(uploadedVideoPath){try{await supabase.storage.from('status-images').remove([uploadedVideoPath]);}catch{}}
+      if(uploadedPath){try{await supabase.storage.from('status-images').remove([uploadedPath]);}catch{}} if(uploadedVideoPath){try{await supabase.storage.from('status-images').remove([uploadedVideoPath]);}catch{}} if(uploadedThumbnailPath){try{await supabase.storage.from('status-images').remove([uploadedThumbnailPath]);}catch{}}
       setStatusRows(old=>old.filter(row=>row.id!==optimisticId));if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
       setStatusType('error');setStatus(`Status was not published. ${error instanceof Error?error.message:'An unexpected error occurred.'}`);
     } finally {setStatusBusy(false);}
@@ -2261,7 +2324,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     const startIndex = orderedRows.findIndex((row:any)=>String(row.id)===String(statusIdToView));
     if (startIndex < 0) { setStatus('No active feed available.'); setStatusType('error'); return; }
     setStatusViewerItems(orderedRows);
-    setStatusViewerIndex(startIndex);setStatusViewerOpen(true);
+    setStatusViewerIndex(startIndex);setFeedMusicMuted(false);setFeedMusicPlaying(false);setStatusViewerOpen(true);
     void Promise.all(orderedRows.map((row:any)=>loadFeedEngagement(row.id)));
     const selectedRow = orderedRows[startIndex];
     if (selectedRow && selectedRow.user_id !== userId) {
@@ -4894,7 +4957,7 @@ async function playVoiceNote(message: ChatMessage) {
             const photo=(row.media_type==='video'?null:row.image_preview)||(row.image_path?supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl:null); const videoPreview=row.video_path?supabase?.storage.from('status-images').getPublicUrl(row.video_path).data.publicUrl:(row.pending&&row.media_type==='video'?row.image_preview:null);
             const premium=member?.premium_status==='active';
             return <button type="button" className={`rc-campus-feed-row ${isViewed?'is-viewed':'is-unviewed'} ${row.pending?'is-pending':''}`} key={row.id||`own-${row.user_id}`} onClick={()=>row.pending?undefined:row.id?void openStatusViewer(row.id):(setStatusOpen(true),setStatusComposerOpen(true))}>
-              <span className="rc-campus-feed-preview-circle">{videoPreview?<video src={videoPreview} muted playsInline/>:photo?<img src={photo} alt="Feed preview"/>:<span className="rc-campus-text-preview" style={{background:campusTextBackground(String(row.id||row.user_id))}}>{row.caption?.slice(0,70)||<Newspaper size={24}/>}</span>}</span>
+              <span className="rc-campus-feed-preview-circle">{row.video_path&&row.thumbnail_path?<img src={supabase?.storage.from('status-images').getPublicUrl(row.thumbnail_path).data.publicUrl} alt="Video thumbnail"/>:row.video_path&&feedPreviewThumbnailMap[String(row.id)]?<img src={feedPreviewThumbnailMap[String(row.id)]} alt="Video thumbnail"/>:videoPreview?<video src={videoPreview} crossOrigin="anonymous" muted playsInline preload="auto" onLoadedData={e=>{const video=e.currentTarget;const id=String(row.id||'');if(!id||feedPreviewThumbnailCache.current[id])return;try{const canvas=document.createElement('canvas');const scale=Math.min(1,480/Math.max(video.videoWidth||480,video.videoHeight||480));canvas.width=Math.max(1,Math.round((video.videoWidth||480)*scale));canvas.height=Math.max(1,Math.round((video.videoHeight||480)*scale));const context=canvas.getContext('2d');if(!context)return;context.drawImage(video,0,0,canvas.width,canvas.height);const thumbnail=canvas.toDataURL('image/jpeg',0.72);feedPreviewThumbnailCache.current[id]=thumbnail;setFeedPreviewThumbnailMap(old=>({...old,[id]:thumbnail}));}catch{}}}/>:photo?<img src={photo} alt="Feed preview"/>:<span className="rc-campus-text-preview" style={{background:campusTextBackground(String(row.id||row.user_id))}}>{row.caption?.slice(0,70)||<Newspaper size={24}/>}</span>}</span>
               <span className="rc-campus-feed-identity"><strong>@{member?.nickname||'Your Feed'} {premium&&<BadgeCheck className="rc-campus-feed-tick" size={15}/>}</strong><small>{member?.level||'Campus member'}</small>{row.pending&&<small className="rc-campus-feed-pending">Sending…</small>}</span>
               {row.id&&<span className="rc-campus-feed-stats"><span><Eye size={13}/>{feedViewCounts[row.id]||0}</span><span><Heart size={13}/>{feedLikeCounts[row.id]||0}</span><span><MessageSquare size={13}/>{feedCommentCounts[row.id]||0}</span><span><Repeat size={13}/>{feedRepostCounts[row.id]||0}</span></span>}
             </button>;
@@ -4988,7 +5051,7 @@ async function playVoiceNote(message: ChatMessage) {
         >
           {statusViewerItems[statusViewerIndex] && <>
           <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(0, ${feedSwipeOffset}px, 0)`,transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none'}}>
-            {statusViewerItems[statusViewerIndex].video_path ? <video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].video_path).data.publicUrl} autoPlay loop playsInline/> : statusViewerItems[statusViewerIndex].image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[statusViewerIndex].id))}}>{statusViewerItems[statusViewerIndex].caption}</div>}
+            {(() => { const feed = statusViewerItems[statusViewerIndex]; const music = CAMPUS_FEED_MUSIC.find(track => track.id === feed.music_id); return <>{feed.video_path ? <video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(feed.video_path).data.publicUrl} autoPlay loop playsInline muted={Boolean(music)}/> : feed.image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(feed.image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content" style={{background:campusTextBackground(String(feed.id))}}>{feed.caption}</div>}{music && <><audio key={`${feed.id}-${music.id}`} className="rc-feed-music-audio" src={`/music/${music.file}`} autoPlay loop preload="auto" muted={feedMusicMuted} onPlay={()=>setFeedMusicPlaying(true)} onPause={()=>setFeedMusicPlaying(false)}/><div className="rc-feed-music-label"><AudioLines size={14}/><span>{music.title}</span><button type="button" onClick={e=>{e.stopPropagation();const audio=document.querySelector<HTMLAudioElement>('.rc-feed-music-audio');if(!audio)return;if(audio.paused){audio.muted=false;setFeedMusicMuted(false);void audio.play().catch(()=>{});}else{audio.pause();}}}>{feedMusicPlaying?'Pause':'Play'}</button><button type="button" onClick={e=>{e.stopPropagation();const next=!feedMusicMuted;const audio=document.querySelector<HTMLAudioElement>('.rc-feed-music-audio');if(audio)audio.muted=next;setFeedMusicMuted(next);}}>{feedMusicMuted?'Unmute':'Mute'}</button></div></>}</>; })()}
             {(() => { const poster = profiles.find(p => p.id === statusViewerItems[statusViewerIndex].user_id); return <div className="rc-feed-poster"><strong>@{poster?.nickname || 'Member'}</strong><span>{poster?.level || 'Campus member'} · {poster?.department || poster?.college || ''}</span></div>; })()}
             <button type="button" className="rc-status-close" onClick={() => setStatusViewerOpen(false)} aria-label="Close status"><X size={22}/></button>
 
@@ -5023,6 +5086,7 @@ async function playVoiceNote(message: ChatMessage) {
             <input ref={statusVideoInputRef} className="rc-status-file-input" type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e=>{setStatusVideo(e.target.files?.[0]||null);setStatusImage(null);}} />
             <div className="rc-status-media-pickers"><button type="button" className={`rc-status-photo-button ${statusImage ? 'has-image' : ''}`} onClick={()=>statusFileInputRef.current?.click()}><ImagePlus size={22}/><span>{statusImage ? statusImage.name : 'Add a photo'}</span></button><button type="button" className={`rc-status-photo-button ${statusVideo ? 'has-image' : ''}`} onClick={()=>statusVideoInputRef.current?.click()}><Video size={22}/><span>{statusVideo ? statusVideo.name : 'Add a video'}</span></button></div>
             {(statusImage||statusVideo)&&<button type="button" className="rc-status-link-toggle" onClick={()=>{setStatusImage(null);setStatusVideo(null);}}>Remove media</button>}
+            <div className="rc-feed-music-picker"><label htmlFor="rc-feed-music-select"><AudioLines size={17}/> Add background music</label><select id="rc-feed-music-select" value={statusMusicId} onChange={e=>setStatusMusicId(e.target.value)}><option value="">No music</option>{CAMPUS_FEED_MUSIC.map(track=><option key={track.id} value={track.id}>{track.title} · {track.genre}</option>)}</select>{statusMusicId && (()=>{const track=CAMPUS_FEED_MUSIC.find(item=>item.id===statusMusicId);return track?<div className="rc-feed-music-preview"><span><strong>{track.title}</strong><small>{track.genre} · 30 seconds · loops in feed</small></span><audio controls preload="none" src={`/music/${track.file}`}/></div>:null;})()}<small>Choose a 30-second original instrumental loop. It works with video, image and text feeds.</small></div>
             <label className="rc-status-caption-field">{statusImage||statusVideo?'Caption':'Text feed'}<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value.slice(0,1000))} maxLength={1000} placeholder={statusImage||statusVideo?'Write a caption…':'Write your Campus Feed (up to 1,000 characters)…'} required/><small>{statusCaption.length}/1,000 characters</small></label>
             <button type="button" className={`rc-status-link-toggle ${statusLinkOpen || statusLink ? 'active' : ''}`} onClick={()=>setStatusLinkOpen(v=>!v)}><Link2 size={18}/>{statusLink ? 'Edit link' : 'Add link'}</button>
             {statusLinkOpen && <label className="rc-status-link-field">Link<input type="url" value={statusLink} onChange={e=>setStatusLink(e.target.value)} placeholder="https://example.com"/></label>}
@@ -7453,6 +7517,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-market-composer-tag-copy strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .rc-market-composer-tag-copy span{font-size:12px;color:#fff}
       .rc-market-composer-tag>button{border:0;background:transparent;color:#aaa;padding:7px}
+      .rc-feed-music-picker{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(39,133,255,.28);border-radius:13px;background:rgba(3,9,22,.72);color:#fff}.rc-feed-music-picker>label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:750;color:#facc15}.rc-feed-music-picker select{width:100%;min-height:42px;padding:9px 11px;border:1px solid rgba(148,163,184,.28);border-radius:9px;background:#080e1b;color:#fff}.rc-feed-music-picker>small{font-size:11px;line-height:1.4;color:#aeb8c8}.rc-feed-music-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.rc-feed-music-preview>span{display:flex;flex-direction:column;gap:3px}.rc-feed-music-preview strong{font-size:12px}.rc-feed-music-preview small{font-size:10px;color:#aeb8c8}.rc-feed-music-preview audio{width:min(100%,220px);height:34px}.rc-feed-music-audio{display:none!important}.rc-feed-music-label{position:absolute;right:76px;bottom:22px;z-index:8;display:flex;align-items:center;gap:6px;max-width:calc(100% - 110px);padding:7px 9px;border:1px solid rgba(250,204,21,.32);border-radius:999px;background:rgba(0,0,0,.7);color:#facc15;font-size:11px;pointer-events:auto}.rc-feed-music-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc-feed-music-label button{border:0;border-left:1px solid rgba(255,255,255,.2);padding:0 0 0 7px;background:transparent;color:#fff;font-size:10px}
       .rc-status-media-pickers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
       .rc-status-media-pickers .rc-status-photo-button{min-width:0}
       .rc-status-video{object-fit:contain!important;background:#000!important}
