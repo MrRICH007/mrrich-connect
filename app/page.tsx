@@ -2066,6 +2066,48 @@ const voiceChunksRef = useRef<Blob[]>([]);
     return () => { window.clearInterval(refresh); if (channel) void supabase?.removeChannel(channel); };
   }, [userId, tab, loadStatuses]);
 
+  async function trimCampusVideoTo30Seconds(file: File): Promise<File> {
+    const objectUrl = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.preload = 'auto';
+    video.playsInline = true;
+    video.src = objectUrl;
+    video.style.position = 'fixed';
+    video.style.width = '1px';
+    video.style.height = '1px';
+    video.style.opacity = '0';
+    video.style.pointerEvents = 'none';
+    document.body.appendChild(video);
+    const cleanup = () => { video.pause(); video.removeAttribute('src'); video.load(); video.remove(); URL.revokeObjectURL(objectUrl); };
+    try {
+      await new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error('This video could not be opened. Please choose another video.'));
+      });
+      if (!Number.isFinite(video.duration) || video.duration <= 30) return file;
+      const capture = (video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream }).captureStream || (video as HTMLVideoElement & { mozCaptureStream?: () => MediaStream }).mozCaptureStream;
+      if (!capture || typeof MediaRecorder === 'undefined') throw new Error('Your browser cannot trim this video automatically. Please choose a video that is already 30 seconds or shorter.');
+      const stream = capture.call(video);
+      const mimeType = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) { stream.getTracks().forEach(track => track.stop()); throw new Error('Your browser cannot export the trimmed video. Please choose a video that is already 30 seconds or shorter.'); }
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks: BlobPart[] = [];
+      const trimmedBlob = await new Promise<Blob>((resolve, reject) => {
+        recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        recorder.onerror = () => reject(new Error('The video could not be trimmed. Please try another video.'));
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+        video.ontimeupdate = () => { if (video.currentTime >= 30 && recorder.state === 'recording') { video.pause(); recorder.stop(); } };
+        video.onended = () => { if (recorder.state === 'recording') recorder.stop(); };
+        recorder.start(250);
+        void video.play().catch(() => { if (recorder.state === 'recording') recorder.stop(); reject(new Error('The video could not be played for trimming. Please choose another video.')); });
+      });
+      stream.getTracks().forEach(track => track.stop());
+      if (!trimmedBlob.size) throw new Error('The trimmed video was empty. Please try another video.');
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'campus-feed-video';
+      return new File([trimmedBlob], `${baseName}-30s.webm`, { type: mimeType, lastModified: Date.now() });
+    } finally { cleanup(); }
+  }
+
   async function publishStatus() {
     if (!supabase || !userId) { setStatus('Please sign in before publishing a status.'); setStatusType('error'); return; }
     const caption = statusCaption.trim();
@@ -2076,10 +2118,15 @@ const voiceChunksRef = useRef<Blob[]>([]);
     }
     if (statusVideo && (!['video/mp4','video/webm','video/quicktime'].includes(statusVideo.type) || statusVideo.size > 50 * 1024 * 1024)) { setStatus('Choose an MP4, WebM or MOV video no larger than 50 MB.'); setStatusType('error'); return; }
     if (statusImage && statusVideo) { setStatus('Choose either a photo or a video, not both.'); setStatusType('error'); return; }
+    let uploadVideo: File | null = statusVideo;
+    if (uploadVideo) {
+      try { uploadVideo = await trimCampusVideoTo30Seconds(uploadVideo); }
+      catch (error: any) { setStatus(error?.message || 'Could not trim this video to 30 seconds.'); setStatusType('error'); return; }
+    }
     setStatusBusy(true);
     const optimisticId = `pending-${Date.now()}`;
-    const optimisticPreview = statusImage ? URL.createObjectURL(statusImage) : statusVideo ? URL.createObjectURL(statusVideo) : null;
-    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,video_path:null,media_type:statusVideo?'video':statusImage?'image':'text',image_preview:optimisticPreview,caption,link_url:statusLink.trim()||null,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
+    const optimisticPreview = statusImage ? URL.createObjectURL(statusImage) : uploadVideo ? URL.createObjectURL(uploadVideo) : null;
+    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,video_path:null,media_type:uploadVideo?'video':statusImage?'image':'text',image_preview:optimisticPreview,caption,link_url:statusLink.trim()||null,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
     let uploadedPath = '';
     let uploadedVideoPath = '';
     try {
@@ -2103,19 +2150,19 @@ const voiceChunksRef = useRef<Blob[]>([]);
         const {error:uploadError}=await supabase.storage.from('status-images').upload(path,uploadFile,{upsert:false,contentType:uploadFile.type,cacheControl:'3600'});
         if(uploadError)throw new Error(`Picture upload failed: ${uploadError.message}`);
       }
-      if (statusVideo) {
-        const extension = statusVideo.type === 'video/webm' ? 'webm' : statusVideo.type === 'video/quicktime' ? 'mov' : 'mp4';
+      if (uploadVideo) {
+        const extension = uploadVideo.type.startsWith('video/webm') ? 'webm' : uploadVideo.type === 'video/quicktime' ? 'mov' : 'mp4';
         uploadedVideoPath = `${userId}/${Date.now()}-feed-video.${extension}`;
-        const {error:videoUploadError}=await supabase.storage.from('status-images').upload(uploadedVideoPath,statusVideo,{upsert:false,contentType:statusVideo.type,cacheControl:'3600'});
+        const {error:videoUploadError}=await supabase.storage.from('status-images').upload(uploadedVideoPath,uploadVideo,{upsert:false,contentType:uploadVideo.type,cacheControl:'3600'});
         if(videoUploadError) throw new Error(`Video upload failed: ${videoUploadError.message}`);
       }
-      const {error:insertError}=await supabase.from('user_statuses').insert({user_id:userId,image_path:uploadedPath||null,video_path:uploadedVideoPath||null,media_type:statusVideo?'video':statusImage?'image':'text',caption,link_url:statusLink.trim()||null});
+      const {error:insertError}=await supabase.from('user_statuses').insert({user_id:userId,image_path:uploadedPath||null,video_path:uploadedVideoPath||null,media_type:uploadVideo?'video':statusImage?'image':'text',caption,link_url:statusLink.trim()||null});
       if(insertError)throw new Error(`Could not save your status: ${insertError.message}`);
       uploadedPath=''; uploadedVideoPath='';
       setStatusComposerOpen(false);setStatusOpen(false);setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusVideo(null);setStatusLinkOpen(false);
       await loadStatuses();setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
       if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
-      setStatusType('success');setStatus(statusVideo?'Video feed published successfully. It will remain visible for 12 hours.':statusImage?'Feed published successfully. It will remain visible for 12 hours.':'Text feed published successfully. It will remain visible for 12 hours.');
+      setStatusType('success');setStatus(uploadVideo?'Video feed published successfully. It will remain visible for 12 hours.':statusImage?'Feed published successfully. It will remain visible for 12 hours.':'Text feed published successfully. It will remain visible for 12 hours.');
     } catch(error) {
       if(uploadedPath){try{await supabase.storage.from('status-images').remove([uploadedPath]);}catch{}} if(uploadedVideoPath){try{await supabase.storage.from('status-images').remove([uploadedVideoPath]);}catch{}}
       setStatusRows(old=>old.filter(row=>row.id!==optimisticId));if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
@@ -4941,7 +4988,7 @@ async function playVoiceNote(message: ChatMessage) {
         >
           {statusViewerItems[statusViewerIndex] && <>
           <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(0, ${feedSwipeOffset}px, 0)`,transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none'}}>
-            {statusViewerItems[statusViewerIndex].video_path ? <video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].video_path).data.publicUrl} autoPlay muted playsInline/> : statusViewerItems[statusViewerIndex].image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[statusViewerIndex].id))}}>{statusViewerItems[statusViewerIndex].caption}</div>}
+            {statusViewerItems[statusViewerIndex].video_path ? <video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].video_path).data.publicUrl} autoPlay loop playsInline/> : statusViewerItems[statusViewerIndex].image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[statusViewerIndex].id))}}>{statusViewerItems[statusViewerIndex].caption}</div>}
             {(() => { const poster = profiles.find(p => p.id === statusViewerItems[statusViewerIndex].user_id); return <div className="rc-feed-poster"><strong>@{poster?.nickname || 'Member'}</strong><span>{poster?.level || 'Campus member'} · {poster?.department || poster?.college || ''}</span></div>; })()}
             <button type="button" className="rc-status-close" onClick={() => setStatusViewerOpen(false)} aria-label="Close status"><X size={22}/></button>
 
@@ -5982,6 +6029,9 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-public-profile-card h2 { display:flex; align-items:center; margin:4px 0; font-size:22px; }.rc-public-profile-card p { margin:0; color:#cbd5e1; font-size:13px; }.rc-public-profile-bio { width:100%; margin:7px 0; padding:12px; box-sizing:border-box; border-radius:12px; background:rgba(148,163,184,.08); color:#e2e8f0; white-space:pre-wrap; line-height:1.5; }.rc-public-profile-hours { display:flex; flex-direction:column; gap:3px; margin:6px 0 10px; }.rc-public-profile-hours strong { color:#93c5fd; }.rc-public-profile-hours span { color:#94a3b8; font-size:12px; }
       @media (max-width:800px) { .rc-floating-announcements { bottom:calc(88px + env(safe-area-inset-bottom)); } }
 
+      body:has(.rc-status-screen) .rc-bottom-nav,body:has(.rc-status-screen) .rc-feed-add-fab{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+      .rc-feed-poster-avatar{width:46px!important;height:46px!important;min-width:46px!important;flex:0 0 46px!important;display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:50%!important;clip-path:circle(50%)!important}
+      .rc-feed-poster-avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
       .rc-feed-add-fab-static{position:fixed!important;left:16px!important;right:auto!important;bottom:calc(88px + env(safe-area-inset-bottom) + 10px)!important;top:auto!important;z-index:2147483000!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important;transform:none!important;animation:none!important;}
       .rc-floating-premium-icon{position:fixed!important;right:21px!important;bottom:calc(88px + env(safe-area-inset-bottom) + 64px)!important;z-index:71!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:14px!important;}
       .rc-floating-premium-icon svg{margin:0!important;}
