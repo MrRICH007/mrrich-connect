@@ -916,11 +916,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [feedRepostCounts, setFeedRepostCounts] = useState<Record<string, number>>({});
   const [feedHeartBurst, setFeedHeartBurst] = useState(false);
   const feedHeartTimer = useRef<number | null>(null);
-  const feedTapRef = useRef<{at:number;index:number;x:number}|null>(null);
-  const feedSuppressTapRef = useRef(false);
+  const feedTapRef = useRef<{at:number;index:number;x:number;y:number}|null>(null);
+  const feedTapTimerRef = useRef<number | null>(null);
   const [statusPaused, setStatusPaused] = useState(false);
-  const [statusRemainingMs, setStatusRemainingMs] = useState(5000);
-  const [statusProgressRun, setStatusProgressRun] = useState(0);
   const [feedSwipeOffset, setFeedSwipeOffset] = useState(0);
   const [feedSwipeTargetIndex, setFeedSwipeTargetIndex] = useState<number | null>(null);
   const [feedSwipeDirection, setFeedSwipeDirection] = useState<-1 | 1>(-1);
@@ -939,9 +937,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [feedActionBusy, setFeedActionBusy] = useState(false);
   const feedTouchStart = useRef<{x:number;y:number}|null>(null);
   const feedSwipeTargetRef = useRef<number|null>(null);
-  const statusStartedAt = useRef<number>(0);
   const sharedFeedHandledRef = useRef(false);
-  const statusTimer = useRef<number | null>(null);
   const [marketplaceOpen, setMarketplaceOpen] = useState(false);
   const [marketplaceListings, setMarketplaceListings] = useState<any[]>([]);
   const [marketplaceLoading, setMarketplaceLoading] = useState(false);
@@ -2128,8 +2124,6 @@ const voiceChunksRef = useRef<Blob[]>([]);
   }
   useEffect(() => {
     if (!statusViewerOpen) return;
-    setStatusRemainingMs(5000);
-    setStatusProgressRun(run => run + 1);
     const item = statusViewerItems[statusViewerIndex];
     if (item?.id && userId && item.user_id !== userId && supabase) {
       if (!viewedFeedIds.includes(String(item.id))) {
@@ -2160,7 +2154,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     // transitions mount the incoming layer on the opposite side of the viewer,
     // then move both layers together in the selected direction.
     const continuingGesture = feedSwipeTargetRef.current === targetIndex && Math.abs(feedSwipeOffset) > 0;
-    const destination = direction < 0 ? -window.innerWidth : window.innerWidth;
+    const destination = direction < 0 ? -window.innerHeight : window.innerHeight;
     setFeedSwipeDirection(direction);
     feedSwipeTargetRef.current = targetIndex;
     setFeedSwipeTargetIndex(targetIndex);
@@ -2184,55 +2178,25 @@ const voiceChunksRef = useRef<Blob[]>([]);
       setFeedSwipeAnimating(false);
       feedSwipeTargetRef.current = null;
       feedSwipeSettleTimer.current = null;
-      setStatusRemainingMs(5000);
       setStatusPaused(false);
     }, 270);
   }
 
-  useEffect(() => {
-    if (!statusViewerOpen || statusPaused || statusViewerItems.length < 1 || statusViewerItems[statusViewerIndex]?.video_path) return;
-    statusStartedAt.current = Date.now();
-    statusTimer.current = window.setTimeout(() => {
-      statusTimer.current = null;
-      const current = statusViewerItems[statusViewerIndex];
-      const next = statusViewerItems[statusViewerIndex + 1];
-      if (!current) { setStatusViewerOpen(false); return; }
-      if (!next) { setStatusViewerOpen(false); return; }
-
-      // Every post is an independent slide, even when consecutive posts belong to the same author.
-      beginFeedSwipeTransition(statusViewerIndex + 1, -1);
-    }, Math.max(0, statusRemainingMs));
-    return () => {
-      if (statusTimer.current !== null) {
-        window.clearTimeout(statusTimer.current);
-        statusTimer.current = null;
-      }
-    };
-  }, [statusViewerOpen, statusPaused, statusViewerIndex, statusViewerItems, statusRemainingMs, userId]);
 
   function pauseStatusViewer() {
-    if (!statusViewerOpen || statusPaused) return;
-    if (statusTimer.current !== null) {
-      window.clearTimeout(statusTimer.current);
-      statusTimer.current = null;
-    }
-    const elapsed = Math.max(0, Date.now() - statusStartedAt.current);
-    setStatusRemainingMs(remaining => Math.max(0, remaining - elapsed));
+    if (!statusViewerOpen) return;
+    const video = document.querySelector<HTMLVideoElement>('.rc-status-viewer .rc-feed-slide-layer:not(.rc-feed-swipe-preview) video');
+    if (video && !video.paused) video.pause();
     setStatusPaused(true);
   }
 
   function resumeStatusViewer() {
-    if (!statusPaused) return;
+    const video = document.querySelector<HTMLVideoElement>('.rc-status-viewer .rc-feed-slide-layer:not(.rc-feed-swipe-preview) video');
+    if (video && video.paused) void video.play().catch(() => {});
     setStatusPaused(false);
   }
 
-  function moveStatusViewer(direction: -1 | 1) {
-    const current = statusViewerItems[statusViewerIndex];
-    if (!current) return;
-    const next = statusViewerIndex + direction;
-    if (next < 0 || next >= statusViewerItems.length) return;
-    beginFeedSwipeTransition(next, direction);
-  }
+
   async function openStatusViewer(statusIdToView: string) {
     if (!supabase || !userId) return;
     // The feed already contains the rows permitted by RLS. Re-querying here
@@ -4927,7 +4891,7 @@ async function playVoiceNote(message: ChatMessage) {
 
 
 
-    {userId && !selectedConversation && !marketplaceOpen && tab !== 'Feed' && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium' && item.name !== 'Requests').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { if (tab === item.name) return; if (pageSwipeStageRef.current) { pageSwipeStageRef.current.style.transition = 'none'; pageSwipeStageRef.current.style.transform = ''; } setPageSwipeAnimating(false); setPageSwipeOffset(0); setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
+    {userId && !selectedConversation && !marketplaceOpen && <nav className="rc-bottom-nav" aria-label="Main navigation">{NAV_ITEMS.filter(item => item.name !== 'Premium' && item.name !== 'Requests').map(item => <button key={item.name} className={`rc-bottom-item ${tab === item.name ? 'active' : ''}`} onClick={() => { if (tab === item.name) return; if (pageSwipeStageRef.current) { pageSwipeStageRef.current.style.transition = 'none'; pageSwipeStageRef.current.style.transform = ''; } setPageSwipeAnimating(false); setPageSwipeOffset(0); setTab(item.name); setShowProfile(false); setShowGroup(false); setShowEmojiPicker(false); }}><span className="rc-bottom-icon"><item.icon size={24} strokeWidth={tab === item.name ? 2.5 : 2}/>{item.name === 'Requests' && requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}{item.name === 'Messages' && Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 0 && <i className="rc-nav-badge">{Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0) > 99 ? '99+' : Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0)}</i>}</span><span className="rc-bottom-label">{item.name === 'My Profile' ? 'Profile' : item.name}</span></button>)}</nav>}
 
     {userId && !selectedConversation && !showProfile && !showGroup && !showEmojiPicker && !marketplaceOpen && tab !== 'Feed' && !inviteOpen && <div className="rc-features-wrap" style={invitePosition ? { left: invitePosition.x, top: invitePosition.y, right: 'auto', bottom: 'auto' } : undefined}>
       <button type="button" className="rc-features-button" onPointerDown={e => { inviteWasDragged.current=false; const r=e.currentTarget.getBoundingClientRect(); inviteDrag.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:invitePosition?.x??r.left,originY:invitePosition?.y??r.top}; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e=>{const d=inviteDrag.current;if(!d||d.pointerId!==e.pointerId)return;if(Math.abs(e.clientX-d.startX)>5||Math.abs(e.clientY-d.startY)>5)inviteWasDragged.current=true;const r=e.currentTarget.getBoundingClientRect();const minY=Math.min(220,Math.max(8,window.innerHeight-r.height-8));setInvitePosition({x:Math.max(8,Math.min(window.innerWidth-r.width-8,d.originX+e.clientX-d.startX)),y:Math.max(minY,Math.min(window.innerHeight-r.height-8,d.originY+e.clientY-d.startY))});}} onPointerUp={e=>{if(inviteDrag.current?.pointerId===e.pointerId)inviteDrag.current=null;}} onPointerCancel={()=>{inviteDrag.current=null;}} onClick={()=>{if(inviteWasDragged.current){inviteWasDragged.current=false;return;}setFeaturesMenuOpen(v=>!v);}} aria-label="Open Features menu" aria-expanded={featuresMenuOpen}><Sparkles size={22}/>{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount>99?'99+':unreadAnnouncementCount}</i>}</button>
@@ -4964,27 +4928,24 @@ async function playVoiceNote(message: ChatMessage) {
         <section
           className={`rc-status-viewer ${statusPaused ? 'is-paused' : ''}`}
           onClick={e => e.stopPropagation()}
-          onDoubleClick={e => { if ((e.target as HTMLElement).closest('.rc-feed-actions,.rc-status-close,.rc-status-visit-link')) return; const item=statusViewerItems[statusViewerIndex]; if(item){ showFeedHeart(); if(!feedLikedIds.includes(item.id)) void likeFeedStatus(item.id); } }}
+          onDoubleClick={e => { if ((e.target as HTMLElement).closest('.rc-feed-actions,.rc-status-close,.rc-status-visit-link,button,a')) return; const item=statusViewerItems[statusViewerIndex]; if(item){ showFeedHeart(); if(!feedLikedIds.includes(item.id)) void likeFeedStatus(item.id); } }}
           onPointerDown={e => { if (e.pointerType !== 'touch') pauseStatusViewer(); }}
           onPointerUp={e => { if (e.pointerType !== 'touch') resumeStatusViewer(); }}
           onPointerCancel={e => { if (e.pointerType !== 'touch') resumeStatusViewer(); }}
           onContextMenu={e => e.preventDefault()}
-          onTouchStart={e=>{const t=e.touches[0];const now=Date.now();const previousTap=feedTapRef.current;const tapTarget=e.target as HTMLElement;if(tapTarget.closest('.rc-feed-actions,.rc-status-close,.rc-status-visit-link,video,button,a')){feedTouchStart.current=null;return;}if(previousTap&&now-previousTap.at<320&&Math.abs(t.clientX-previousTap.x)<48){const likedItem=statusViewerItems[previousTap.index];feedSuppressTapRef.current=true;feedTapRef.current=null;feedTouchStart.current=null;setStatusViewerIndex(previousTap.index);showFeedHeart();if(likedItem&&!feedLikedIds.includes(likedItem.id))void likeFeedStatus(likedItem.id);pauseStatusViewer();return;}feedTapRef.current={at:now,index:statusViewerIndex,x:t.clientX};feedTouchStart.current={x:t.clientX,y:t.clientY};feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);pauseStatusViewer();}}
-          onTouchMove={e=>{const start=feedTouchStart.current;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.touches[0];const dx=t.clientX-start.x;const dy=t.clientY-start.y;if(Math.abs(dx)<Math.abs(dy)*1.15)return;e.preventDefault();setFeedSwipeDirection(dx<0?-1:1);const target=Math.max(0,Math.min(statusViewerItems.length-1,statusViewerIndex+(dx<0?1:-1)));if(target===statusViewerIndex){feedSwipeTargetRef.current=null;setFeedSwipeTargetIndex(null);setFeedSwipeOffset(0);return;}feedSwipeTargetRef.current=target;setFeedSwipeTargetIndex(target);setFeedSwipeOffset(Math.max(-window.innerWidth,Math.min(window.innerWidth,dx)));}}
-          onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start)return;const t=e.changedTouches[0];const dx=t.clientX-start.x;const dy=t.clientY-start.y;const target=feedSwipeTargetRef.current;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.2||target===null||target===undefined){feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();return;}beginFeedSwipeTransition(target,dx<0?-1:1);}}
-          onTouchCancel={()=>{feedTouchStart.current=null;feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();}}
+          onTouchStart={e=>{const t=e.touches[0];const target=e.target as HTMLElement;if(target.closest('.rc-feed-actions,.rc-status-close,.rc-status-visit-link,button,a')){feedTouchStart.current=null;return;}feedTouchStart.current={x:t.clientX,y:t.clientY};feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);}}
+          onTouchMove={e=>{const start=feedTouchStart.current;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.touches[0];const dx=t.clientX-start.x;const dy=t.clientY-start.y;if(Math.abs(dy)<Math.abs(dx)*1.15)return;e.preventDefault();const direction: -1|1=dy<0?-1:1;setFeedSwipeDirection(direction);const target=Math.max(0,Math.min(statusViewerItems.length-1,statusViewerIndex+(dy<0?1:-1)));if(target===statusViewerIndex){feedSwipeTargetRef.current=null;setFeedSwipeTargetIndex(null);setFeedSwipeOffset(0);return;}feedSwipeTargetRef.current=target;setFeedSwipeTargetIndex(target);setFeedSwipeOffset(Math.max(-window.innerHeight,Math.min(window.innerHeight,dy)));}}
+          onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start)return;const t=e.changedTouches[0];const dx=t.clientX-start.x;const dy=t.clientY-start.y;const target=feedSwipeTargetRef.current;if(Math.abs(dy)>=65&&Math.abs(dy)>Math.abs(dx)*1.15&&target!==null&&target!==undefined){if(feedTapTimerRef.current!==null){window.clearTimeout(feedTapTimerRef.current);feedTapTimerRef.current=null;}feedTapRef.current=null;beginFeedSwipeTransition(target,dy<0?-1:1);return;}feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);if(Math.abs(dx)>12||Math.abs(dy)>12)return;const now=Date.now();const previous=feedTapRef.current;const item=statusViewerItems[statusViewerIndex];if(previous&&now-previous.at<320&&Math.hypot(t.clientX-previous.x,t.clientY-previous.y)<52){if(feedTapTimerRef.current!==null)window.clearTimeout(feedTapTimerRef.current);feedTapTimerRef.current=null;feedTapRef.current=null;if(item){showFeedHeart();if(!feedLikedIds.includes(item.id))void likeFeedStatus(item.id);}return;}feedTapRef.current={at:now,index:statusViewerIndex,x:t.clientX,y:t.clientY};if(feedTapTimerRef.current!==null)window.clearTimeout(feedTapTimerRef.current);feedTapTimerRef.current=window.setTimeout(()=>{feedTapTimerRef.current=null;feedTapRef.current=null;const video=document.querySelector<HTMLVideoElement>('.rc-status-viewer .rc-feed-slide-layer:not(.rc-feed-swipe-preview) video');if(video){if(video.paused){void video.play().catch(()=>{});setStatusPaused(false);}else{video.pause();setStatusPaused(true);}}},320);}}
+          onTouchCancel={()=>{feedTouchStart.current=null;feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);}}
           aria-label="Status viewer"
         >
           {statusViewerItems[statusViewerIndex] && <>
-          <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(${feedSwipeOffset}px, 0, 0)`,transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none'}}>
-            {statusViewerItems[statusViewerIndex].video_path ? <video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].video_path).data.publicUrl} autoPlay muted playsInline controls onEnded={()=>{if(statusViewerIndex+1<statusViewerItems.length)beginFeedSwipeTransition(statusViewerIndex+1,-1);else setStatusViewerOpen(false);}}/> : statusViewerItems[statusViewerIndex].image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[statusViewerIndex].id))}}>{statusViewerItems[statusViewerIndex].caption}</div>}
-            <div className="rc-status-progress-track rc-feed-progress-track" aria-hidden="true">
-              <span className="rc-feed-progress-segment"><i className="is-current" key={`${statusViewerItems[statusViewerIndex].id}-${statusProgressRun}`} style={{animationDuration:'5000ms',animationPlayState:statusPaused?'paused':'running'}}/></span>
-            </div>
+          <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(0, ${feedSwipeOffset}px, 0)`,transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none'}}>
+            {statusViewerItems[statusViewerIndex].video_path ? <video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].video_path).data.publicUrl} autoPlay muted playsInline/> : statusViewerItems[statusViewerIndex].image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[statusViewerIndex].id))}}>{statusViewerItems[statusViewerIndex].caption}</div>}
             {(() => { const poster = profiles.find(p => p.id === statusViewerItems[statusViewerIndex].user_id); return <div className="rc-feed-poster"><strong>@{poster?.nickname || 'Member'}</strong><span>{poster?.level || 'Campus member'} · {poster?.department || poster?.college || ''}</span></div>; })()}
             <button type="button" className="rc-status-close" onClick={() => setStatusViewerOpen(false)} aria-label="Close status"><X size={22}/></button>
-            <button type="button" className="rc-status-tap-zone previous" aria-label="Previous status" onClick={() => {if(feedSuppressTapRef.current){feedSuppressTapRef.current=false;return;}moveStatusViewer(-1);}}/>
-            <button type="button" className="rc-status-tap-zone next" aria-label="Next status" onClick={() => {if(feedSuppressTapRef.current){feedSuppressTapRef.current=false;return;}moveStatusViewer(1);}}/>
+
+
             {feedHeartBurst && <div className="rc-feed-heart-burst" aria-hidden="true"><Heart size={92} fill="#2785ff" color="#2785ff" strokeWidth={1.5}/></div>}
             {(statusViewerItems[statusViewerIndex].image_path || statusViewerItems[statusViewerIndex].video_path) && <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>}
             <div className="rc-feed-actions" onPointerDown={e=>e.stopPropagation()}>
@@ -4996,7 +4957,7 @@ async function playVoiceNote(message: ChatMessage) {
             </div>
             {statusViewerItems[statusViewerIndex].link_url && <a className="rc-status-visit-link" href={statusViewerItems[statusViewerIndex].link_url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Visit Link</a>}
           </div>
-          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(${feedSwipeOffset+(feedSwipeDirection<0?window.innerWidth:-window.innerWidth)}px, 0, 0)`}} aria-hidden="true">{statusViewerItems[feedSwipeTargetIndex].video_path?<video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].video_path).data.publicUrl} muted playsInline loop/>:statusViewerItems[feedSwipeTargetIndex].image_path?<img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/>:<div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[feedSwipeTargetIndex].id))}}>{statusViewerItems[feedSwipeTargetIndex].caption}</div>}</div>}
+          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(0, ${feedSwipeOffset+(feedSwipeDirection<0?window.innerHeight:-window.innerHeight)}px, 0)`}} aria-hidden="true">{statusViewerItems[feedSwipeTargetIndex].video_path?<video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].video_path).data.publicUrl} muted playsInline loop/>:statusViewerItems[feedSwipeTargetIndex].image_path?<img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/>:<div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[feedSwipeTargetIndex].id))}}>{statusViewerItems[feedSwipeTargetIndex].caption}</div>}</div>}
           </>}
         </section>
       </div>,
@@ -7446,6 +7407,12 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-status-media-pickers .rc-status-photo-button{min-width:0}
       .rc-status-video{object-fit:contain!important;background:#000!important}
       .rc-campus-feed-preview-circle video{width:100%;height:100%;object-fit:cover}
+      .rc-feed-fullscreen .rc-bottom-nav{display:flex!important;z-index:2147483646!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+      .rc-feed-fullscreen .rc-swipe-viewport{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+      .rc-feed-fullscreen .rc-tab-panel{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+      .rc-status-viewer{touch-action:none!important;overscroll-behavior:contain!important}
+      .rc-status-tap-zone{display:none!important;pointer-events:none!important}
+
       /* Campus Feed classic horizontal row: circular preview, identity and engagement. */
       .rc-campus-feed-list{width:100%!important;max-width:none!important;display:flex!important;flex-direction:column!important;gap:0!important;padding:8px 0 90px!important;background:#000!important}
       .rc-campus-feed-row{width:100%!important;min-height:92px!important;display:flex!important;align-items:center!important;gap:12px!important;padding:10px 14px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;background:transparent!important;color:#fff!important;text-align:left!important;box-shadow:none!important}
