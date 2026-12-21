@@ -13,8 +13,7 @@ import {
   Bell, Crown, Hash, Heart, MessageSquare, Repeat, Newspaper, LogIn, LogOut, MessageCircle, Search, ShieldCheck,
   Users, UserRound, Wifi, Pencil, Plus, Send, Smile, ArrowLeft, RefreshCw,
   X, Sparkles, Zap, ArrowDown, Store, Settings, CircleDot, Check, Megaphone, BadgeCheck,
-  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download, Phone, Eye, ChevronLeft, ChevronRight, Smartphone, Shirt, BookOpen, Utensils, Home as HomeIcon, BriefcaseBusiness, Grid3X3
-} from 'lucide-react';
+  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download, Phone, Eye, ChevronLeft, ChevronRight, Smartphone, Shirt, BookOpen, Utensils, Home as HomeIcon, BriefcaseBusiness, Grid3X3, Video} from 'lucide-react';
 const NIGERIAN_SCHOOLS = [
   'Abia State University','Abubakar Tafawa Balewa University','Achievers University','Adekunle Ajasin University','Adeleke University','Admiralty University of Nigeria','Ahmadu Bello University','Ajayi Crowther University','Akwa Ibom State University','Al-Hikmah University','Ambrose Alli University','American University of Nigeria','Anchor University','Arthur Jarvis University','Atiba University','Augustine University','Babcock University','Bauchi State University','Bayero University Kano','Baze University','Bells University of Technology','Benson Idahosa University','Benue State University','Bingham University','Bowen University','Caleb University','Caritas University','Chrisland University','Christopher University','Clifford University','Coal City University','Covenant University','Crawford University','Crescent University','Delta State University','Dennis Osadebay University','Dominican University','Ebonyi State University','Edo State University Uzairue','Edwin Clark University','Ekiti State University','Elizade University','Evangel University','Federal University Gashua','Federal University Of Petroleum Resources, Effurun (FUPRE)','Federal University Gusau','Federal University Kashere','Federal University Lafia','Federal University Lokoja','Federal University Otuoke','Federal University Oye-Ekiti','Federal University of Agriculture Abeokuta','Federal University of Technology Akure','Federal University of Technology Minna','Federal University of Technology Owerri','Federal University Dutse','Federal University Birnin Kebbi','Federal University Dutsin-Ma','Federal University Wukari','Fountain University','Godfrey Okoye University','Gombe State University','Gregory University','Hallmark University','Hezekiah University','Ibrahim Badamasi Babangida University','Igbinedion University','Ignatius Ajuru University of Education','Imo State University','Joseph Ayo Babalola University','Kaduna State University','Kano University of Science and Technology','Kebbi State University of Science and Technology','Kings University','Kogi State University','KolaDaisi University','Kwara State University','Lagos State University','Lagos State University of Education','Landmark University','Lead City University','Madonna University','McPherson University','Michael and Cecilia Ibru University','Michael Okpara University of Agriculture','Modibbo Adama University','Mountain Top University','Nasarawa State University','National Open University of Nigeria','Niger Delta University','Nigerian Army University Biu','Nigerian Defence Academy','Nile University of Nigeria','Nnamdi Azikiwe University','Northwest University Kano','Novena University','Obafemi Awolowo University','Oduduwa University','Olabisi Onabanjo University','Ondo State University of Medical Sciences','Osun State University','Pan-Atlantic University','Paul University','Plateau State University','Redeemer’s University','Renaissance University','Rhema University','Ritman University','Rivers State University','Salem University','Samuel Adegboyega University','Skyline University Nigeria','Sokoto State University','Southwestern University Nigeria','Spiritan University','Summit University','Tai Solarin University of Education','Tansian University','Taraba State University','The University of Africa Toru-Orua','Thomas Adewumi University','Umaru Musa Yar’Adua University','University of Abuja','University of Benin','University of Calabar','University of Cross River State','University of Ibadan','University of Ilorin','University of Jos','University of Lagos','University of Maiduguri','University of Mkar','University of Nigeria Nsukka','University of Port Harcourt','University of Uyo','Usmanu Danfodiyo University','Veritas University','Wellspring University','Wesley University','Western Delta University','Yobe State University','Adamawa State Polytechnic','Auchi Polytechnic','Abia State Polytechnic','Abubakar Tatari Ali Polytechnic','Akanu Ibiam Federal Polytechnic Unwana','Akwa Ibom State Polytechnic','Benue State Polytechnic','Delta State Polytechnic Otefe-Oghara','Delta State Polytechnic Ogwashi-Uku','Edo State Polytechnic Usen','Federal Polytechnic Ado-Ekiti','Federal Polytechnic Bauchi','Federal Polytechnic Bida','Federal Polytechnic Damaturu','Federal Polytechnic Ede','Federal Polytechnic Idah','Federal Polytechnic Ilaro','Federal Polytechnic Kaura Namoda','Federal Polytechnic Mubi','Federal Polytechnic Nasarawa','Federal Polytechnic Nekede','Federal Polytechnic Offa','Federal Polytechnic Oko','Federal Polytechnic Ukana','Gateway ICT Polytechnic','Hassan Usman Katsina Polytechnic','Imo State Polytechnic','Institute of Management and Technology Enugu','Kaduna Polytechnic','Kano State Polytechnic','Kwara State Polytechnic','Lagos State Polytechnic','Moshood Abiola Polytechnic','Niger State Polytechnic','Nuhu Bamalli Polytechnic','Ogun State Institute of Technology','Osun State Polytechnic Iree','Plateau State Polytechnic','Ramat Polytechnic','Rivers State Polytechnic','The Polytechnic Ibadan','Yaba College of Technology','Adeyemi College of Education','Alvan Ikoku Federal College of Education','College of Education Agbor','College of Education Akwanga','College of Education Ekiadolor','College of Education Gindiri','College of Education Hong','College of Education Ikere-Ekiti','College of Education Katsina-Ala','College of Education Minna','College of Education Oro','College of Education Warri','Emmanuel Alayande College of Education','Federal College of Education Abeokuta','Federal College of Education Asaba','Federal College of Education Kano','Federal College of Education Kontagora','Federal College of Education Obudu','Federal College of Education Okene','Federal College of Education Omoku','Federal College of Education Pankshin','Federal College of Education (Technical) Akoka','Federal College of Education (Technical) Bichi','Federal College of Education (Technical) Gombe','Federal College of Education (Technical) Umunze','Federal College of Education Zaria','Kashim Ibrahim College of Education','Lagos State College of Education','Nwafor Orizu College of Education','Tai Solarin College of Education','Isaac Jasper Boro College of Education'
 ];
@@ -109,6 +108,13 @@ type Conversation = {
   lastMessageRead?: boolean;
   lastMessageDelivered?: boolean;
 };
+
+const CAMPUS_TEXT_DARKS = ['#17202b','#202033','#182a27','#2a2020','#1d2638','#29221b','#1c2530','#2a1d2a'];
+function campusTextBackground(id: string) {
+  let hash = 0;
+  for (let i = 0; i < String(id || 'feed').length; i++) hash = ((hash << 5) - hash + String(id || 'feed').charCodeAt(i)) | 0;
+  return CAMPUS_TEXT_DARKS[Math.abs(hash) % CAMPUS_TEXT_DARKS.length];
+}
 
 const NAV_ITEMS = [
   { name: 'Messages', icon: MessageCircle, hint: 'Your Conversations Will Appear Here.' },
@@ -667,6 +673,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [voicePreviewBlob, setVoicePreviewBlob] = useState<Blob | null>(null);
   const [voicePreviewDuration, setVoicePreviewDuration] = useState(0);
   const [draftMessage, setDraftMessage] = useState('');
+  const [marketplacePendingListing, setMarketplacePendingListing] = useState<any | null>(null);
   useEffect(() => {
     const textarea = chatComposerTextareaRef.current;
     if (!textarea) return;
@@ -896,6 +903,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [statusCaption, setStatusCaption] = useState('');
   const [statusLink, setStatusLink] = useState('');
   const [statusImage, setStatusImage] = useState<File | null>(null);
+  const [statusVideo, setStatusVideo] = useState<File | null>(null);
+  const statusVideoInputRef = useRef<HTMLInputElement | null>(null);
   const [statusLinkOpen, setStatusLinkOpen] = useState(false);
   const statusFileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
@@ -1048,12 +1057,13 @@ const voiceChunksRef = useRef<Blob[]>([]);
     setStatus('Listing deleted.'); setStatusType('success');
     await loadMarketplaceListings();
   };
-  const marketplaceListingMessage = (item:any) => `[[RC_MARKET_LISTING]]${JSON.stringify({id:item.id,title:item.title,price:item.price,image_url:item.image_urls?.[0]||item.image_url||null,category:item.category,listing_type:item.listing_type})}\nI'm interested in this listing. Is it still available?`;
+  const marketplaceListingTagData = (item:any) => ({id:item.id,title:item.title,price:item.price,image_url:item.image_urls?.[0]||item.image_url||null,category:item.category,listing_type:item.listing_type});
   const messageMarketplaceSeller = (item:any) => {
     const convo=conversationList.find(c=>c.kind==='person'&&c.otherUserId===item.user_id);
     setMarketplaceSelectedListing(null);setMarketplaceOpen(false);setMarketplaceSellerId(null);
-    if(convo){setSelectedConversation(convo);setTab('Messages');setDraftMessage(marketplaceListingMessage(item));setReplyTo(null);void markConversationRead(convo.id);}
-    else {setDraftMessage(marketplaceListingMessage(item));void sendRequest(item.user_id);setTab('Messages');setStatus('Message request sent. Once accepted, the listing-tagged message will be ready in your chat.');setStatusType('info');}
+    setMarketplacePendingListing(marketplaceListingTagData(item));setDraftMessage('');
+    if(convo){setSelectedConversation(convo);setTab('Messages');setReplyTo(null);void markConversationRead(convo.id);}
+    else {void sendRequest(item.user_id);setTab('Messages');setStatus('Message request sent. Your listing card is ready above the message composer.');setStatusType('info');}
   };
   const openMarketplaceSeller = async (sellerId:string) => { setMarketplaceSellerId(sellerId); setMarketplaceSelectedListing(null); setMarketplaceSellerLoading(true); setMarketplaceSellerListings([]); setMarketplaceSellerProfile(null); if (!supabase) { setMarketplaceSellerLoading(false); return; } try { const [{data:rows,error},{data:profile}] = await Promise.all([supabase.from('marketplace_listings').select('id,user_id,title,description,price,category,listing_type,condition,location,image_url,image_urls,seller_phone,negotiable,is_featured,created_at').eq('user_id',sellerId).eq('status','active').order('created_at',{ascending:false}),supabase.from('profiles').select('id,nickname,avatar_url,premium_status').eq('id',sellerId).maybeSingle()]); if(error) throw error; setMarketplaceSellerListings(rows||[]); setMarketplaceSellerProfile(profile||marketplaceListings.find((row:any)=>row.user_id===sellerId)?.seller||null); } catch(error:any) { setStatus(error?.message||'Could not load seller listings.'); setStatusType('error'); } finally { setMarketplaceSellerLoading(false); } };
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -1975,7 +1985,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     // profile foreign-key ambiguity cannot make a successful status invisible.
     const { data, error } = await supabase
       .from('user_statuses')
-      .select('id,user_id,caption,link_url,image_path,created_at,expires_at')
+      .select('id,user_id,caption,link_url,image_path,video_path,media_type,created_at,expires_at')
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false });
     if (error) {
@@ -1989,7 +1999,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (userId && ids.length) {
       const { data: views } = await supabase.from('status_views').select('status_id').eq('viewer_id', userId).in('status_id', ids);
       const seen = new Set((views || []).map((view:any) => String(view.status_id)));
-      setViewedFeedIds(Array.from(seen));
+      setViewedFeedIds(old => Array.from(new Set([...old, ...Array.from(seen)])));
       const byUser = new Map<string, any[]>();
       rows.forEach((row:any) => { const key=String(row.user_id); if(!byUser.has(key)) byUser.set(key,[]); byUser.get(key)!.push(row); });
       const fullyViewed = Array.from(byUser.entries()).filter(([id, userRows]) => id !== String(userId) && userRows.length > 0 && userRows.every((row:any) => seen.has(String(row.id)))).map(([id]) => id);
@@ -2027,8 +2037,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
     void (async () => {
       const now = new Date().toISOString();
       const [{ data: selected, error }, { data: others }] = await Promise.all([
-        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,created_at,expires_at').eq('id', sharedId).gt('expires_at', now).maybeSingle(),
-        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,created_at,expires_at').gt('expires_at', now).order('created_at', { ascending: false }).limit(100)
+        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,video_path,media_type,created_at,expires_at').eq('id', sharedId).gt('expires_at', now).maybeSingle(),
+        supabase.from('user_statuses').select('id,user_id,caption,link_url,image_path,video_path,media_type,created_at,expires_at').gt('expires_at', now).order('created_at', { ascending: false }).limit(100)
       ]);
       if (cancelled) return;
       if (error || !selected) {
@@ -2068,11 +2078,14 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (statusImage && (!statusImage.type.startsWith('image/') || statusImage.size > 10 * 1024 * 1024)) {
       setStatus('Choose a valid image no larger than 10 MB.'); setStatusType('error'); return;
     }
+    if (statusVideo && (!['video/mp4','video/webm','video/quicktime'].includes(statusVideo.type) || statusVideo.size > 50 * 1024 * 1024)) { setStatus('Choose an MP4, WebM or MOV video no larger than 50 MB.'); setStatusType('error'); return; }
+    if (statusImage && statusVideo) { setStatus('Choose either a photo or a video, not both.'); setStatusType('error'); return; }
     setStatusBusy(true);
     const optimisticId = `pending-${Date.now()}`;
-    const optimisticPreview = statusImage ? URL.createObjectURL(statusImage) : null;
-    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,image_preview:optimisticPreview,caption,link_url:statusLink.trim()||null,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
+    const optimisticPreview = statusImage ? URL.createObjectURL(statusImage) : statusVideo ? URL.createObjectURL(statusVideo) : null;
+    setStatusRows(old => [{id:optimisticId,user_id:userId,image_path:null,video_path:null,media_type:statusVideo?'video':statusImage?'image':'text',image_preview:optimisticPreview,caption,link_url:statusLink.trim()||null,created_at:new Date().toISOString(),expires_at:new Date(Date.now()+12*60*60*1000).toISOString(),pending:true},...old]);
     let uploadedPath = '';
+    let uploadedVideoPath = '';
     try {
       if (statusImage) {
         let uploadFile = await compressUploadImage(statusImage, 1600, 0.84);
@@ -2094,15 +2107,21 @@ const voiceChunksRef = useRef<Blob[]>([]);
         const {error:uploadError}=await supabase.storage.from('status-images').upload(path,uploadFile,{upsert:false,contentType:uploadFile.type,cacheControl:'3600'});
         if(uploadError)throw new Error(`Picture upload failed: ${uploadError.message}`);
       }
-      const {error:insertError}=await supabase.from('user_statuses').insert({user_id:userId,image_path:uploadedPath||null,caption,link_url:statusLink.trim()||null});
+      if (statusVideo) {
+        const extension = statusVideo.type === 'video/webm' ? 'webm' : statusVideo.type === 'video/quicktime' ? 'mov' : 'mp4';
+        uploadedVideoPath = `${userId}/${Date.now()}-feed-video.${extension}`;
+        const {error:videoUploadError}=await supabase.storage.from('status-images').upload(uploadedVideoPath,statusVideo,{upsert:false,contentType:statusVideo.type,cacheControl:'3600'});
+        if(videoUploadError) throw new Error(`Video upload failed: ${videoUploadError.message}`);
+      }
+      const {error:insertError}=await supabase.from('user_statuses').insert({user_id:userId,image_path:uploadedPath||null,video_path:uploadedVideoPath||null,media_type:statusVideo?'video':statusImage?'image':'text',caption,link_url:statusLink.trim()||null});
       if(insertError)throw new Error(`Could not save your status: ${insertError.message}`);
-      uploadedPath='';
-      setStatusComposerOpen(false);setStatusOpen(false);setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusLinkOpen(false);
+      uploadedPath=''; uploadedVideoPath='';
+      setStatusComposerOpen(false);setStatusOpen(false);setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusVideo(null);setStatusLinkOpen(false);
       await loadStatuses();setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
       if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
-      setStatusType('success');setStatus(statusImage?'Feed published successfully. It will remain visible for 12 hours.':'Text feed published successfully. It will remain visible for 12 hours.');
+      setStatusType('success');setStatus(statusVideo?'Video feed published successfully. It will remain visible for 12 hours.':statusImage?'Feed published successfully. It will remain visible for 12 hours.':'Text feed published successfully. It will remain visible for 12 hours.');
     } catch(error) {
-      if(uploadedPath){try{await supabase.storage.from('status-images').remove([uploadedPath]);}catch{}}
+      if(uploadedPath){try{await supabase.storage.from('status-images').remove([uploadedPath]);}catch{}} if(uploadedVideoPath){try{await supabase.storage.from('status-images').remove([uploadedVideoPath]);}catch{}}
       setStatusRows(old=>old.filter(row=>row.id!==optimisticId));if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
       setStatusType('error');setStatus(`Status was not published. ${error instanceof Error?error.message:'An unexpected error occurred.'}`);
     } finally {setStatusBusy(false);}
@@ -2115,9 +2134,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
     if (item?.id && userId && item.user_id !== userId && supabase) {
       if (!viewedFeedIds.includes(String(item.id))) {
         setViewedFeedIds(old => old.includes(String(item.id)) ? old : [...old, String(item.id)]);
-        setFeedViewCounts(old => ({...old,[item.id]:(old[item.id]||0)+1}));
+        void supabase.rpc('rc_record_feed_view', { p_status_id: item.id }).then(({data,error}:any) => { if (!error && data !== null && data !== undefined) setFeedViewCounts(old => ({...old,[item.id]:Number(data)})); else void loadStatuses(); });
       }
-      void supabase.from('status_views').upsert({status_id:item.id,viewer_id:userId},{onConflict:'status_id,viewer_id'});
     }
   }, [statusViewerOpen, statusViewerIndex, statusViewerItems, userId, supabase, viewedFeedIds]);
 
@@ -2142,7 +2160,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
     // transitions mount the incoming layer on the opposite side of the viewer,
     // then move both layers together in the selected direction.
     const continuingGesture = feedSwipeTargetRef.current === targetIndex && Math.abs(feedSwipeOffset) > 0;
-    const destination = direction < 0 ? -window.innerHeight : window.innerHeight;
+    const destination = direction < 0 ? -window.innerWidth : window.innerWidth;
     setFeedSwipeDirection(direction);
     feedSwipeTargetRef.current = targetIndex;
     setFeedSwipeTargetIndex(targetIndex);
@@ -2172,7 +2190,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
   }
 
   useEffect(() => {
-    if (!statusViewerOpen || statusPaused || statusViewerItems.length < 1) return;
+    if (!statusViewerOpen || statusPaused || statusViewerItems.length < 1 || statusViewerItems[statusViewerIndex]?.video_path) return;
     statusStartedAt.current = Date.now();
     statusTimer.current = window.setTimeout(() => {
       statusTimer.current = null;
@@ -2181,26 +2199,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
       if (!current) { setStatusViewerOpen(false); return; }
       if (!next) { setStatusViewerOpen(false); return; }
 
-      // Same-user feeds advance normally. Crossing a user boundary always
-      // performs the exact same vertical swipe transition as a manual swipe.
-      if (String(current.user_id) === String(next.user_id)) {
-        setStatusViewerIndex(index => index + 1);
-        return;
-      }
-
-      const nextUserIndex = statusViewerIndex + 1;
-      if (String(current.user_id) !== String(userId)) {
-        const completedUser = String(current.user_id);
-        const completedSeriesStart = statusViewerItems.findIndex((row:any) => String(row.user_id) === completedUser);
-        const completed = statusViewerItems.filter((row:any) => String(row.user_id) === completedUser);
-        const rest = statusViewerItems.filter((row:any) => String(row.user_id) !== completedUser);
-        const reordered = [...rest, ...completed];
-        // Keep the old order visible during the swipe; rotate the completed
-        // series only after the incoming user's feed has fully arrived.
-        beginFeedSwipeTransition(nextUserIndex, -1, Math.max(0, completedSeriesStart), () => setStatusViewerItems(reordered));
-      } else {
-        beginFeedSwipeTransition(nextUserIndex, -1);
-      }
+      // Every post is an independent slide, even when consecutive posts belong to the same author.
+      beginFeedSwipeTransition(statusViewerIndex + 1, -1);
     }, Math.max(0, statusRemainingMs));
     return () => {
       if (statusTimer.current !== null) {
@@ -2229,28 +2229,24 @@ const voiceChunksRef = useRef<Blob[]>([]);
   function moveStatusViewer(direction: -1 | 1) {
     const current = statusViewerItems[statusViewerIndex];
     if (!current) return;
-    const currentUser = String(current.user_id);
-    const sameUserIndexes = statusViewerItems
-      .map((row:any, index:number) => ({row, index}))
-      .filter(({row}:any) => String(row.user_id) === currentUser)
-      .map(({index}:any) => index);
-    const first = Math.min(...sameUserIndexes);
-    const last = Math.max(...sameUserIndexes);
     const next = statusViewerIndex + direction;
-    // Tap navigation is deliberately confined to this user's series.
-    if (next < first || next > last || String(statusViewerItems[next]?.user_id) !== currentUser) return;
-    setStatusViewerIndex(next);
+    if (next < 0 || next >= statusViewerItems.length) return;
+    beginFeedSwipeTransition(next, direction);
   }
   async function openStatusViewer(statusIdToView: string) {
     if (!supabase || !userId) return;
     // The feed already contains the rows permitted by RLS. Re-querying here
     // can fail under a stricter per-row policy and leave the viewer unopened.
     const activeRows = statusRows.filter((row:any) => new Date(row.expires_at).getTime() > Date.now());
-    const userOrder = Array.from(new Set(activeRows.map((row:any)=>String(row.user_id))));
-    const latestForUser = (id:string) => Math.max(0, ...activeRows.filter((row:any)=>String(row.user_id)===id).map((row:any)=>new Date(row.created_at || row.updated_at || 0).getTime()));
-    // Personal feed is permanently first; other users follow most-recent update.
-    const orderedUsers = [String(userId), ...userOrder.filter((id:any)=>String(id)!==String(userId)).sort((a:any,b:any)=>latestForUser(String(b))-latestForUser(String(a)))];
-    const orderedRows = orderedUsers.flatMap((id:any)=>activeRows.filter((row:any)=>String(row.user_id)===String(id)).sort((a:any,b:any)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime()));
+    // Match the campus list exactly: unviewed first, then viewed; within either
+    // group rank by weighted engagement, then newest post first.
+    const orderedRows = [...activeRows].sort((a:any,b:any) => {
+      const av=viewedFeedIds.includes(String(a.id)); const bv=viewedFeedIds.includes(String(b.id));
+      if(av!==bv)return av?1:-1;
+      const ae=(feedViewCounts[a.id]||0)+(feedLikeCounts[a.id]||0)*2+(feedCommentCounts[a.id]||0)*3;
+      const be=(feedViewCounts[b.id]||0)+(feedLikeCounts[b.id]||0)*2+(feedCommentCounts[b.id]||0)*3;
+      return be-ae || (Date.parse(b.created_at||'')||0)-(Date.parse(a.created_at||'')||0);
+    });
     const startIndex = orderedRows.findIndex((row:any)=>String(row.id)===String(statusIdToView));
     if (startIndex < 0) { setStatus('No active feed available.'); setStatusType('error'); return; }
     setStatusViewerItems(orderedRows);
@@ -2258,9 +2254,10 @@ const voiceChunksRef = useRef<Blob[]>([]);
     void Promise.all(orderedRows.map((row:any)=>loadFeedEngagement(row.id)));
     const selectedRow = orderedRows[startIndex];
     if (selectedRow && selectedRow.user_id !== userId) {
-      if (!viewedFeedIds.includes(String(selectedRow.id))) setFeedViewCounts(old=>({...old,[selectedRow.id]:(old[selectedRow.id]||0)+1}));
-      setViewedFeedIds(old => old.includes(String(selectedRow.id)) ? old : [...old, String(selectedRow.id)]);
-      void supabase.from('status_views').upsert({status_id:selectedRow.id,viewer_id:userId},{onConflict:'status_id,viewer_id'});
+      if (!viewedFeedIds.includes(String(selectedRow.id))) {
+        setViewedFeedIds(old => old.includes(String(selectedRow.id)) ? old : [...old, String(selectedRow.id)]);
+        void supabase.rpc('rc_record_feed_view', { p_status_id: selectedRow.id }).then(({data,error}:any) => { if (!error && data !== null && data !== undefined) setFeedViewCounts(old => ({...old,[selectedRow.id]:Number(data)})); else void loadStatuses(); });
+      }
     }
   }
   async function shareCampusFeed() {
@@ -3399,17 +3396,16 @@ async function playVoiceNote(message: ChatMessage) {
 
   async function sendDraft() {
     const body = draftMessage.trim();
-    if (!supabase || !userId || !selectedConversation || !body || sendingMessage || sendDraftLockRef.current) return;
-    let chatPreview = body;
-    if (body.startsWith('[[RC_MARKET_LISTING]]')) {
-      try { const rest=body.slice('[[RC_MARKET_LISTING]]'.length); const end=rest.indexOf('}\n'); const listing=JSON.parse(rest.slice(0,end+1)); chatPreview=`🛍️ Listing: ${listing.title||'Marketplace item'}`; } catch { chatPreview='🛍️ Marketplace listing'; }
-    }
+    if (!supabase || !userId || !selectedConversation || (!body && !marketplacePendingListing) || sendingMessage || sendDraftLockRef.current) return;
+    const listingTag = marketplacePendingListing;
+    const chatPreview = listingTag ? `🛍️ Listing: ${listingTag.title || 'Marketplace item'}` : body;
     sendDraftLockRef.current = true;
     setSendingMessage(true);
     let keepSendLockUntilNextDraft = false;
     try {
     const conversation = selectedConversation;
-    const storedBody = replyTo ? `[[RC_REPLY]]${JSON.stringify({ sender_id: replyTo.sender_id, sender_nickname: replyTo.sender_nickname || (replyTo.sender_id === userId ? 'You' : 'Member'), body: replyTo.body.slice(0, 500) })}\n${body}` : body;
+    const messageBody = listingTag ? `[[RC_MARKET_LISTING]]${JSON.stringify(listingTag)}\n${body}` : body;
+    const storedBody = replyTo ? `[[RC_REPLY]]${JSON.stringify({ sender_id: replyTo.sender_id, sender_nickname: replyTo.sender_nickname || (replyTo.sender_id === userId ? 'You' : 'Member'), body: replyTo.body.slice(0, 500) })}\n${messageBody}` : messageBody;
     const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
     const optimistic: ChatMessage = { id: localId, conversation_id: conversation.id, sender_id: userId, body: storedBody, created_at: new Date().toISOString(), sender_nickname: profileForm.nickname || nickname || 'You', sender_avatar_url: profileForm.avatar_url || profiles.find(p => p.id === userId)?.avatar_url || null, local_pending: true };
 
@@ -3417,7 +3413,7 @@ async function playVoiceNote(message: ChatMessage) {
       setChatMessages(old => [...old, optimistic]);
       setOfflineMessageQueue(old => [...old, { localId, conversationId: conversation.id, senderId: userId, body: storedBody, createdAt: optimistic.created_at, nickname: optimistic.sender_nickname || 'You', avatarUrl: optimistic.sender_avatar_url || null }]);
       setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: optimistic.created_at, lastMessagePreview: chatPreview } : c));
-      setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
+      setDraftMessage(''); setMarketplacePendingListing(null); setReplyTo(null); setShowEmojiPicker(false);
       keepSendLockUntilNextDraft = true;
       setSendingMessage(false);
       return;
@@ -3439,7 +3435,7 @@ async function playVoiceNote(message: ChatMessage) {
       if (networkFailure) {
         setOfflineMessageQueue(old => [...old, { localId, conversationId: conversation.id, senderId: userId, body: storedBody, createdAt: optimistic.created_at, nickname: optimistic.sender_nickname || 'You', avatarUrl: optimistic.sender_avatar_url || null }]);
         setChatMessages(old => old.map(m => m.id === localId ? optimistic : m));
-        setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
+        setDraftMessage(''); setMarketplacePendingListing(null); setReplyTo(null); setShowEmojiPicker(false);
       } else {
         setChatMessages(old => old.filter(m => m.id !== localId));
         setStatus(`Message not sent: ${error.message}`);
@@ -3449,7 +3445,7 @@ async function playVoiceNote(message: ChatMessage) {
     const saved = { ...decodeChatMessage(data as ChatMessage), sender_nickname: optimistic.sender_nickname, sender_avatar_url: optimistic.sender_avatar_url };
     setChatMessages(old => old.map(m => m.id === localId ? saved : m));
     setConversationList(old => old.map(c => c.id === conversation.id ? { ...c, lastMessageAt: saved.created_at, lastMessagePreview: chatPreview } : c).sort((a,b) => (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) - (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)));
-    setDraftMessage(''); setReplyTo(null); setShowEmojiPicker(false);
+    setDraftMessage(''); setMarketplacePendingListing(null); setReplyTo(null); setShowEmojiPicker(false);
     } catch (error) {
       setStatus(`Message could not be sent: ${error instanceof Error ? error.message : 'Please try again.'}`);
     } finally {
@@ -4421,7 +4417,7 @@ async function playVoiceNote(message: ChatMessage) {
         const isSwipeNeighbor = Math.abs(pageIndex - activeIndex) === 1;
         return <section className={`rc-tab-panel ${isActive || isSwipeNeighbor ? 'rc-panel-visible' : 'rc-panel-hidden'}`} key={page.name} aria-hidden={!isActive}>
 
-      <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile', 'Feed'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Requests' && <button type="button" className="rc-icon-btn rc-requests-back-button" aria-label="Back to Messages" onClick={() => setTab('Messages')}><ArrowLeft size={18}/></button>}{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}{page.name === 'Messages' && !selectedConversation ? <label className="rc-conversation-search"><Search size={18}/><input value={conversationSearch} onChange={e => setConversationSearch(e.target.value)} placeholder="Search conversations" aria-label="Search conversations"/><button type="button" onClick={() => setConversationSearch('')} aria-label="Clear search" style={{display:conversationSearch ? 'inline-flex' : 'none'}}><X size={15}/></button></label> : <h1>{page.name === 'Messages' ? '' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Feed' ? 'Campus Feed' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>}{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
+      <div className={`rc-page-heading ${['Messages', 'Requests', 'Discover', 'Groups', 'My Profile', 'Feed'].includes(page.name) ? 'rc-simple-page-heading' : ''}`}><div>{page.name === 'Requests' && <button type="button" className="rc-icon-btn rc-requests-back-button" aria-label="Back to Messages" onClick={() => setTab('Messages')}><ArrowLeft size={18}/></button>}{page.name === 'Premium' && <span className="rc-eyebrow">MEMBERSHIP</span>}{page.name === 'Messages' && !selectedConversation ? <label className="rc-conversation-search"><Search size={18}/><input value={conversationSearch} onChange={e => setConversationSearch(e.target.value)} placeholder="Search conversations" aria-label="Search conversations"/><button type="button" onClick={() => setConversationSearch('')} aria-label="Clear search" style={{display:conversationSearch ? 'inline-flex' : 'none'}}><X size={15}/></button></label> : <h1>{page.name === 'Messages' ? '' : page.name === 'Discover' ? 'Find People Online' : page.name === 'Groups' ? 'Groups' : page.name === 'Feed' ? 'Campus Feeds' : page.name === 'Requests' ? 'Message Request' : page.name === 'Premium' ? 'Premium Membership' : 'Your Profile'}</h1>}{page.name === 'Requests' && <p className="rc-page-subtitle">Accept a request to open a private conversation.</p>}{page.name === 'Groups' && <p className="rc-page-subtitle">Spaces for courses, clubs and shared interests.</p>}</div>
         {page.name === 'Messages' && <button type="button" className="rc-icon-btn rc-message-requests-button" aria-label={`Message requests${requests ? `, ${requests} pending` : ''}`} onClick={() => { setTab('Requests'); void loadIncomingRequests(); }}><Bell size={19}/>{requests > 0 && <i className="rc-nav-badge">{requests > 99 ? '99+' : requests}</i>}</button>}
         {page.name === 'Messages' && userId && isAdmin && <a href="/admin" className="rc-icon-btn" title="Admin dashboard" aria-label="Admin dashboard"><ShieldCheck size={18}/></a>}
         {page.name === 'Requests' && <button className="rc-icon-btn" aria-label="Refresh message requests" onClick={() => void loadIncomingRequests()}><RefreshCw size={18}/></button>}
@@ -4734,7 +4730,7 @@ async function playVoiceNote(message: ChatMessage) {
             </div>
 
           </div>;
-        })}{showScrollToLatest && <button type="button" className="rc-scroll-latest" onClick={() => scrollChatToLatest()} aria-label="Scroll to latest message" title="Latest message"><ArrowDown size={20}/></button>}</div>{(() => { const activeGroup = selectedConversation.kind === 'group' ? groups.find(g => g.conversation_id === selectedConversation.id) : null; const isGroupAdmin = !!activeGroup && (activeGroup.created_by === userId || isAdmin); const adminOnly = !!activeGroup && activeGroup.members_can_message === false && !isGroupAdmin; return conversationBlockStatus ? <div className="rc-blocked-chat-notice">{conversationBlockStatus === 'you' ? 'You have blocked this user. Messaging is unavailable.' : conversationBlockStatus === 'them' ? 'This user has blocked you. You cannot send messages in this conversation.' : 'You and this user have blocked each other. Messages are unavailable.'}</div> : adminOnly ? <div className="rc-admin-only-notice">Only Admin can Send Messages</div> : <div className="rc-composer-wrap">{replyTo && <div className="rc-reply-preview"><div><strong>Replying to {replyTo.sender_id === userId ? 'yourself' : '@' + (replyTo.sender_nickname || 'Member')}</strong><small>{replyTo.body.slice(0, 110)}{replyTo.body.length > 110 ? '…' : ''}</small></div><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
+        })}{showScrollToLatest && <button type="button" className="rc-scroll-latest" onClick={() => scrollChatToLatest()} aria-label="Scroll to latest message" title="Latest message"><ArrowDown size={20}/></button>}</div>{(() => { const activeGroup = selectedConversation.kind === 'group' ? groups.find(g => g.conversation_id === selectedConversation.id) : null; const isGroupAdmin = !!activeGroup && (activeGroup.created_by === userId || isAdmin); const adminOnly = !!activeGroup && activeGroup.members_can_message === false && !isGroupAdmin; return conversationBlockStatus ? <div className="rc-blocked-chat-notice">{conversationBlockStatus === 'you' ? 'You have blocked this user. Messaging is unavailable.' : conversationBlockStatus === 'them' ? 'This user has blocked you. You cannot send messages in this conversation.' : 'You and this user have blocked each other. Messages are unavailable.'}</div> : adminOnly ? <div className="rc-admin-only-notice">Only Admin can Send Messages</div> : <div className="rc-composer-wrap">{marketplacePendingListing && <div className="rc-market-composer-tag"><div className="rc-market-composer-tag-image">{marketplacePendingListing.image_url ? <img src={marketplacePendingListing.image_url} alt=""/> : <Store size={22}/>}</div><div className="rc-market-composer-tag-copy"><small>MR RICH MARKET LISTING</small><strong>{marketplacePendingListing.title}</strong><span>₦{Number(marketplacePendingListing.price||0).toLocaleString('en-NG')}</span></div><button type="button" onClick={()=>setMarketplacePendingListing(null)} aria-label="Remove listing from message"><X size={16}/></button></div>}{replyTo && <div className="rc-reply-preview"><div><strong>Replying to {replyTo.sender_id === userId ? 'yourself' : '@' + (replyTo.sender_nickname || 'Member')}</strong><small>{replyTo.body.slice(0, 110)}{replyTo.body.length > 110 ? '…' : ''}</small></div><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
 {voicePreviewUrl && (
   <div
     style={{
@@ -4840,7 +4836,7 @@ async function playVoiceNote(message: ChatMessage) {
 <button type="button" className="rc-emoji-toggle" onClick={() => setShowEmojiPicker(v=>!v)} aria-label="Open emoji picker"><Smile size={22}/></button>
 <button type="button" className="rc-chat-attach-media" onClick={() => chatMediaInputRef.current?.click()} disabled={mediaUploadBusy || voiceBusy || sendingMessage} aria-label="Attach photo or video" title="Attach photo or video"><ImagePlus size={20}/></button>
 
-<textarea ref={chatComposerTextareaRef} name="chat-message" rows={1} autoComplete="off" autoCorrect="on" autoCapitalize="sentences" spellCheck={true} enterKeyHint="enter" data-form-type="other" data-lpignore="true" value={draftMessage} onChange={e=>{setDraftMessage(e.target.value); e.currentTarget.style.height='auto'; e.currentTarget.style.height=`${Math.min(e.currentTarget.scrollHeight, 120)}px`;}} onFocus={e=>{ window.setTimeout(() => e.currentTarget.scrollIntoView({block:'nearest',behavior:'smooth'}), 180); }} placeholder="Write a message…" aria-label="Message"/>{draftMessage.trim() ? <button type="button" className="rc-composer-action rc-send-btn" onClick={() => void sendDraft()} disabled={sendingMessage || mediaUploadBusy || voiceBusy} aria-label="Send message" title="Send message"><Send size={19}/></button> : <button type="button" className={`rc-composer-action rc-voice-btn ${isRecordingVoice?'is-recording':''}`} onClick={() => isRecordingVoice ? stopVoiceRecording() : void startVoiceRecording()} disabled={voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl} aria-label={isRecordingVoice ? 'Stop recording' : 'Record voice note'} title={isRecordingVoice ? 'Stop recording' : 'Record voice note'}>{voiceBusy ? <span>…</span> : isRecordingVoice ? <Square size={19} fill="currentColor"/> : <Mic size={21}/>}</button>}</div>{showEmojiPicker && typeof document !== 'undefined' && createPortal(<div className="rc-emoji-picker-v2" role="dialog" aria-label="MR RICH CONNECT emoji picker"><div className="rc-emoji-picker-v2-head"><div><strong>Emojis</strong><small>Choose an emoji to add to your message</small></div><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Close emoji picker"><X size={18}/></button></div><div className="rc-emoji-grid-v2">{['😀','😃','😄','😁','😆','😅','😂','🤣','🥲','🥹','☺️','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','🙂‍↕️','😏','😒','🙂‍↔️','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🫣','🤗','🫡','🤔','🫢','🤭','🤫','🤥','😶','😶‍🌫️','😐','😑','😬','🫨','🫠','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😮‍💨','😵','😵‍💫','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','🤡','💩','👻','💀','☠️','👽','👾','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾','👋','🤚','🖐️','✋','🖖','🫱','🫲','🫳','🫴','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','🫵','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','🤲','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','💋','🩸','❤️','🧡','💛','💚','💙','🩵','💜','🖤','🩶','🤍','🤎','💔','❤️‍🔥','❤️‍🩹','💕','💞','💓','💗','💖','💘','💝','💟','❣️','💯','💢','💥','💫','💦','💨','🕳️','💬','👁️‍🗨️','🗨️','🗯️','💭','💤','🔥','✨','⭐','🌟','💫','⚡','☄️','💥','🎉','🎊','🎈','🎁','🎀','🏆','🥇','🥈','🥉','🏅','🎖️','⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🤿','🥊','🥋','🎽','🛹','🛼','🛷','⛸️','🥌','🎿','⛷️','🏂','🪂','🏋️','🤼','🤸','⛹️','🤺','🤾','🏌️','🏇','🧘','🏄','🏊','🤽','🚣','🧗','🚴','🚵','🎮','🕹️','🎲','♟️','🎯','🎳','🎮','🎼','🎵','🎶','🎤','🎧','🎹','🥁','🎷','🎺','🎸','🪕','🎻','🪈','📱','💻','⌨️','🖥️','🖨️','🖱️','🖲️','💽','💾','💿','📀','📷','📸','📹','🎥','📽️','🎞️','📞','☎️','📺','📻','🎙️','⏰','⌚','⏳','⌛','📡','🔋','🪫','💡','🔦','🕯️','🧯','🛒','💎','👑','🚀','🛸','🌍','🌎','🌏','🌙','☀️','🌤️','⛅','🌈','❄️','☃️','🌊','🌸','🌹','🌺','🌻','🌼','🌷','🪻','🪷','🍀','🌱','🌴','🌵','🌳','🍁','🍂','🍃','🦋','🐝','🐞','🐢','🐬','🐳','🦈','🦁','🐯','🐱','🐶','🐼','🐻','🐨','🐸','🐵','🦊','🐰','🦄','🐧','🐦','🦉','🦅','🦜','🦚','🦩','🐣','🐥','🐤','🦆','🦢','🦋','🐌','🐙','🦀','🦞','🦐','🦑','🐠','🐟','🐡','🦭','🦦','🦥','🦔','🐿️','🦝','🦓','🦒','🐘','🦏','🦛','🐪','🐫','🦘','🦬','🐄','🐎','🐖','🐑','🐐','🦌','🐕','🐩','🦮','🐈','🐓','🦃','🦤','🦜','🪿','🦢','🐇','🐁','🐀','🐿️','🦫','🦨','🦡','🦇','🐉','🐲','🌮','🍕','🍔','🍟','🌭','🥪','🌯','🥙','🧆','🥗','🍿','🧈','🥞','🧇','🍳','🥚','🧀','🍗','🍖','🌽','🥕','🥑','🥦','🥬','🥒','🍅','🫒','🧄','🧅','🥔','🍠','🍆','🫑','🌶️','🍄','🥜','🌰','🍞','🥐','🥖','🥨','🥯','🧇','🥓','🍤','🍣','🍱','🍜','🍝','🍛','🍲','🍥','🥮','🍡','🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍩','🍪','🍯','🍼','🥛','☕','🫖','🍵','🧃','🥤','🧋','🍶','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🧊','🏠','🏡','🏢','🏰','🏯','🏟️','🗽','🗼','⛪','🕌','🛕','⛩️','🕋','⛲','🌇','🌆','🏙️','🌃','🌉','🌁','🛣️','🛤️','🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛵','🏍️','🚲','🛴','🛹','🚂','🚆','🚇','🚊','🚉','✈️','🛫','🛬','🛩️','🚁','⛵','🚤','🛥️','🛳️','🚢','⚓','⛽','🚦','🚥','🗺️','🧭','🏖️','🏝️','🏜️','⛰️','🏔️','🗻','🌋','🏕️','⛺','🛖','🧳','🎒','💼','👜','👛','👝','🛍️','👓','🕶️','🥽','🧢','👒','🎩','⛑️','🪖','👑','💍','💄','💍','🔑','🗝️','🔒','🔓','🔐','🔏','🔨','🪓','⛏️','⚒️','🛠️','🗡️','⚔️','🔧','🪛','🔩','⚙️','🗜️','⚖️','🦯','🔗','⛓️','🧰','🧲','🪜','🧪','🧫','🧬','🔬','🔭','📚','📖','📝','✏️','🖊️','🖋️','✒️','📌','📍','📎','🖇️','📏','📐','✂️','🗃️','📦','📫','📮','✉️','📩','📨','📧','💌','📥','📤','📁','📂','🗂️','🗒️','📋','📅','📆','🗓️','📇','📈','📉','📊','📃','📄','📰','🗞️','🔖','🏷️','💰','💴','💵','💶','💷','💸','💳','🧾','💹','📦','🎁','🔔','🔕','📣','📢','💬','🗣️','👥','🫂','🤝','🫱‍🫲','🧑‍🤝‍🧑','👫','👬','👭','🧍','🧎','🚶','🏃','🧑‍💻','🧑‍🎓','🧑‍🏫','🧑‍🚀','🧑‍🍳','🧑‍🎨','🧑‍🔬','🧑‍⚕️','🧑‍⚖️','🧑‍🌾','🧑‍🔧','🧑‍🚒','🧑‍✈️','🧑‍🚀','🧑‍🎤','🧑‍🎮','🧑‍🦽','🧑‍🦯','🧑‍🍼','🧑‍🦼','🧑‍🧑‍🧒','🧑‍🧑‍🧒‍🧒','🇳🇬','🇬🇭','🇿🇦','🇺🇸','🇬🇧','🇨🇦','🇦🇺','🇫🇷','🇩🇪','🇯🇵','🇰🇷','🇨🇳','🇧🇷','🇮🇳','🇸🇦','🇦🇪','🇪🇸','🇮🇹','🇲🇽','🇹🇷','🇺🇦','🇺🇳','🏳️','🏴','🏁','🚩','🏳️‍🌈','🏳️‍⚧️','✅','❌','❎','➕','➖','➗','✖️','♾️','‼️','⁉️','❓','❔','❕','❗','〰️','➰','➿','🔃','🔄','🔙','🔚','🔛','🔜','🔝','⬆️','⬇️','⬅️','➡️','↗️','↘️','↙️','↖️','↔️','↕️','🔀','🔁','🔂','▶️','⏩','⏭️','⏯️','◀️','⏪','⏮️','🔼','🔽','⏫','⏬','⏸️','⏹️','⏺️','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🔶','🔷','🔸','🔹','🔺','🔻','💠','🔘','🔳','🔲','⭐','🌟','✨','💫','🎇','🎆','🧨','🎐','🎏','🎎','🎍','🎋','🎑','🧧','🎀','🎗️','🎟️','🎫','🎪','🤹','🎭','🩰','🎨','🧵','🪡','🧶','🪢','🪄','🪅','🪩','🪆','🪇','🪈','🪉','🪏','🪬','🪷','🪸','🪹','🪺','🪽','🫧','🫗','🫙','🫚','🫛','🫜','🫠','🫥','🫤','🫨','🫶','🫰','🫱‍🫲','🫵','🫳','🫴','🫷','🫸','🫎','🫏','🫐','🫑','🫓','🫔','🫕','🫖','🫗','🫘','🫙','🫚','🫛','🫜','🪿','🪼','🪻','🪷','🪸','🪹','🪺','🪽','🪾','🪿','🫎','🫏','🫚','🫛','🫜','🪇','🪈','🪉','🪏','🪬','🪭','🪮','🪯','🪰','🪱','🪲','🪳','🪴','🪵','🪶','🪷','🪸','🪹','🪺','🪻','🪼','🪽','🪾','🪿','🫎','🫏','🫐','🫑','🫓','🫔','🫕','🫖','🫗','🫘','🫙','🫚','🫛','🫜','🫠','🫥','🫤','🫨','🫶','🫰','🫱‍🫲','🫵','🫳','🫴','🫷','🫸'].map((emoji,i)=><button type="button" key={`${i}-${emoji}`} onClick={()=>{setDraftMessage(v=>v+emoji);setShowEmojiPicker(false);window.setTimeout(()=>document.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')?.focus(),80);}} aria-label={`Add ${emoji}`} title={`Add ${emoji}`}><span>{emoji}</span></button>)}</div></div>, document.body)}</div>; })()}</> : <div className="rc-chat-no-selection"><div className="rc-chat-big-icon"><MessageCircle size={35}/><Wifi size={16}/></div><h2>Select a conversation</h2><p>Choose a person or group to open your chat.</p></div>}
+<textarea ref={chatComposerTextareaRef} name="chat-message" rows={1} autoComplete="off" autoCorrect="on" autoCapitalize="sentences" spellCheck={true} enterKeyHint="enter" data-form-type="other" data-lpignore="true" value={draftMessage} onChange={e=>{setDraftMessage(e.target.value); e.currentTarget.style.height='auto'; e.currentTarget.style.height=`${Math.min(e.currentTarget.scrollHeight, 120)}px`;}} onFocus={e=>{ window.setTimeout(() => e.currentTarget.scrollIntoView({block:'nearest',behavior:'smooth'}), 180); }} placeholder="Write a message…" aria-label="Message"/>{(draftMessage.trim() || marketplacePendingListing) ? <button type="button" className="rc-composer-action rc-send-btn" onClick={() => void sendDraft()} disabled={sendingMessage || mediaUploadBusy || voiceBusy} aria-label="Send message" title="Send message"><Send size={19}/></button> : <button type="button" className={`rc-composer-action rc-voice-btn ${isRecordingVoice?'is-recording':''}`} onClick={() => isRecordingVoice ? stopVoiceRecording() : void startVoiceRecording()} disabled={voiceBusy || mediaUploadBusy || sendingMessage || !!voicePreviewUrl} aria-label={isRecordingVoice ? 'Stop recording' : 'Record voice note'} title={isRecordingVoice ? 'Stop recording' : 'Record voice note'}>{voiceBusy ? <span>…</span> : isRecordingVoice ? <Square size={19} fill="currentColor"/> : <Mic size={21}/>}</button>}</div>{showEmojiPicker && typeof document !== 'undefined' && createPortal(<div className="rc-emoji-picker-v2" role="dialog" aria-label="MR RICH CONNECT emoji picker"><div className="rc-emoji-picker-v2-head"><div><strong>Emojis</strong><small>Choose an emoji to add to your message</small></div><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Close emoji picker"><X size={18}/></button></div><div className="rc-emoji-grid-v2">{['😀','😃','😄','😁','😆','😅','😂','🤣','🥲','🥹','☺️','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','🙂‍↕️','😏','😒','🙂‍↔️','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🫣','🤗','🫡','🤔','🫢','🤭','🤫','🤥','😶','😶‍🌫️','😐','😑','😬','🫨','🫠','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😮‍💨','😵','😵‍💫','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','👹','👺','🤡','💩','👻','💀','☠️','👽','👾','🤖','🎃','😺','😸','😹','😻','😼','😽','🙀','😿','😾','👋','🤚','🖐️','✋','🖖','🫱','🫲','🫳','🫴','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','🫵','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','🤲','🙏','✍️','💅','🤳','💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🫀','🫁','🦷','🦴','👀','👁️','👅','👄','💋','🩸','❤️','🧡','💛','💚','💙','🩵','💜','🖤','🩶','🤍','🤎','💔','❤️‍🔥','❤️‍🩹','💕','💞','💓','💗','💖','💘','💝','💟','❣️','💯','💢','💥','💫','💦','💨','🕳️','💬','👁️‍🗨️','🗨️','🗯️','💭','💤','🔥','✨','⭐','🌟','💫','⚡','☄️','💥','🎉','🎊','🎈','🎁','🎀','🏆','🥇','🥈','🥉','🏅','🎖️','⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🤿','🥊','🥋','🎽','🛹','🛼','🛷','⛸️','🥌','🎿','⛷️','🏂','🪂','🏋️','🤼','🤸','⛹️','🤺','🤾','🏌️','🏇','🧘','🏄','🏊','🤽','🚣','🧗','🚴','🚵','🎮','🕹️','🎲','♟️','🎯','🎳','🎮','🎼','🎵','🎶','🎤','🎧','🎹','🥁','🎷','🎺','🎸','🪕','🎻','🪈','📱','💻','⌨️','🖥️','🖨️','🖱️','🖲️','💽','💾','💿','📀','📷','📸','📹','🎥','📽️','🎞️','📞','☎️','📺','📻','🎙️','⏰','⌚','⏳','⌛','📡','🔋','🪫','💡','🔦','🕯️','🧯','🛒','💎','👑','🚀','🛸','🌍','🌎','🌏','🌙','☀️','🌤️','⛅','🌈','❄️','☃️','🌊','🌸','🌹','🌺','🌻','🌼','🌷','🪻','🪷','🍀','🌱','🌴','🌵','🌳','🍁','🍂','🍃','🦋','🐝','🐞','🐢','🐬','🐳','🦈','🦁','🐯','🐱','🐶','🐼','🐻','🐨','🐸','🐵','🦊','🐰','🦄','🐧','🐦','🦉','🦅','🦜','🦚','🦩','🐣','🐥','🐤','🦆','🦢','🦋','🐌','🐙','🦀','🦞','🦐','🦑','🐠','🐟','🐡','🦭','🦦','🦥','🦔','🐿️','🦝','🦓','🦒','🐘','🦏','🦛','🐪','🐫','🦘','🦬','🐄','🐎','🐖','🐑','🐐','🦌','🐕','🐩','🦮','🐈','🐓','🦃','🦤','🦜','🪿','🦢','🐇','🐁','🐀','🐿️','🦫','🦨','🦡','🦇','🐉','🐲','🌮','🍕','🍔','🍟','🌭','🥪','🌯','🥙','🧆','🥗','🍿','🧈','🥞','🧇','🍳','🥚','🧀','🍗','🍖','🌽','🥕','🥑','🥦','🥬','🥒','🍅','🫒','🧄','🧅','🥔','🍠','🍆','🫑','🌶️','🍄','🥜','🌰','🍞','🥐','🥖','🥨','🥯','🧇','🥓','🍤','🍣','🍱','🍜','🍝','🍛','🍲','🍥','🥮','🍡','🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍩','🍪','🍯','🍼','🥛','☕','🫖','🍵','🧃','🥤','🧋','🍶','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🧉','🧊','🏠','🏡','🏢','🏰','🏯','🏟️','🗽','🗼','⛪','🕌','🛕','⛩️','🕋','⛲','🌇','🌆','🏙️','🌃','🌉','🌁','🛣️','🛤️','🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛵','🏍️','🚲','🛴','🛹','🚂','🚆','🚇','🚊','🚉','✈️','🛫','🛬','🛩️','🚁','⛵','🚤','🛥️','🛳️','🚢','⚓','⛽','🚦','🚥','🗺️','🧭','🏖️','🏝️','🏜️','⛰️','🏔️','🗻','🌋','🏕️','⛺','🛖','🧳','🎒','💼','👜','👛','👝','🛍️','👓','🕶️','🥽','🧢','👒','🎩','⛑️','🪖','👑','💍','💄','💍','🔑','🗝️','🔒','🔓','🔐','🔏','🔨','🪓','⛏️','⚒️','🛠️','🗡️','⚔️','🔧','🪛','🔩','⚙️','🗜️','⚖️','🦯','🔗','⛓️','🧰','🧲','🪜','🧪','🧫','🧬','🔬','🔭','📚','📖','📝','✏️','🖊️','🖋️','✒️','📌','📍','📎','🖇️','📏','📐','✂️','🗃️','📦','📫','📮','✉️','📩','📨','📧','💌','📥','📤','📁','📂','🗂️','🗒️','📋','📅','📆','🗓️','📇','📈','📉','📊','📃','📄','📰','🗞️','🔖','🏷️','💰','💴','💵','💶','💷','💸','💳','🧾','💹','📦','🎁','🔔','🔕','📣','📢','💬','🗣️','👥','🫂','🤝','🫱‍🫲','🧑‍🤝‍🧑','👫','👬','👭','🧍','🧎','🚶','🏃','🧑‍💻','🧑‍🎓','🧑‍🏫','🧑‍🚀','🧑‍🍳','🧑‍🎨','🧑‍🔬','🧑‍⚕️','🧑‍⚖️','🧑‍🌾','🧑‍🔧','🧑‍🚒','🧑‍✈️','🧑‍🚀','🧑‍🎤','🧑‍🎮','🧑‍🦽','🧑‍🦯','🧑‍🍼','🧑‍🦼','🧑‍🧑‍🧒','🧑‍🧑‍🧒‍🧒','🇳🇬','🇬🇭','🇿🇦','🇺🇸','🇬🇧','🇨🇦','🇦🇺','🇫🇷','🇩🇪','🇯🇵','🇰🇷','🇨🇳','🇧🇷','🇮🇳','🇸🇦','🇦🇪','🇪🇸','🇮🇹','🇲🇽','🇹🇷','🇺🇦','🇺🇳','🏳️','🏴','🏁','🚩','🏳️‍🌈','🏳️‍⚧️','✅','❌','❎','➕','➖','➗','✖️','♾️','‼️','⁉️','❓','❔','❕','❗','〰️','➰','➿','🔃','🔄','🔙','🔚','🔛','🔜','🔝','⬆️','⬇️','⬅️','➡️','↗️','↘️','↙️','↖️','↔️','↕️','🔀','🔁','🔂','▶️','⏩','⏭️','⏯️','◀️','⏪','⏮️','🔼','🔽','⏫','⏬','⏸️','⏹️','⏺️','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🔶','🔷','🔸','🔹','🔺','🔻','💠','🔘','🔳','🔲','⭐','🌟','✨','💫','🎇','🎆','🧨','🎐','🎏','🎎','🎍','🎋','🎑','🧧','🎀','🎗️','🎟️','🎫','🎪','🤹','🎭','🩰','🎨','🧵','🪡','🧶','🪢','🪄','🪅','🪩','🪆','🪇','🪈','🪉','🪏','🪬','🪷','🪸','🪹','🪺','🪽','🫧','🫗','🫙','🫚','🫛','🫜','🫠','🫥','🫤','🫨','🫶','🫰','🫱‍🫲','🫵','🫳','🫴','🫷','🫸','🫎','🫏','🫐','🫑','🫓','🫔','🫕','🫖','🫗','🫘','🫙','🫚','🫛','🫜','🪿','🪼','🪻','🪷','🪸','🪹','🪺','🪽','🪾','🪿','🫎','🫏','🫚','🫛','🫜','🪇','🪈','🪉','🪏','🪬','🪭','🪮','🪯','🪰','🪱','🪲','🪳','🪴','🪵','🪶','🪷','🪸','🪹','🪺','🪻','🪼','🪽','🪾','🪿','🫎','🫏','🫐','🫑','🫓','🫔','🫕','🫖','🫗','🫘','🫙','🫚','🫛','🫜','🫠','🫥','🫤','🫨','🫶','🫰','🫱‍🫲','🫵','🫳','🫴','🫷','🫸'].map((emoji,i)=><button type="button" key={`${i}-${emoji}`} onClick={()=>{setDraftMessage(v=>v+emoji);setShowEmojiPicker(false);window.setTimeout(()=>document.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')?.focus(),80);}} aria-label={`Add ${emoji}`} title={`Add ${emoji}`}><span>{emoji}</span></button>)}</div></div>, document.body)}</div>; })()}</> : <div className="rc-chat-no-selection"><div className="rc-chat-big-icon"><MessageCircle size={35}/><Wifi size={16}/></div><h2>Select a conversation</h2><p>Choose a person or group to open your chat.</p></div>}
         </section>
       </section>}
 
@@ -4875,8 +4871,8 @@ async function playVoiceNote(message: ChatMessage) {
           const sorted = [...active].sort((a:any,b:any)=>{
             const av=viewedFeedIds.includes(String(a.id)); const bv=viewedFeedIds.includes(String(b.id));
             if(av!==bv)return av?1:-1;
-            if(av&&bv){const atA=Date.parse(a.created_at||'')||0,atB=Date.parse(b.created_at||'')||0;return atA-atB;}
-            const ae=(feedLikeCounts[a.id]||0)+(feedCommentCounts[a.id]||0); const be=(feedLikeCounts[b.id]||0)+(feedCommentCounts[b.id]||0);
+            const ae=(feedViewCounts[a.id]||0)+(feedLikeCounts[a.id]||0)*2+(feedCommentCounts[a.id]||0)*3;
+            const be=(feedViewCounts[b.id]||0)+(feedLikeCounts[b.id]||0)*2+(feedCommentCounts[b.id]||0)*3;
             return be-ae || (Date.parse(b.created_at||'')||0)-(Date.parse(a.created_at||'')||0);
           });
           const ownPending=statusRows.filter((row:any)=>row.pending);
@@ -4884,10 +4880,10 @@ async function playVoiceNote(message: ChatMessage) {
           if(userId&&!rows.some((row:any)=>row.user_id===userId)) rows.unshift({id:null,user_id:userId,caption:'Create your first Campus Feed',created_at:new Date().toISOString()});
           return rows.length ? rows.map((row:any)=>{
             const member=profiles.find(p=>p.id===row.user_id); const isViewed=viewedFeedIds.includes(String(row.id));
-            const photo=row.image_preview||(row.image_path?supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl:null);
+            const photo=(row.media_type==='video'?null:row.image_preview)||(row.image_path?supabase?.storage.from('status-images').getPublicUrl(row.image_path).data.publicUrl:null); const videoPreview=row.video_path?supabase?.storage.from('status-images').getPublicUrl(row.video_path).data.publicUrl:(row.pending&&row.media_type==='video'?row.image_preview:null);
             const premium=member?.premium_status==='active';
             return <button type="button" className={`rc-campus-feed-row ${isViewed?'is-viewed':'is-unviewed'} ${row.pending?'is-pending':''}`} key={row.id||`own-${row.user_id}`} onClick={()=>row.pending?undefined:row.id?void openStatusViewer(row.id):(setStatusOpen(true),setStatusComposerOpen(true))}>
-              <span className="rc-campus-feed-preview-circle">{photo?<img src={photo} alt="Feed preview"/>:<span className="rc-campus-text-preview">{row.caption?.slice(0,70)||<Newspaper size={24}/>}</span>}</span>
+              <span className="rc-campus-feed-preview-circle">{videoPreview?<video src={videoPreview} muted playsInline/>:photo?<img src={photo} alt="Feed preview"/>:<span className="rc-campus-text-preview" style={{background:campusTextBackground(String(row.id||row.user_id))}}>{row.caption?.slice(0,70)||<Newspaper size={24}/>}</span>}</span>
               <span className="rc-campus-feed-identity"><strong>@{member?.nickname||'Your Feed'} {premium&&<BadgeCheck className="rc-campus-feed-tick" size={15}/>}</strong><small>{member?.level||'Campus member'}</small>{row.pending&&<small className="rc-campus-feed-pending">Sending…</small>}</span>
               {row.id&&<span className="rc-campus-feed-stats"><span><Eye size={13}/>{feedViewCounts[row.id]||0}</span><span><Heart size={13}/>{feedLikeCounts[row.id]||0}</span><span><MessageSquare size={13}/>{feedCommentCounts[row.id]||0}</span><span><Repeat size={13}/>{feedRepostCounts[row.id]||0}</span></span>}
             </button>;
@@ -4973,24 +4969,24 @@ async function playVoiceNote(message: ChatMessage) {
           onPointerUp={e => { if (e.pointerType !== 'touch') resumeStatusViewer(); }}
           onPointerCancel={e => { if (e.pointerType !== 'touch') resumeStatusViewer(); }}
           onContextMenu={e => e.preventDefault()}
-          onTouchStart={e=>{const t=e.touches[0];const now=Date.now();const previousTap=feedTapRef.current;const tapTarget=e.target as HTMLElement;if(previousTap&&now-previousTap.at<320&&Math.abs(t.clientX-previousTap.x)<48&&!tapTarget.closest('.rc-feed-actions,.rc-status-close,.rc-status-visit-link')){const likedItem=statusViewerItems[previousTap.index];feedSuppressTapRef.current=true;feedTapRef.current=null;feedTouchStart.current=null;setStatusViewerIndex(previousTap.index);showFeedHeart();if(likedItem&&!feedLikedIds.includes(likedItem.id))void likeFeedStatus(likedItem.id);pauseStatusViewer();return;}feedTapRef.current={at:now,index:statusViewerIndex,x:t.clientX};feedTouchStart.current={x:t.clientX,y:t.clientY};feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);pauseStatusViewer();}}
-          onTouchMove={e=>{const start=feedTouchStart.current;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.touches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;if(Math.abs(dy)<Math.abs(dx)*1.15)return;e.preventDefault();setFeedSwipeDirection(dy<0?-1:1);const users:string[]=Array.from(new Set<string>(statusViewerItems.map((row:any)=>String(row.user_id))));const currentUser=String(statusViewerItems[statusViewerIndex].user_id);const current=users.indexOf(currentUser);const nextUserIndex=Math.max(0,Math.min(users.length-1,current+(dy<0?1:-1)));const targetUser=users[nextUserIndex];if(!targetUser||targetUser===currentUser){feedSwipeTargetRef.current=null;setFeedSwipeTargetIndex(null);setFeedSwipeOffset(0);return;}const targetRows=statusViewerItems.map((row:any,index:number)=>({row,index})).filter(({row}:any)=>String(row.user_id)===targetUser);const target=dy<0?targetRows[0]?.index:targetRows[targetRows.length-1]?.index;feedSwipeTargetRef.current=target??null;setFeedSwipeTargetIndex(target??null);setFeedSwipeOffset(Math.max(-window.innerHeight,Math.min(window.innerHeight,dy)));}}
-          onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start)return;const t=e.changedTouches[0];const dy=t.clientY-start.y;const dx=t.clientX-start.x;const target=feedSwipeTargetRef.current;if(Math.abs(dy)<65||Math.abs(dy)<Math.abs(dx)*1.2||target===null||target===undefined){feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();return;}beginFeedSwipeTransition(target,dy<0?-1:1);}}
+          onTouchStart={e=>{const t=e.touches[0];const now=Date.now();const previousTap=feedTapRef.current;const tapTarget=e.target as HTMLElement;if(tapTarget.closest('.rc-feed-actions,.rc-status-close,.rc-status-visit-link,video,button,a')){feedTouchStart.current=null;return;}if(previousTap&&now-previousTap.at<320&&Math.abs(t.clientX-previousTap.x)<48){const likedItem=statusViewerItems[previousTap.index];feedSuppressTapRef.current=true;feedTapRef.current=null;feedTouchStart.current=null;setStatusViewerIndex(previousTap.index);showFeedHeart();if(likedItem&&!feedLikedIds.includes(likedItem.id))void likeFeedStatus(likedItem.id);pauseStatusViewer();return;}feedTapRef.current={at:now,index:statusViewerIndex,x:t.clientX};feedTouchStart.current={x:t.clientX,y:t.clientY};feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);pauseStatusViewer();}}
+          onTouchMove={e=>{const start=feedTouchStart.current;if(!start||!statusViewerItems[statusViewerIndex])return;const t=e.touches[0];const dx=t.clientX-start.x;const dy=t.clientY-start.y;if(Math.abs(dx)<Math.abs(dy)*1.15)return;e.preventDefault();setFeedSwipeDirection(dx<0?-1:1);const target=Math.max(0,Math.min(statusViewerItems.length-1,statusViewerIndex+(dx<0?1:-1)));if(target===statusViewerIndex){feedSwipeTargetRef.current=null;setFeedSwipeTargetIndex(null);setFeedSwipeOffset(0);return;}feedSwipeTargetRef.current=target;setFeedSwipeTargetIndex(target);setFeedSwipeOffset(Math.max(-window.innerWidth,Math.min(window.innerWidth,dx)));}}
+          onTouchEnd={e=>{const start=feedTouchStart.current;feedTouchStart.current=null;if(!start)return;const t=e.changedTouches[0];const dx=t.clientX-start.x;const dy=t.clientY-start.y;const target=feedSwipeTargetRef.current;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.2||target===null||target===undefined){feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();return;}beginFeedSwipeTransition(target,dx<0?-1:1);}}
           onTouchCancel={()=>{feedTouchStart.current=null;feedSwipeTargetRef.current=null;setFeedSwipeOffset(0);setFeedSwipeTargetIndex(null);resumeStatusViewer();}}
           aria-label="Status viewer"
         >
           {statusViewerItems[statusViewerIndex] && <>
-          <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(0, ${feedSwipeOffset}px, 0)`,transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none'}}>
-            {statusViewerItems[statusViewerIndex].image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content">{statusViewerItems[statusViewerIndex].caption}</div>}
+          <div key={statusViewerItems[statusViewerIndex].id} className={`rc-feed-slide-layer ${feedSwipeTargetIndex!==null?'feed-is-dragging':''}`} style={{transform:`translate3d(${feedSwipeOffset}px, 0, 0)`,transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none'}}>
+            {statusViewerItems[statusViewerIndex].video_path ? <video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].video_path).data.publicUrl} autoPlay muted playsInline controls onEnded={()=>{if(statusViewerIndex+1<statusViewerItems.length)beginFeedSwipeTransition(statusViewerIndex+1,-1);else setStatusViewerOpen(false);}}/> : statusViewerItems[statusViewerIndex].image_path ? <img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[statusViewerIndex].image_path).data.publicUrl} alt="Status"/> : <div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[statusViewerIndex].id))}}>{statusViewerItems[statusViewerIndex].caption}</div>}
             <div className="rc-status-progress-track rc-feed-progress-track" aria-hidden="true">
-              {statusViewerItems.filter((item:any)=>item.user_id===statusViewerItems[statusViewerIndex].user_id).map((item:any, index:number, arr:any[]) => { const currentIndex=arr.findIndex(x=>x.id===statusViewerItems[statusViewerIndex].id); return <span className={`rc-feed-progress-segment ${index < currentIndex ? 'is-complete' : ''}`} key={item.id}><i className={index === currentIndex ? 'is-current' : ''} key={`${item.id}-${statusProgressRun}`} style={index === currentIndex ? {animationDuration:'5000ms',animationPlayState:statusPaused?'paused':'running'} : undefined}/></span>; })}
+              <span className="rc-feed-progress-segment"><i className="is-current" key={`${statusViewerItems[statusViewerIndex].id}-${statusProgressRun}`} style={{animationDuration:'5000ms',animationPlayState:statusPaused?'paused':'running'}}/></span>
             </div>
             {(() => { const poster = profiles.find(p => p.id === statusViewerItems[statusViewerIndex].user_id); return <div className="rc-feed-poster"><strong>@{poster?.nickname || 'Member'}</strong><span>{poster?.level || 'Campus member'} · {poster?.department || poster?.college || ''}</span></div>; })()}
             <button type="button" className="rc-status-close" onClick={() => setStatusViewerOpen(false)} aria-label="Close status"><X size={22}/></button>
             <button type="button" className="rc-status-tap-zone previous" aria-label="Previous status" onClick={() => {if(feedSuppressTapRef.current){feedSuppressTapRef.current=false;return;}moveStatusViewer(-1);}}/>
             <button type="button" className="rc-status-tap-zone next" aria-label="Next status" onClick={() => {if(feedSuppressTapRef.current){feedSuppressTapRef.current=false;return;}moveStatusViewer(1);}}/>
             {feedHeartBurst && <div className="rc-feed-heart-burst" aria-hidden="true"><Heart size={92} fill="#2785ff" color="#2785ff" strokeWidth={1.5}/></div>}
-            {statusViewerItems[statusViewerIndex].image_path && <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>}
+            {(statusViewerItems[statusViewerIndex].image_path || statusViewerItems[statusViewerIndex].video_path) && <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>}
             <div className="rc-feed-actions" onPointerDown={e=>e.stopPropagation()}>
               <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void toggleFeedLike();}}><Heart size={25} color="#2785ff" fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'#2785ff':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
               <button type="button" aria-label="Comment on feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void openFeedComments();}}><MessageSquare size={24}/><small>{feedCommentCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
@@ -5000,7 +4996,7 @@ async function playVoiceNote(message: ChatMessage) {
             </div>
             {statusViewerItems[statusViewerIndex].link_url && <a className="rc-status-visit-link" href={statusViewerItems[statusViewerIndex].link_url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Visit Link</a>}
           </div>
-          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(0, ${feedSwipeOffset+(feedSwipeDirection<0?window.innerHeight:-window.innerHeight)}px, 0)`}} aria-hidden="true">{statusViewerItems[feedSwipeTargetIndex].image_path?<img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/>:<div className="rc-status-text-only-content">{statusViewerItems[feedSwipeTargetIndex].caption}</div>}</div>}
+          {feedSwipeTargetIndex!==null && statusViewerItems[feedSwipeTargetIndex] && <div className="rc-feed-slide-layer rc-feed-swipe-preview feed-is-dragging" style={{transition:feedSwipeAnimating?'transform 240ms cubic-bezier(.22,.72,.2,1)':'none',transform:`translate3d(${feedSwipeOffset+(feedSwipeDirection<0?window.innerWidth:-window.innerWidth)}px, 0, 0)`}} aria-hidden="true">{statusViewerItems[feedSwipeTargetIndex].video_path?<video className="rc-status-image rc-status-video" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].video_path).data.publicUrl} muted playsInline loop/>:statusViewerItems[feedSwipeTargetIndex].image_path?<img className="rc-status-image" src={supabase?.storage.from('status-images').getPublicUrl(statusViewerItems[feedSwipeTargetIndex].image_path).data.publicUrl} alt=""/>:<div className="rc-status-text-only-content" style={{background:campusTextBackground(String(statusViewerItems[feedSwipeTargetIndex].id))}}>{statusViewerItems[feedSwipeTargetIndex].caption}</div>}</div>}
           </>}
         </section>
       </div>,
@@ -5015,12 +5011,11 @@ async function playVoiceNote(message: ChatMessage) {
         {statusComposerOpen && <div className="rc-feature-compose-page"><div className="rc-feature-compose-top"><button type="button" className="rc-icon-btn" onClick={()=>{setStatusComposerOpen(false);setStatusOpen(false);}} aria-label="Close feed composer"><ArrowLeft size={20}/></button><strong>New feed</strong></div><form className="rc-status-compose-page" onSubmit={e=>{e.preventDefault();void publishStatus();}}>
           <h2>Create a feed post</h2>
           {canPostStatus ? <>
-            <input ref={statusFileInputRef} className="rc-status-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/*" onChange={e=>setStatusImage(e.target.files?.[0]||null)} />
-            <button type="button" className={`rc-status-photo-button ${statusImage ? 'has-image' : ''}`} onClick={()=>statusFileInputRef.current?.click()}>
-              <ImagePlus size={22}/><span>{statusImage ? statusImage.name : 'Add a photo (optional)'}</span>
-            </button>
-            {statusImage&&<button type="button" className="rc-status-link-toggle" onClick={()=>setStatusImage(null)}>Remove photo</button>}
-            <label className="rc-status-caption-field">{statusImage?'Caption':'Text feed'}<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value.slice(0,1000))} maxLength={1000} placeholder={statusImage?'Write a caption…':'Write your Campus Feed (up to 1,000 characters)…'} required/><small>{statusCaption.length}/1,000 characters</small></label>
+            <input ref={statusFileInputRef} className="rc-status-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/*" onChange={e=>{setStatusImage(e.target.files?.[0]||null);setStatusVideo(null);}} />
+            <input ref={statusVideoInputRef} className="rc-status-file-input" type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e=>{setStatusVideo(e.target.files?.[0]||null);setStatusImage(null);}} />
+            <div className="rc-status-media-pickers"><button type="button" className={`rc-status-photo-button ${statusImage ? 'has-image' : ''}`} onClick={()=>statusFileInputRef.current?.click()}><ImagePlus size={22}/><span>{statusImage ? statusImage.name : 'Add a photo'}</span></button><button type="button" className={`rc-status-photo-button ${statusVideo ? 'has-image' : ''}`} onClick={()=>statusVideoInputRef.current?.click()}><Video size={22}/><span>{statusVideo ? statusVideo.name : 'Add a video'}</span></button></div>
+            {(statusImage||statusVideo)&&<button type="button" className="rc-status-link-toggle" onClick={()=>{setStatusImage(null);setStatusVideo(null);}}>Remove media</button>}
+            <label className="rc-status-caption-field">{statusImage||statusVideo?'Caption':'Text feed'}<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value.slice(0,1000))} maxLength={1000} placeholder={statusImage||statusVideo?'Write a caption…':'Write your Campus Feed (up to 1,000 characters)…'} required/><small>{statusCaption.length}/1,000 characters</small></label>
             <button type="button" className={`rc-status-link-toggle ${statusLinkOpen || statusLink ? 'active' : ''}`} onClick={()=>setStatusLinkOpen(v=>!v)}><Link2 size={18}/>{statusLink ? 'Edit link' : 'Add link'}</button>
             {statusLinkOpen && <label className="rc-status-link-field">Link<input type="url" value={statusLink} onChange={e=>setStatusLink(e.target.value)} placeholder="https://example.com"/></label>}
             <button className="rc-primary rc-status-publish-button" type="submit" disabled={statusBusy || !statusCaption.trim()}>{statusBusy ? 'Publishing…' : 'Publish feed'}</button>
@@ -7439,6 +7434,18 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-campus-feed-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;align-content:start}.rc-campus-feed-row.rc-campus-feed-card{position:relative;display:block!important;min-height:220px;height:clamp(190px,34vh,310px);padding:0!important;border:1px solid #303030!important;border-radius:12px!important;overflow:hidden;background:#080808!important;text-align:left}.rc-campus-feed-card .rc-campus-feed-avatar{position:absolute;top:10px;left:10px;z-index:2;width:34px!important;height:34px!important;border:2px solid #facc15!important}.rc-campus-feed-card .rc-campus-feed-identity{position:absolute;left:9px;right:9px;bottom:9px;z-index:2;display:flex;flex-direction:column;gap:3px;padding:9px;border-radius:8px;background:linear-gradient(transparent,rgba(0,0,0,.92))!important;color:#fff!important}.rc-campus-feed-card .rc-campus-feed-identity strong{font-size:12px}.rc-campus-feed-card .rc-campus-feed-identity small{font-size:9px;color:#ddd!important}.rc-campus-feed-card .rc-campus-feed-preview{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:0!important;background:#111!important}.rc-campus-feed-card .rc-campus-feed-preview img{width:100%!important;height:100%!important;object-fit:cover!important}.rc-campus-feed-card .rc-campus-feed-pending{color:#facc15!important}.rc-feed-add-fab-static{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;right:14px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}
       @media(max-width:560px){.rc-featured-photo{height:250px!important}.rc-market-product-photo{height:155px!important}.rc-campus-feed-row.rc-campus-feed-card{height:clamp(175px,31vh,260px)}}
 
+      .rc-market-composer-tag{display:flex;align-items:center;gap:11px;margin:0 0 10px;padding:9px 11px;border:1px solid rgba(250,204,21,.48);border-radius:14px;background:#080808;color:#fff}
+      .rc-market-composer-tag-image{width:54px;height:54px;flex:0 0 54px;border-radius:9px;overflow:hidden;background:#171717;display:grid;place-items:center;color:#facc15}
+      .rc-market-composer-tag-image img{width:100%;height:100%;object-fit:cover}
+      .rc-market-composer-tag-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+      .rc-market-composer-tag-copy small{font-size:9px;letter-spacing:.08em;color:#facc15;font-weight:800}
+      .rc-market-composer-tag-copy strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .rc-market-composer-tag-copy span{font-size:12px;color:#fff}
+      .rc-market-composer-tag>button{border:0;background:transparent;color:#aaa;padding:7px}
+      .rc-status-media-pickers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .rc-status-media-pickers .rc-status-photo-button{min-width:0}
+      .rc-status-video{object-fit:contain!important;background:#000!important}
+      .rc-campus-feed-preview-circle video{width:100%;height:100%;object-fit:cover}
       /* Campus Feed classic horizontal row: circular preview, identity and engagement. */
       .rc-campus-feed-list{width:100%!important;max-width:none!important;display:flex!important;flex-direction:column!important;gap:0!important;padding:8px 0 90px!important;background:#000!important}
       .rc-campus-feed-row{width:100%!important;min-height:92px!important;display:flex!important;align-items:center!important;gap:12px!important;padding:10px 14px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;background:transparent!important;color:#fff!important;text-align:left!important;box-shadow:none!important}
