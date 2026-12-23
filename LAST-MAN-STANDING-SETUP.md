@@ -1,22 +1,55 @@
-# LAST MAN STANDING setup
+# LAST MAN STANDING — deployment and rules
 
-1. Open the Supabase project used by MR RICH CONNECT.
-2. Open **SQL Editor** and run `supabase/LAST_MAN_STANDING_SETUP.sql` once.
-3. Deploy the updated Next.js project.
-4. Sign in to MR RICH CONNECT, open **Features**, then choose **LAST MAN STANDING**.
+## 1. Deploy the project
 
-## Included in this update
+1. Replace your current project files with this updated project ZIP and deploy it to Render.
+2. In the Supabase project used by MR RICH CONNECT, open **SQL Editor**.
+3. Run the complete `supabase/LAST_MAN_STANDING_SETUP.sql` file. It is safe to rerun to apply the corrected join-code generator and create/replace the game RPCs.
+4. Confirm the SQL Editor reports success before testing the game.
 
-- A separate LAST MAN STANDING entry in Features; the existing Contest feature is unchanged.
-- Game lobby creation and joining by invite code.
-- Lobby capacity of 12–10,000 participants.
-- Server-stored lobby countdown start, which begins when the twelfth player joins.
-- Early-start voting that only succeeds when every currently joined participant has voted YES. A NO vote or a newly joined player prevents unanimity until the new/current roster is unanimous.
-- Database-side random role assignment when the lobby starts: exactly one President; the remaining special-character slots are distributed as evenly as possible among Governors, Pastors, Policemen and Doctors, with the remainder assigned randomly; all other players are Citizens.
-- Public role identity and live lobby roster for members.
+The join-code generator now uses PostgreSQL's built-in `gen_random_uuid()`; it does not call `gen_random_bytes()` and does not require `pgcrypto` to be in the SQL search path.
 
-## Important implementation boundary
+## 2. Timed game processing (important)
 
-This is the lobby and role-assignment foundation, not the complete playable game yet. The 15-minute voting-round engine, Pastor grant workflow, Policeman cancellations, Doctor protections, ranked eliminations, final-three championship, and in-game chat still need their server-side resolution functions and screens before the game should be opened for real competition. The schema reserves the round/action/result/chat tables for that next implementation stage. Do not treat a lobby starting as proof that all game mechanics are live.
+The game uses server time. For reliable lobby auto-starts and round/championship deadlines when nobody has the app open, schedule `public.lms_tick_all_games()` once per minute using Supabase Cron. The function is executable only by `service_role`.
 
-The countdown display is only a display. The database checks its own clock when a member syncs the game; production deployment should add a scheduled Supabase job to call the game-sync routine for unattended lobby starts.
+If Supabase Cron is enabled in your project, run this once in SQL Editor:
+
+```sql
+select cron.schedule(
+  'lms-game-tick',
+  '* * * * *',
+  $$select public.lms_tick_all_games();$$
+);
+```
+
+If the `cron` schema/function is unavailable, enable the Supabase Cron extension first, or schedule the function through your project's supported scheduler. Do not expose the service-role key in the app.
+
+## 3. Included game features
+
+- Separate LAST MAN STANDING entry in Features; the existing Contest feature remains separate.
+- Create/join lobby by code; 12–10,000 participants.
+- Server-controlled 30-minute lobby countdown beginning when participant 12 joins; unanimous YES can start early.
+- Exactly one President. Remaining special-character slots are split as evenly as possible among Governors, Pastors, Policemen and Doctors; remainder slots are assigned randomly. All other players are Citizens. Role identities are public.
+- Fifteen-minute voting rounds. Current-round ballots and abilities are private until resolution; previous results remain visible.
+- President: 5 votes; Governor: 2; Citizen: 1. Ballot votes can be distributed across living players; no self-voting.
+- Pastor: allocate up to 5 bonus votes among any living players, including self. Pastors have the first 2 minutes of each round to confirm (including a zero-vote confirmation); ballots open early when every living Pastor confirms, or automatically when the 2-minute grant stage ends. Any unconfirmed Pastor is treated as granting zero. A confirmed distribution is irreversible. Bonus grants stack and recipients see their allowance before voting.
+- Policeman: select one living player; if that player submitted a ballot, one randomly selected vote unit from it is cancelled. If no ballot or vote unit exists, nothing is cancelled. Target can be changed until round lock; multiple officers may target the same ballot.
+- Doctor: protect one living player, including self; protection does not stack and can be changed until round lock.
+- Server-side ballot validation, cancellation, vote tally, ranked eliminations, protection, and simultaneous result reveal.
+- The elimination schedule is calculated from the starting population to reach three finalists by round 14 where possible. If protection prevents the quota, it carries forward; at round 15 a final quota safeguard can select protected players only if needed to reach the three-person championship. A round with no valid ballots has no elimination; if there are still more than three players after round 15, a neutral qualifier advances the first three correct answers.
+- Final three: neutral trivia challenge; first two correct answers advance. Final two: first correct answer wins. Character abilities are suspended during the championship.
+- Shared game chat and private one-to-one participant chat, with older-message pagination, 1,000-character limits and a server-side limit of five messages per user per 10 seconds per chat type.
+- Private-chat block/unblock controls and participant reporting. Reports are stored in `lms_chat_reports` for admin review; this update does not include a separate report-review dashboard.
+
+## 4. Important behavior
+
+- Disconnected players' saved ballots/actions remain. An unsubmitted ballot counts as zero.
+- Eliminated players cannot vote or use character abilities, but can continue viewing results and participating in chat.
+- The server locks and resolves rounds; client timers are display-only.
+- Tied elimination positions are resolved by a server-random selection among players tied at the cutoff; the selected players appear in the revealed elimination list.
+- The trivia bank currently contains a starter set of general-knowledge questions. Add more questions to `lms_championship_questions` as the game grows.
+
+## 5. Validation notes
+
+The TSX files were syntax-transpiled successfully in the build environment. A full Next.js production build and a live Supabase migration execution were not available here, so run the SQL in your Supabase project and check the Render build logs before opening the game to all members.
