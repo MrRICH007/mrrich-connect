@@ -1,49 +1,138 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Crown, RefreshCw, Users, Trophy, Clock3, Plus, LogIn, Shield, MessageCircle } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Check, Clock3, Crown, Lock, LogIn, MessageCircle, Plus, RefreshCw, Send, Shield, Trophy, Users } from 'lucide-react';
 
-type Game = { id: string; join_code: string; status: string; player_count: number; max_players: number; lobby_started_at: string | null; starts_at: string | null; created_at: string };
+type Game = { id: string; join_code: string; title?: string; status: string; player_count: number; max_players: number; lobby_started_at: string | null; starts_at: string | null; created_at: string; champion_id?: string | null; current_round?: number };
 type Player = { user_id: string; nickname: string; avatar_url: string | null; role: string | null; is_eliminated: boolean };
+type GameState = { game: Game; round: any; my_role: string; my_bonus_votes: number; my_ballot: Record<string, number> | null; pastor_grants_confirmed: boolean; pastor_stage_complete: boolean; my_police_target: string | null; my_protection: string | null; championship: any; results: any[] };
+type ChatMessage = { id: string; sender_id: string; recipient_id?: string; message: string; created_at: string };
+
+const ROLE_BASE: Record<string, number> = { President: 5, Governor: 2, Citizen: 1 };
 
 export default function LastManStanding({ supabase, userId, onClose }: { supabase: any; userId: string; onClose: () => void }) {
   const [games, setGames] = useState<Game[]>([]);
   const [active, setActive] = useState<Game | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [chatHasMore, setChatHasMore] = useState(true);
+  const [privateHasMore, setPrivateHasMore] = useState(true);
+  const [privateBlockStatus, setPrivateBlockStatus] = useState('none');
+  const [fullResults, setFullResults] = useState<Record<number, any>>({});
+  const [loadingResultRound, setLoadingResultRound] = useState<number | null>(null);
+  const [privateChat, setPrivateChat] = useState<ChatMessage[]>([]);
+  const [chatMode, setChatMode] = useState<'global'|'private'>('global');
+  const [privateRecipient, setPrivateRecipient] = useState('');
+  const [privateSearch, setPrivateSearch] = useState('');
+  const [chatText, setChatText] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState('LAST MAN STANDING');
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [ballot, setBallot] = useState<Record<string, number>>({});
+  const [grantDraft, setGrantDraft] = useState<Record<string, number>>({});
+  const [targetSearch, setTargetSearch] = useState('');
+  const [policeTarget, setPoliceTarget] = useState('');
+  const [doctorTarget, setDoctorTarget] = useState('');
+  const [champAnswer, setChampAnswer] = useState('');
+  const [clockNow, setClockNow] = useState(Date.now());
 
   const loadGames = useCallback(async () => {
-    setLoading(true); setError('');
-    const { data, error: e } = await supabase.from('lms_games').select('id,join_code,status,player_count,max_players,lobby_started_at,starts_at,created_at').in('status', ['lobby','active']).order('created_at', { ascending: false }).limit(30);
+    const { data, error: e } = await supabase.from('lms_games').select('id,join_code,title,status,player_count,max_players,lobby_started_at,starts_at,created_at,champion_id,current_round').in('status', ['lobby','active','championship','completed']).order('created_at', { ascending: false }).limit(30);
     if (e) setError(e.message); else setGames(data || []);
     setLoading(false);
   }, [supabase]);
 
   const loadPlayers = useCallback(async (gameId: string) => {
-    const { data, error: e } = await supabase.from('lms_players').select('user_id,nickname,avatar_url,role,is_eliminated').eq('game_id', gameId).order('joined_at', { ascending: true }).limit(10000);
-    if (e) setError(e.message); else setPlayers(data || []);
+    const all: Player[] = [];
+    for (let start = 0; start < 10000; start += 1000) {
+      const { data, error: e } = await supabase.from('lms_players').select('user_id,nickname,avatar_url,role,is_eliminated').eq('game_id', gameId).order('joined_at', { ascending: true }).range(start, start + 999);
+      if (e) { setError(e.message); break; }
+      all.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    setPlayers(all);
+  }, [supabase]);
+
+  const loadChat = useCallback(async (gameId: string) => {
+    const { data, error: e } = await supabase.from('lms_chat_messages').select('id,sender_id,message,created_at').eq('game_id', gameId).order('created_at', { ascending: false }).limit(50);
+    if (e) setError(e.message); else {
+      setChatHasMore(current => current && (data || []).length === 50);
+      setChat(old => { const merged = new Map([...old, ...(data || []).reverse()].map(m => [m.id,m])); return [...merged.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)); });
+    }
+  }, [supabase]);
+
+  const loadPrivateChat = useCallback(async (gameId: string, otherUserId: string) => {
+    if (!otherUserId) { setPrivateChat([]); return; }
+    const { data, error: e } = await supabase.from('lms_private_messages').select('id,sender_id,recipient_id,message,created_at').eq('game_id', gameId)
+      .or(`and(sender_id.eq.${userId},recipient_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},recipient_id.eq.${userId})`)
+      .order('created_at', { ascending: false }).limit(50);
+    if (e) setError(e.message); else {
+      setPrivateHasMore(current => current && (data || []).length === 50);
+      setPrivateChat(old => { const merged = new Map([...old, ...(data || []).reverse()].map(m => [m.id,m])); return [...merged.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)); });
+    }
+  }, [supabase, userId]);
+
+
+  const loadState = useCallback(async (gameId: string) => {
+    const { data, error: e } = await supabase.rpc('lms_get_state', { p_game_id: gameId });
+    if (e) { setError(e.message); return; }
+    if (data) {
+      setGameState(data as GameState);
+      setActive(data.game as Game);
+    }
   }, [supabase]);
 
   useEffect(() => { void loadGames(); }, [loadGames]);
+  useEffect(() => { setFullResults({}); setChat([]); setChatHasMore(true); setPrivateRecipient(''); setPrivateChat([]); setPrivateHasMore(true); setPrivateBlockStatus('none'); }, [active?.id]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     if (!active?.id) return;
     void loadPlayers(active.id);
-    void supabase.rpc('lms_sync_game', { p_game_id: active.id }).then(({data}: any) => { if (data) setActive((old: Game | null) => old ? ({...old, ...data}) : old); });
-    const channel = supabase.channel(`lms-${active.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'lms_players', filter: `game_id=eq.${active.id}` }, () => void loadPlayers(active.id)).on('postgres_changes', { event: '*', schema: 'public', table: 'lms_games', filter: `id=eq.${active.id}` }, () => void loadGames()).subscribe();
-    const timer = window.setInterval(() => { void loadGames(); void loadPlayers(active.id); void supabase.rpc('lms_sync_game', { p_game_id: active.id }).then(({data}: any) => { if (data) setActive((old: Game | null) => old ? ({...old, ...data}) : old); }); }, 15000);
-    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
-  }, [active?.id, loadGames, loadPlayers, supabase]);
+    void loadChat(active.id);
+    if (privateRecipient) void loadPrivateChat(active.id, privateRecipient);
+    void loadState(active.id);
+    const channel = supabase.channel(`lms-live-${active.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'lms_games', filter: `id=eq.${active.id}` }, () => { void loadGames(); void loadState(active.id); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lms_chat_messages', filter: `game_id=eq.${active.id}` }, () => void loadChat(active.id))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lms_private_messages', filter: `game_id=eq.${active.id}` }, () => { if (privateRecipient) void loadPrivateChat(active.id, privateRecipient); })
+      .subscribe();
+    const timer = window.setInterval(() => { void loadChat(active.id); if (privateRecipient) void loadPrivateChat(active.id, privateRecipient); void loadState(active.id); void loadGames(); }, 5000);
+    const rosterTimer = active.status === 'lobby' ? window.setInterval(() => void loadPlayers(active.id), 30000) : null;
+    return () => { window.clearInterval(timer); if (rosterTimer) window.clearInterval(rosterTimer); void supabase.removeChannel(channel); };
+  }, [active?.id, active?.status, loadPlayers, loadChat, loadPrivateChat, privateRecipient, loadState, loadGames, supabase]);
 
-  const run = async (name: string, args: Record<string, unknown>) => {
+  useEffect(() => {
+    setPrivateChat([]); setPrivateHasMore(true); setPrivateBlockStatus('none');
+    if (!active?.id || !privateRecipient) return;
+    void loadPrivateChat(active.id, privateRecipient);
+    void supabase.rpc('lms_chat_block_status', { p_game_id: active.id, p_other_user_id: privateRecipient }).then(({data,error}: any) => {
+      if (error) setError(error.message); else setPrivateBlockStatus(data || 'none');
+    });
+  }, [active?.id, privateRecipient, loadPrivateChat, supabase]);
+  useEffect(() => { if (active?.id && gameState?.game) void loadPlayers(active.id); }, [active?.id, gameState?.game?.status, gameState?.round?.round_number, loadPlayers]);
+
+  useEffect(() => {
+    if (!gameState?.round?.id) return;
+    setBallot(gameState.my_ballot || {});
+    setPoliceTarget(gameState.my_police_target || '');
+    setDoctorTarget(gameState.my_protection || '');
+    setGrantDraft({});
+  }, [gameState?.round?.id]);
+
+  const run = async (name: string, args: Record<string, unknown>, success?: string) => {
     setBusy(true); setError(''); setNotice('');
     try {
       const { data, error: e } = await supabase.rpc(name, args);
       if (e) throw e;
+      if (success) setNotice(success);
+      if (active?.id) { await loadState(active.id); }
       return data;
     } catch (e: any) { setError(e?.message || 'The game action could not be completed.'); return null; }
     finally { setBusy(false); }
@@ -52,43 +141,178 @@ export default function LastManStanding({ supabase, userId, onClose }: { supabas
   const createGame = async () => {
     const result = await run('lms_create_game', { p_title: title.trim() || 'LAST MAN STANDING' });
     const id = typeof result === 'string' ? result : result?.game_id || result?.id;
-    if (id) { await loadGames(); const { data } = await supabase.from('lms_games').select('*').eq('id', id).single(); if (data) { setActive(data); await loadPlayers(id); } }
+    if (id) { await loadGames(); await loadPlayers(id); await loadState(id); }
+  };
+  const openGame = async (game: Game) => {
+    setActive(game); await loadPlayers(game.id); await loadChat(game.id); await loadState(game.id);
   };
   const joinGame = async (game: Game) => {
     const result = await run('lms_join_game', { p_game_id: game.id });
-    if (result) { setActive(game); await loadGames(); await loadPlayers(game.id); }
+    if (result) { setActive(game); await loadGames(); await loadPlayers(game.id); await loadState(game.id); await loadChat(game.id); }
   };
   const voteEarlyStart = async (yes: boolean) => {
-    const result = await run('lms_vote_early_start', { p_game_id: active?.id, p_yes: yes });
-    if (result !== null && active?.id) { const { data } = await supabase.rpc('lms_sync_game', { p_game_id: active.id }); if (data) setActive((old: Game | null) => old ? ({...old, ...data}) : old); }
+    if (!active) return;
+    const result = await run('lms_vote_early_start', { p_game_id: active.id, p_yes: yes }, yes ? 'Your YES vote has been recorded.' : 'Your NO vote has been recorded.');
+    if (result !== null) { await supabase.rpc('lms_sync_game', { p_game_id: active.id }); await loadState(active.id); }
   };
   const joinByCode = async () => {
-    const { data, error: e } = await supabase.from('lms_games').select('id,join_code,status,player_count,max_players,lobby_started_at,starts_at,created_at').eq('join_code', joinCode.trim().toUpperCase()).eq('status','lobby').maybeSingle();
+    const { data, error: e } = await supabase.from('lms_games').select('id,join_code,title,status,player_count,max_players,lobby_started_at,starts_at,created_at').eq('join_code', joinCode.trim().toUpperCase()).eq('status','lobby').maybeSingle();
     if (e || !data) { setError(e?.message || 'No open lobby matches that code.'); return; }
     await joinGame(data);
   };
 
+  const alive = useMemo(() => players.filter(p => !p.is_eliminated), [players]);
+  const me = players.find(p => p.user_id === userId);
+  const role = gameState?.my_role || me?.role || '';
+  const baseVotes = ROLE_BASE[role] || 0;
+  const voteAllowance = baseVotes + (gameState?.my_bonus_votes || 0);
+  const ballotTotal = Object.values(ballot).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  const candidates = alive.filter(p => p.user_id !== userId && (!targetSearch || p.nickname.toLowerCase().includes(targetSearch.toLowerCase()))).slice(0, 30);
+  const deadline = gameState?.round?.locks_at ? new Date(gameState.round.locks_at).getTime() : null;
+  const secondsLeft = deadline ? Math.max(0, Math.floor((deadline - clockNow) / 1000)) : null;
+  const grantDeadline = gameState?.round?.grant_deadline ? new Date(gameState.round.grant_deadline).getTime() : null;
+  const grantSecondsLeft = grantDeadline ? Math.max(0, Math.floor((grantDeadline - clockNow) / 1000)) : null;
+  const clock = secondsLeft === null ? '--:--' : `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2,'0')}`;
+  const lobbyRemaining = active?.lobby_started_at ? Math.max(0, 1800 - Math.floor((clockNow - new Date(active.lobby_started_at).getTime()) / 1000)) : null;
+  const lobbyClock = lobbyRemaining === null ? 'Waiting for 12 players' : `${Math.floor(lobbyRemaining / 60)}:${String(lobbyRemaining % 60).padStart(2,'0')}`;
+
+  const loadOlderChat = async () => {
+    if (!active || !chat.length) return;
+    const { data, error: e } = await supabase.from('lms_chat_messages').select('id,sender_id,message,created_at').eq('game_id',active.id).lt('created_at',chat[0].created_at).order('created_at',{ascending:false}).limit(50);
+    if (e) setError(e.message); else { setChatHasMore((data||[]).length===50); setChat(old=>{const merged=new Map([...(data||[]).reverse(),...old].map(m=>[m.id,m]));return [...merged.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at));}); }
+  };
+  const loadOlderPrivateChat = async () => {
+    if (!active || !privateRecipient || !privateChat.length) return;
+    const { data, error: e } = await supabase.from('lms_private_messages').select('id,sender_id,recipient_id,message,created_at').eq('game_id',active.id)
+      .or(`and(sender_id.eq.${userId},recipient_id.eq.${privateRecipient}),and(sender_id.eq.${privateRecipient},recipient_id.eq.${userId})`)
+      .lt('created_at',privateChat[0].created_at).order('created_at',{ascending:false}).limit(50);
+    if (e) setError(e.message); else { setPrivateHasMore((data||[]).length===50); setPrivateChat(old=>{const merged=new Map([...(data||[]).reverse(),...old].map(m=>[m.id,m]));return [...merged.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at));}); }
+  };
+  const blockPrivateUser = async () => {
+    if (!active || !privateRecipient || !window.confirm(`Block @${playerName(privateRecipient)} from private messaging you in this game?`)) return;
+    const { data, error: e } = await supabase.rpc('lms_block_chat_user',{p_game_id:active.id,p_other_user_id:privateRecipient});
+    if (e) setError(e.message); else { setPrivateBlockStatus('blocked_by_me'); setNotice('This participant is blocked from private messaging you.'); }
+  };
+  const unblockPrivateUser = async () => {
+    if (!active || !privateRecipient) return;
+    const { error: e } = await supabase.rpc('lms_unblock_chat_user',{p_game_id:active.id,p_other_user_id:privateRecipient});
+    if (e) setError(e.message); else { setPrivateBlockStatus('none'); setNotice('Private chat has been unblocked.'); }
+  };
+  const reportPrivateUser = async () => {
+    if (!active || !privateRecipient) return;
+    const reason = window.prompt(`Why are you reporting @${playerName(privateRecipient)}? Please provide at least 10 characters.`);
+    if (!reason) return;
+    const { error: e } = await supabase.rpc('lms_report_chat_user',{p_game_id:active.id,p_reported_user_id:privateRecipient,p_reason:reason.trim()});
+    if (e) setError(e.message); else setNotice('Your report has been submitted for review.');
+  };
+
+  const loadFullResult = async (roundNumber: number, loadMore = false) => {
+    if (!active) return;
+    const current = fullResults[roundNumber];
+    if (current && !loadMore) return;
+    const offset = loadMore ? (current?.ballots?.length || 0) : 0;
+    setLoadingResultRound(roundNumber);
+    const { data, error: e } = await supabase.rpc('lms_get_round_result', { p_game_id: active.id, p_round_number: roundNumber, p_offset: offset, p_limit: 100 });
+    if (e) setError(e.message);
+    else if (data) setFullResults(old => ({ ...old, [roundNumber]: loadMore && old[roundNumber] ? { ...data, ballots: [...(old[roundNumber].ballots || []), ...(data.ballots || [])] } : data }));
+    setLoadingResultRound(null);
+  };
+
+  const sendBallot = async () => {
+    if (!active) return;
+    const allocations = Object.fromEntries(Object.entries(ballot).filter(([,n]) => Number(n) > 0).map(([id,n]) => [id, Number(n)]));
+    await run('lms_submit_ballot', { p_game_id: active.id, p_allocations: allocations }, 'Your ballot has been saved. You can revise it until the round locks.');
+  };
+  const confirmGrants = async () => {
+    if (!active) return;
+    const allocations = Object.fromEntries(Object.entries(grantDraft).filter(([,n]) => Number(n) > 0).map(([id,n]) => [id, Number(n)]));
+    const total = Object.values(allocations).reduce((s,n) => s + Number(n), 0);
+    if (total > 5) { setError('A Pastor can allocate no more than 5 bonus votes.'); return; }
+    if (!window.confirm(`Confirm ${total} bonus vote${total===1?'':'s'}? This distribution (including zero) is permanent for this round and cannot be changed.`)) return;
+    await run('lms_submit_pastor_grants', { p_game_id: active.id, p_allocations: allocations }, 'Your Pastor grants are confirmed and cannot be changed. Recipients can now see their bonus votes.');
+  };
+  const sendChat = async () => {
+    if (!active || !chatText.trim()) return;
+    const { error: e } = await supabase.rpc('lms_send_game_message', { p_game_id: active.id, p_message: chatText.trim().slice(0,1000) });
+    if (e) setError(e.message); else { setChatText(''); await loadChat(active.id); }
+  };
+  const sendPrivateChat = async () => {
+    if (!active || !privateRecipient || !chatText.trim()) return;
+    const { error: e } = await supabase.rpc('lms_send_private_message', { p_game_id: active.id, p_recipient_id: privateRecipient, p_message: chatText.trim().slice(0,1000) });
+    if (e) setError(e.message); else { setChatText(''); await loadPrivateChat(active.id, privateRecipient); }
+  };
+
   const fmt = (value: string | null) => value ? new Date(value).toLocaleString() : 'Waiting for 12 players';
-  const remaining = active?.lobby_started_at ? Math.max(0, 30 * 60 - Math.floor((Date.now() - new Date(active.lobby_started_at).getTime()) / 1000)) : null;
-  const clock = remaining === null ? 'Not started' : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2,'0')}`;
+  const playerName = (id: string) => players.find(p => p.user_id === id)?.nickname || 'Unknown player';
+  const latestResult = gameState?.results?.[0];
+  const championship = gameState?.championship;
 
   return <div className="lms-overlay"><section className="lms-panel" role="dialog" aria-modal="true" aria-label="Last Man Standing">
     <header className="lms-head"><button onClick={onClose} aria-label="Back"><ArrowLeft size={20}/></button><div><span>MR RICH CONNECT GAME</span><h2>LAST MAN STANDING</h2></div><Trophy size={25}/></header>
     {!active ? <>
-      <div className="lms-intro"><Crown size={28}/><h3>Only one can win.</h3><p>Join a lobby, meet the players, and compete through strategic voting rounds. Character identities are public; round actions stay hidden until results are revealed.</p><div className="lms-limits"><span><Users size={16}/> 12–10,000 players</span><span><Clock3 size={16}/> 30-minute lobby</span></div></div>
+      <div className="lms-intro"><Crown size={28}/><h3>Only one can win.</h3><p>Join a lobby, meet the players, and compete through strategic voting rounds. Character identities are public; current-round actions stay hidden until results are revealed.</p><div className="lms-limits"><span><Users size={16}/> 12–10,000 players</span><span><Clock3 size={16}/> 30-minute lobby</span><span><Shield size={16}/> 15-minute rounds</span></div></div>
       <div className="lms-create"><label>Game name<input value={title} maxLength={60} onChange={e=>setTitle(e.target.value)}/></label><button disabled={busy} onClick={()=>void createGame()}><Plus size={17}/> Create a lobby</button></div>
       <div className="lms-join-code"><input value={joinCode} maxLength={8} onChange={e=>setJoinCode(e.target.value.toUpperCase())} placeholder="Enter lobby code"/><button disabled={busy || !joinCode.trim()} onClick={()=>void joinByCode()}><LogIn size={16}/> Join</button></div>
       <div className="lms-list-head"><strong>Open games</strong><button onClick={()=>void loadGames()} aria-label="Refresh"><RefreshCw size={16}/></button></div>
-      {loading ? <p className="lms-muted">Loading games…</p> : games.length ? <div className="lms-games">{games.map(g=><article key={g.id}><div><b>{g.status === 'active' ? 'Game in progress' : 'Open lobby'}</b><small>Code: {g.join_code} · {g.player_count.toLocaleString()} / {g.max_players.toLocaleString()} players</small><small>{g.lobby_started_at ? `Lobby countdown started ${fmt(g.lobby_started_at)}` : 'Waiting for the minimum of 12 players'}</small></div><button disabled={busy || g.status !== 'lobby' || g.player_count >= g.max_players} onClick={()=>void joinGame(g)}>Join</button></article>)}</div> : <p className="lms-muted">No open games yet. Create the first lobby.</p>}
+      {loading ? <p className="lms-muted">Loading games…</p> : games.length ? <div className="lms-games">{games.map(g=><article key={g.id}><div><b>{g.status === 'lobby' ? 'Open lobby' : g.status === 'championship' ? 'Championship in progress' : g.status === 'completed' ? 'Game finished' : 'Game in progress'}</b><small>Code: {g.join_code} · {g.player_count.toLocaleString()} / {g.max_players.toLocaleString()} players</small><small>{g.lobby_started_at ? `Lobby countdown started ${fmt(g.lobby_started_at)}` : 'Waiting for the minimum of 12 players'}</small></div><button disabled={busy || (g.status === 'lobby' && g.player_count >= g.max_players)} onClick={()=>void (g.status === 'lobby' ? joinGame(g) : openGame(g))}>{g.status === 'lobby' ? 'Join' : 'Open'}</button></article>)}</div> : <p className="lms-muted">No open games yet. Create the first lobby.</p>}
     </> : <>
-      <div className="lms-game-summary"><div><span className="lms-status">{active.status.toUpperCase()}</span><h3>{active.join_code}</h3><p>Share this code with people you want in the lobby.</p></div><button onClick={()=>{setActive(null);void loadGames();}}>All games</button></div>
-      <div className="lms-countdown"><div><small>LOBBY COUNTDOWN</small><strong>{active.lobby_started_at ? clock : 'Waiting for 12 players'}</strong></div><span>{active.player_count.toLocaleString()} / {active.max_players.toLocaleString()} joined</span></div>
-      <div className="lms-lobby-actions"><button disabled={busy || active.status !== 'lobby'} onClick={()=>void voteEarlyStart(true)}>Vote YES to start early</button><button disabled={busy || active.status !== 'lobby'} className="lms-no" onClick={()=>void voteEarlyStart(false)}>Vote NO</button></div>
-      <div className="lms-role-note"><Shield size={17}/><p>Roles are assigned randomly when the game starts: exactly one President, with remaining special-character slots distributed as evenly as possible among Governors, Pastors, Policemen and Doctors. All other players are Citizens.</p></div>
-      <div className="lms-list-head"><strong>Players ({players.length})</strong><button onClick={()=>void loadPlayers(active.id)} aria-label="Refresh players"><RefreshCw size={16}/></button></div>
-      <div className="lms-players">{players.map((p,i)=><div key={p.user_id}><span className="lms-avatar">{p.avatar_url ? <img src={p.avatar_url} alt=""/> : p.nickname.slice(0,1).toUpperCase()}</span><span>@{p.nickname}</span>{p.role && <small>{p.role}</small>}{p.is_eliminated&&<small>Eliminated</small>}</div>)}</div>
-      <p className="lms-muted">The lobby opens its 30-minute countdown when player 12 joins. Everyone can keep joining until the game starts or reaches 10,000 players. Early start requires every joined player to vote YES.</p>
+      <div className="lms-game-summary"><div><span className="lms-status">{active.status.toUpperCase()}</span><h3>{active.join_code}</h3><p>Share this code with people you want in the game.</p></div><button onClick={()=>{setActive(null);setGameState(null);setPlayers([]);void loadGames();}}>All games</button></div>
+      {active.status === 'lobby' ? <>
+        <div className="lms-countdown"><div><small>LOBBY COUNTDOWN</small><strong>{lobbyClock}</strong></div><span>{active.player_count.toLocaleString()} / {active.max_players.toLocaleString()} joined</span></div>
+        <div className="lms-lobby-actions"><button disabled={busy || active.status !== 'lobby'} onClick={()=>void voteEarlyStart(true)}>Vote YES to start early</button><button disabled={busy || active.status !== 'lobby'} className="lms-no" onClick={()=>void voteEarlyStart(false)}>Vote NO</button></div>
+        <div className="lms-role-note"><Shield size={17}/><p>Roles are assigned randomly: exactly one President, with remaining special-character slots divided as evenly as possible among Governors, Pastors, Policemen and Doctors. All other players are Citizens. Early start requires every joined player to vote YES.</p></div>
+      </> : active.status === 'active' ? <>
+        <div className="lms-countdown"><div><small>ROUND {gameState?.round?.round_number || active.current_round || 1} · VOTING CLOSES IN</small><strong>{clock}</strong></div><span>{alive.length.toLocaleString()} players remain</span></div>
+        <div className="lms-role-card"><span>YOUR CHARACTER</span><strong>{role || 'Loading role…'}</strong><p>{role === 'President' ? 'You have 5 votes.' : role === 'Governor' ? 'You have 2 votes.' : role === 'Citizen' ? 'You have 1 vote.' : role === 'Pastor' ? 'Grant up to 5 bonus votes. Your confirmed distribution is permanent this round.' : role === 'Policeman' ? 'Cancel one vote unit from a selected submitted ballot. You can change your target until lock.' : role === 'Doctor' ? 'Protect one living player. You can change your choice until lock.' : ''}</p></div>
+        {!me?.is_eliminated && !gameState?.pastor_stage_complete && <div className="lms-locked"><Clock3 size={17}/> Waiting for every living Pastor to confirm. The grant stage closes after 2 minutes; any unconfirmed Pastor is treated as granting zero, then ballots open.</div>}
+        {me?.is_eliminated && <div className="lms-locked"><Lock size={17}/> You have been eliminated. You can still follow the results and use game chat.</div>}
+        {gameState?.my_bonus_votes > 0 && <div className="lms-role-note"><Check size={17}/><p>You have received <b>{gameState.my_bonus_votes} bonus vote{gameState.my_bonus_votes===1?'':'s'}</b> from a Pastor. Your total ballot allowance is {voteAllowance}.</p></div>}
+        {!me?.is_eliminated && gameState?.pastor_stage_complete && voteAllowance > 0 && <div className="lms-action-card"><h3>Your ballot</h3><p>Allocate up to {voteAllowance} vote{voteAllowance===1?'':'s'} among living players. You cannot vote for yourself. You may revise your ballot until the timer ends.</p><div className="lms-alloc-list">{Object.entries(ballot).filter(([,n])=>Number(n)>0).map(([id,n])=><div key={id}><span>@{playerName(id)}</span><input type="number" min="0" max={voteAllowance} value={n} onChange={e=>setBallot(old=>({...old,[id]:Math.max(0,Math.min(voteAllowance,Number(e.target.value)||0))}))}/><button onClick={()=>setBallot(old=>{const x={...old};delete x[id];return x;})}>Remove</button></div>)}</div><label className="lms-search-label">Find a player<input value={targetSearch} onChange={e=>setTargetSearch(e.target.value)} placeholder="Search nickname"/></label><div className="lms-candidate-list">{candidates.filter(p=>!ballot[p.user_id]).slice(0,12).map(p=><button key={p.user_id} onClick={()=>setBallot(old=>({...old,[p.user_id]:1}))}>+ @{p.nickname}</button>)}</div><div className="lms-action-footer"><span>{ballotTotal} / {voteAllowance} votes allocated</span><button disabled={busy || secondsLeft===0 || ballotTotal>voteAllowance} onClick={()=>void sendBallot()}>Save ballot</button></div></div>}
+        {!me?.is_eliminated && role === 'Pastor' && <div className="lms-action-card"><h3>Grant bonus votes</h3><p>Distribute up to 5 votes among any living players, including yourself. Grants stack. Confirm within the first 2 minutes, even if granting zero. Unconfirmed Pastors are treated as granting zero when the stage closes. Once confirmed, the distribution is permanent for this round.</p>{gameState.pastor_grants_confirmed ? <div className="lms-locked"><Lock size={17}/> Your grants are confirmed and locked.</div> : grantSecondsLeft===0 ? <div className="lms-locked"><Lock size={17}/> The grant stage has closed. Your unconfirmed grant is treated as zero.</div> : <><label className="lms-search-label">Find a recipient<input value={targetSearch} onChange={e=>setTargetSearch(e.target.value)} placeholder="Search nickname"/></label><div className="lms-candidate-list">{alive.filter(p=>!targetSearch || p.nickname.toLowerCase().includes(targetSearch.toLowerCase())).slice(0,30).map(p=><label key={p.user_id}>@{p.nickname}<input type="number" min="0" max="5" value={grantDraft[p.user_id] || ''} onChange={e=>setGrantDraft(old=>({...old,[p.user_id]:Math.max(0,Math.min(5,Number(e.target.value)||0))}))}/></label>)}</div><div className="lms-action-footer"><span>{Object.values(grantDraft).reduce((s,n)=>s+n,0)} / 5 · {grantSecondsLeft===null?'--:--':`${Math.floor(grantSecondsLeft/60)}:${String(grantSecondsLeft%60).padStart(2,'0')}`} left</span><button disabled={busy || grantSecondsLeft===0 || Object.values(grantDraft).reduce((s,n)=>s+n,0)>5} onClick={()=>void confirmGrants()}>Confirm permanently</button></div></>}</div>}
+        {!me?.is_eliminated && role === 'Policeman' && <div className="lms-action-card"><h3>Police cancellation</h3><p>Choose a living player. If they have submitted a ballot, one randomly selected vote unit from it will be cancelled; if they have not, no vote is cancelled. You may change your target until the round locks.</p><label className="lms-search-label">Search target<input value={targetSearch} onChange={e=>setTargetSearch(e.target.value)} placeholder="Search nickname"/></label><select value={policeTarget} onChange={e=>setPoliceTarget(e.target.value)}><option value="">Choose a ballot voter</option>{alive.filter(p=>!targetSearch || p.nickname.toLowerCase().includes(targetSearch.toLowerCase())).map(p=><option key={p.user_id} value={p.user_id}>@{p.nickname}</option>)}</select><button className="lms-wide-action" disabled={busy || !policeTarget || secondsLeft===0} onClick={()=>void run('lms_set_police_target',{p_game_id:active.id,p_target_voter_id:policeTarget},'Your cancellation target is saved. You can change it until lock.')}>Save cancellation target</button></div>}
+        {!me?.is_eliminated && role === 'Doctor' && <div className="lms-action-card"><h3>Doctor protection</h3><p>Protect one living player, including yourself. Multiple Doctors may protect the same person. Protection does not stack.</p><label className="lms-search-label">Search player<input value={targetSearch} onChange={e=>setTargetSearch(e.target.value)} placeholder="Search nickname"/></label><select value={doctorTarget} onChange={e=>setDoctorTarget(e.target.value)}><option value="">Choose someone to protect</option>{alive.filter(p=>!targetSearch || p.nickname.toLowerCase().includes(targetSearch.toLowerCase())).map(p=><option key={p.user_id} value={p.user_id}>@{p.nickname}</option>)}</select><button className="lms-wide-action" disabled={busy || !doctorTarget || secondsLeft===0} onClick={()=>void run('lms_set_doctor_protection',{p_game_id:active.id,p_protected_user_id:doctorTarget},'Your protection choice is saved. You can change it until lock.')}>Save protection</button></div>}
+        <div className="lms-role-note"><Lock size={17}/><p>Current-round ballots and abilities are secret until the timer ends. Previous-round results remain available below. Unsubmitted ballots count as zero.</p></div>
+        {latestResult && <div className="lms-result-card"><h3>Previous round results</h3><ResultView summary={latestResult} fullResult={fullResults[latestResult.round_number]} loading={loadingResultRound===latestResult.round_number} onReveal={()=>void loadFullResult(latestResult.round_number)} onLoadMore={()=>void loadFullResult(latestResult.round_number,true)} playerName={playerName}/></div>}
+      </> : active.status === 'championship' ? <>
+        <div className="lms-countdown"><div><small>FINAL CHAMPIONSHIP</small><strong>{championship?.phase === 'mass_tiebreak' ? 'Finalist qualifier' : championship?.phase === 'top_three' ? 'Final 3' : 'Final 2'}</strong></div><span>{championship?.deadline ? `Closes ${new Date(championship.deadline).toLocaleTimeString()}` : 'Loading challenge'}</span></div>
+        <div className="lms-role-card"><span>NEUTRAL CHALLENGE · QUESTION {championship?.question_number || 1}</span><strong>{championship?.question || 'Loading question…'}</strong><p>Special abilities are suspended. Everyone remaining has the same challenge. If a no-vote round reaches the 15-round limit, the first three correct answers qualify. In the final three, the first two correct answers advance. In the final two, the first correct answer wins.</p></div>
+        {championship?.answered ? <div className="lms-locked"><Check size={17}/> Your answer has been submitted. Waiting for the other finalist(s).</div> : <div className="lms-action-card"><label className="lms-search-label">Your answer<input value={champAnswer} onChange={e=>setChampAnswer(e.target.value)} maxLength={300} placeholder="Type your answer"/></label><button className="lms-wide-action" disabled={busy || !champAnswer.trim()} onClick={async()=>{const ok=await run('lms_submit_championship_answer',{p_game_id:active.id,p_answer:champAnswer.trim()},'Answer submitted.');if(ok!==null)setChampAnswer('');}}>Submit answer</button></div>}
+      </> : <div className="lms-role-card"><span>GAME COMPLETE</span><strong><Trophy size={22}/> {active.champion_id ? `@${playerName(active.champion_id)} wins!` : 'Winner announced'}</strong></div>}
+
+      {active.status !== 'completed' && <div className="lms-list-head"><strong>Players ({players.length})</strong><button onClick={()=>void loadPlayers(active.id)} aria-label="Refresh players"><RefreshCw size={16}/></button></div>}
+      <div className="lms-players">{players.slice(0,100).map(p=><div key={p.user_id}><span className="lms-avatar">{p.avatar_url ? <img src={p.avatar_url} alt=""/> : p.nickname.slice(0,1).toUpperCase()}</span><span>@{p.nickname}</span>{p.role && <small>{p.role}</small>}{p.is_eliminated&&<small>Out</small>}</div>)}</div>
+      {players.length>100 && <p className="lms-muted">Showing first 100 of {players.length.toLocaleString()} participants. Use player search in your role actions to find others.</p>}
+      {gameState?.results?.length>0 && <div className="lms-result-card"><h3>Round history</h3>{gameState.results.map((r:any)=><details key={r.round_number}><summary>Round {r.round_number} results</summary><ResultView summary={r} fullResult={fullResults[r.round_number]} loading={loadingResultRound===r.round_number} onReveal={()=>void loadFullResult(r.round_number)} onLoadMore={()=>void loadFullResult(r.round_number,true)} playerName={playerName}/></details>)}</div>}
+      <div className="lms-chat-card"><h3><MessageCircle size={17}/> Game chat</h3><div className="lms-chat-tabs"><button className={chatMode==='global'?'selected':''} onClick={()=>setChatMode('global')}>Everyone</button><button className={chatMode==='private'?'selected':''} onClick={()=>setChatMode('private')}>Private chat</button></div>
+        {chatMode==='private' && <><input className="lms-private-search" value={privateSearch} onChange={e=>setPrivateSearch(e.target.value)} placeholder="Find a participant"/><div className="lms-private-people">{players.filter(p=>p.user_id!==userId && (!privateSearch || p.nickname.toLowerCase().includes(privateSearch.toLowerCase()))).slice(0,12).map(p=><button key={p.user_id} className={privateRecipient===p.user_id?'selected':''} onClick={()=>setPrivateRecipient(p.user_id)}>@{p.nickname}</button>)}</div>{privateRecipient && <><p className="lms-muted">Private conversation with @{playerName(privateRecipient)}</p><div className="lms-private-safety">{privateBlockStatus==='blocked_by_me' ? <button onClick={()=>void unblockPrivateUser()}>Unblock</button> : privateBlockStatus==='blocked_by_them' ? <span>This participant has blocked private chat.</span> : <button onClick={()=>void blockPrivateUser()}>Block</button>}<button onClick={()=>void reportPrivateUser()}>Report</button></div></>}</>}
+        {chatMode==='global' && chatHasMore && chat.length>0 && <button className="lms-chat-older" onClick={()=>void loadOlderChat()}>Load older messages</button>}{chatMode==='private' && privateHasMore && privateChat.length>0 && <button className="lms-chat-older" onClick={()=>void loadOlderPrivateChat()}>Load older messages</button>}<div className="lms-chat-messages">{(chatMode==='global'?chat:privateChat).map(m=><div key={m.id}><b>{m.sender_id===userId?'You':`@${playerName(m.sender_id)}`}</b><p>{m.message}</p><small>{new Date(m.created_at).toLocaleTimeString()}</small></div>)}</div>
+        <div className="lms-chat-compose"><input value={chatText} onChange={e=>setChatText(e.target.value)} maxLength={1000} placeholder={chatMode==='global'?'Message everyone in the game':privateRecipient?'Write a private message':'Choose a participant first'} onKeyDown={e=>{if(e.key==='Enter')void (chatMode==='global'?sendChat():sendPrivateChat());}}/><button disabled={!chatText.trim() || (chatMode==='private'&&(!privateRecipient || privateBlockStatus!=='none'))} onClick={()=>void (chatMode==='global'?sendChat():sendPrivateChat())} aria-label="Send message"><Send size={17}/></button></div>
+      </div>
     </>}
     {error && <p className="lms-error">{error}</p>}{notice && <p className="lms-notice">{notice}</p>}
   </section></div>;
+}
+
+function ResultView({ summary, fullResult, loading, onReveal, onLoadMore, playerName }: { summary: any; fullResult?: any; loading: boolean; onReveal: () => void; onLoadMore: () => void; playerName: (id: string) => string }) {
+  const result = fullResult || summary;
+  if (!result) return null;
+  const totals = Object.entries(result.vote_totals || {}).sort((a:any,b:any)=>Number(b[1])-Number(a[1]));
+  const ballots = fullResult?.ballots || [];
+  const grants = (fullResult?.pastor_grants || []).slice(0,100);
+  const confirmations = (fullResult?.pastor_confirmations || []).slice(0,100);
+  const police = (fullResult?.police_actions || []).slice(0,100);
+  const doctors = (fullResult?.doctor_protections || []).slice(0,100);
+  return <div className="lms-result-content">
+    {fullResult ? <><p><b>Eliminated:</b> {(result.eliminated || []).map((id:string)=>`@${playerName(id)}`).join(', ') || 'No one (no valid votes or protection prevented elimination)'}{(fullResult.eliminated_count||0)>100?' (showing first 100)':''}</p><p><b>Protected:</b> {(result.protected || []).map((id:string)=>`@${playerName(id)}`).join(', ') || 'None'}{(fullResult.protected_count||0)>100?' (showing first 100)':''}</p></> : <><p><b>Eliminated:</b> {summary.eliminated_count || 0} player(s)</p><p><b>Protected:</b> {summary.protected_count || 0} player(s)</p></>}
+    {!fullResult ? <><p>Vote totals and individual actions are hidden until you open the round details.</p><button className="lms-result-reveal" disabled={loading} onClick={onReveal}>{loading?'Loading round actions…':'Reveal vote totals and round actions'}</button></> : <details open>
+      <summary>Round actions revealed</summary>
+      <h4>Votes received ({fullResult.vote_total_count ?? totals.length})</h4>{totals.length ? totals.map(([id,n]:any)=><div className="lms-result-line" key={id}><span>@{playerName(id)}</span><b>{String(n)}</b></div>) : <p>No valid votes were received.</p>}{(fullResult.vote_total_count||0)>100&&<p>Showing the 100 highest vote totals.</p>}
+      <h4>Ballots ({fullResult.ballot_total ?? ballots.length})</h4>{ballots.map((b:any,i:number)=><p key={`${b.voter_id}-${i}`}>@{playerName(b.voter_id)} voted: {Object.entries(b.allocations || {}).map(([id,n])=>`@${playerName(id)} (${n})`).join(', ') || 'No votes'}</p>)}
+      {ballots.length < (fullResult.ballot_total || 0) && <button className="lms-result-reveal" disabled={loading} onClick={onLoadMore}>{loading?'Loading…':`Load more ballots (${ballots.length}/${fullResult.ballot_total})`}</button>}
+      <h4>Pastor grants ({fullResult.pastor_grants_count ?? (fullResult.pastor_grants || []).length})</h4>{grants.map((g:any,i:number)=><p key={i}>Pastor @{playerName(g.pastor_id)} granted {g.votes} to @{playerName(g.recipient_id)}.</p>)}{(fullResult.pastor_grants_count || 0)>100&&<p>Showing first 100 grant records.</p>}
+      <h4>Pastor confirmations ({fullResult.pastor_confirmations_count ?? (fullResult.pastor_confirmations || []).length})</h4>{confirmations.map((c:any,i:number)=><p key={i}>Pastor @{playerName(c.pastor_id)} confirmed a distribution of {c.granted_votes} bonus votes.</p>)}{(fullResult.pastor_confirmations_count || 0)>100&&<p>Showing first 100 confirmations.</p>}
+      <h4>Policeman actions ({fullResult.police_actions_count ?? (fullResult.police_actions || []).length})</h4>{police.map((a:any,i:number)=><p key={i}>Policeman @{playerName(a.policeman_id)} targeted @{playerName(a.target_voter_id)}'s ballot; {a.cancelled_target_id ? `cancelled one vote for @${playerName(a.cancelled_target_id)}` : 'no valid vote unit remained'}.</p>)}{(fullResult.police_actions_count || 0)>100&&<p>Showing first 100 actions.</p>}
+      <h4>Doctor protections ({fullResult.doctor_protections_count ?? (fullResult.doctor_protections || []).length})</h4>{doctors.map((d:any,i:number)=><p key={i}>Doctor @{playerName(d.doctor_id)} protected @{playerName(d.protected_user_id)}.</p>)}{(fullResult.doctor_protections_count || 0)>100&&<p>Showing first 100 protections.</p>}
+    </details>}
+  </div>;
 }
