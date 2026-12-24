@@ -509,18 +509,8 @@ returns jsonb language plpgsql security definer set search_path=public as $$
 declare v_uid uuid:=auth.uid(); v_game public.lms_games%rowtype; v_round public.lms_rounds%rowtype; v_role text; v_bonus integer:=0; v_prompt text; v_champ public.lms_championship%rowtype; v_results jsonb;
 begin
   if v_uid is null or not exists(select 1 from public.lms_players where game_id=p_game_id and user_id=v_uid) then raise exception 'You are not a member of this game.'; end if;
-  perform public.lms_start_game_internal(p_game_id);
-  select * into v_game from public.lms_games where id=p_game_id for update;
-  if v_game.status='active' then
-    select * into v_round from public.lms_rounds where game_id=p_game_id and status='active' order by round_number desc limit 1 for update;
-    if found and now()>=v_round.locks_at then
-      perform public.lms_resolve_round_internal(p_game_id);
-      select * into v_game from public.lms_games where id=p_game_id;
-    end if;
-  elsif v_game.status='championship' then
-    select * into v_champ from public.lms_championship where game_id=p_game_id for update;
-    if found and now()>=v_champ.deadline then perform public.lms_resolve_championship_internal(p_game_id); end if;
-  end if;
+  -- Read-only snapshot. lms_sync_game performs timed transitions separately,
+  -- avoiding conflicting game-row/round-row lock order between participants.
   select * into v_game from public.lms_games where id=p_game_id;
   select role into v_role from public.lms_players where game_id=p_game_id and user_id=v_uid;
   select * into v_round from public.lms_rounds where game_id=p_game_id order by round_number desc limit 1;
@@ -662,11 +652,16 @@ returns jsonb language plpgsql security definer set search_path=public as $$
 declare v_uid uuid:=auth.uid(); v_game public.lms_games%rowtype;
 begin
   if v_uid is null or not exists(select 1 from public.lms_players where game_id=p_game_id and user_id=v_uid) then raise exception 'You are not a member of this game.'; end if;
+  -- Each operation re-reads the status so a round that creates the championship
+  -- can also have an expired championship deadline processed on the next sync.
   perform public.lms_start_game_internal(p_game_id);
   select * into v_game from public.lms_games where id=p_game_id;
-  if v_game.status='active' then perform public.lms_resolve_round_internal(p_game_id); end if;
-  if v_game.status='championship' then
-    if exists(select 1 from public.lms_championship where game_id=p_game_id and now()>=deadline) then perform public.lms_resolve_championship_internal(p_game_id); end if;
+  if v_game.status='active' then
+    perform public.lms_resolve_round_internal(p_game_id);
+  end if;
+  select * into v_game from public.lms_games where id=p_game_id;
+  if v_game.status='championship' and exists(select 1 from public.lms_championship where game_id=p_game_id and now()>=deadline) then
+    perform public.lms_resolve_championship_internal(p_game_id);
   end if;
   select * into v_game from public.lms_games where id=p_game_id;
   return to_jsonb(v_game);
