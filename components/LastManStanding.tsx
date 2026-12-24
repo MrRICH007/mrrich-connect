@@ -39,6 +39,7 @@ export default function LastManStanding({ supabase, userId, onClose }: { supabas
   const [doctorTarget, setDoctorTarget] = useState('');
   const [champAnswer, setChampAnswer] = useState('');
   const [clockNow, setClockNow] = useState(Date.now());
+  const [showRules, setShowRules] = useState(false);
 
   const loadGames = useCallback(async () => {
     const { data, error: e } = await supabase.from('lms_games').select('id,join_code,title,status,player_count,max_players,lobby_started_at,starts_at,created_at,champion_id,current_round').in('status', ['lobby','active','championship','completed']).order('created_at', { ascending: false }).limit(30);
@@ -78,6 +79,9 @@ export default function LastManStanding({ supabase, userId, onClose }: { supabas
 
 
   const loadState = useCallback(async (gameId: string) => {
+    // Synchronize server-side timers and resolve any expired lobby/round before reading state.
+    const { error: syncError } = await supabase.rpc('lms_sync_game', { p_game_id: gameId });
+    if (syncError) { setError(syncError.message); return; }
     const { data, error: e } = await supabase.rpc('lms_get_state', { p_game_id: gameId });
     if (e) { setError(e.message); return; }
     if (data) {
@@ -250,13 +254,13 @@ export default function LastManStanding({ supabase, userId, onClose }: { supabas
   return <div className="lms-overlay"><section className="lms-panel" role="dialog" aria-modal="true" aria-label="Last Man Standing">
     <header className="lms-head"><button onClick={onClose} aria-label="Back"><ArrowLeft size={20}/></button><div><span>MR RICH CONNECT GAME</span><h2>LAST MAN STANDING</h2></div><Trophy size={25}/></header>
     {!active ? <>
-      <div className="lms-intro"><Crown size={28}/><h3>Only one can win.</h3><p>Join a lobby, meet the players, and compete through strategic voting rounds. Character identities are public; current-round actions stay hidden until results are revealed.</p><div className="lms-limits"><span><Users size={16}/> 12–10,000 players</span><span><Clock3 size={16}/> 30-minute lobby</span><span><Shield size={16}/> 15-minute rounds</span></div></div>
+      <div className="lms-intro"><Crown size={28}/><h3>Only one can win.</h3><button className="lms-rules-button lms-rules-home" onClick={()=>setShowRules(true)}>Read game rules</button><p>Join a lobby, meet the players, and compete through strategic voting rounds. Character identities are public; current-round actions stay hidden until results are revealed.</p><div className="lms-limits"><span><Users size={16}/> 12–10,000 players</span><span><Clock3 size={16}/> 30-minute lobby</span><span><Shield size={16}/> 15-minute rounds</span></div></div>
       <div className="lms-create"><label>Game name<input value={title} maxLength={60} onChange={e=>setTitle(e.target.value)}/></label><button disabled={busy} onClick={()=>void createGame()}><Plus size={17}/> Create a lobby</button></div>
       <div className="lms-join-code"><input value={joinCode} maxLength={8} onChange={e=>setJoinCode(e.target.value.toUpperCase())} placeholder="Enter lobby code"/><button disabled={busy || !joinCode.trim()} onClick={()=>void joinByCode()}><LogIn size={16}/> Join</button></div>
       <div className="lms-list-head"><strong>Open games</strong><button onClick={()=>void loadGames()} aria-label="Refresh"><RefreshCw size={16}/></button></div>
       {loading ? <p className="lms-muted">Loading games…</p> : games.length ? <div className="lms-games">{games.map(g=><article key={g.id}><div><b>{g.status === 'lobby' ? 'Open lobby' : g.status === 'championship' ? 'Championship in progress' : g.status === 'completed' ? 'Game finished' : 'Game in progress'}</b><small>Code: {g.join_code} · {g.player_count.toLocaleString()} / {g.max_players.toLocaleString()} players</small><small>{g.lobby_started_at ? `Lobby countdown started ${fmt(g.lobby_started_at)}` : 'Waiting for the minimum of 12 players'}</small></div><button disabled={busy || (g.status === 'lobby' && g.player_count >= g.max_players)} onClick={()=>void (g.status === 'lobby' ? joinGame(g) : openGame(g))}>{g.status === 'lobby' ? 'Join' : 'Open'}</button></article>)}</div> : <p className="lms-muted">No open games yet. Create the first lobby.</p>}
     </> : <>
-      <div className="lms-game-summary"><div><span className="lms-status">{active.status.toUpperCase()}</span><h3>{active.join_code}</h3><p>Share this code with people you want in the game.</p></div><button onClick={()=>{setActive(null);setGameState(null);setPlayers([]);void loadGames();}}>All games</button></div>
+      <div className="lms-game-summary"><div><span className="lms-status">{active.status.toUpperCase()}</span><h3>{active.join_code}</h3><p>Share this code with people you want in the game.</p></div><div className="lms-game-summary-actions"><button className="lms-rules-button" onClick={()=>setShowRules(true)}>RULES</button><button onClick={()=>{setActive(null);setGameState(null);setPlayers([]);void loadGames();}}>All games</button></div></div>
       {active.status === 'lobby' ? <>
         <div className="lms-countdown"><div><small>LOBBY COUNTDOWN</small><strong>{lobbyClock}</strong></div><span>{active.player_count.toLocaleString()} / {active.max_players.toLocaleString()} joined</span></div>
         <div className="lms-lobby-actions"><button disabled={busy || active.status !== 'lobby'} onClick={()=>void voteEarlyStart(true)}>Vote YES to start early</button><button disabled={busy || active.status !== 'lobby'} className="lms-no" onClick={()=>void voteEarlyStart(false)}>Vote NO</button></div>
@@ -289,6 +293,18 @@ export default function LastManStanding({ supabase, userId, onClose }: { supabas
         <div className="lms-chat-compose"><input value={chatText} onChange={e=>setChatText(e.target.value)} maxLength={1000} placeholder={chatMode==='global'?'Message everyone in the game':privateRecipient?'Write a private message':'Choose a participant first'} onKeyDown={e=>{if(e.key==='Enter')void (chatMode==='global'?sendChat():sendPrivateChat());}}/><button disabled={!chatText.trim() || (chatMode==='private'&&(!privateRecipient || privateBlockStatus!=='none'))} onClick={()=>void (chatMode==='global'?sendChat():sendPrivateChat())} aria-label="Send message"><Send size={17}/></button></div>
       </div>
     </>}
+    {showRules && <div className="lms-rules-backdrop" role="presentation" onClick={()=>setShowRules(false)}><section className="lms-rules-modal" role="dialog" aria-modal="true" aria-label="Last Man Standing rules" onClick={e=>e.stopPropagation()}><header><div><small>MR RICH CONNECT</small><h3>LAST MAN STANDING — RULES</h3></div><button onClick={()=>setShowRules(false)} aria-label="Close rules">×</button></header><div className="lms-rules-content">
+      <h4>1. Objective</h4><p>Be the last player standing. Players vote to eliminate other participants until the championship determines the winner.</p>
+      <h4>2. Players and roles</h4><p>Games support 12–10,000 players. The target allocation is 5 Citizens to 1 Special Character. Exactly one President is assigned; remaining special-character places are distributed as evenly as possible among Governors, Pastors, Policemen and Doctors. Roles are random and public.</p>
+      <h4>3. Character powers</h4><ul><li><b>President:</b> 5 votes per round.</li><li><b>Governor:</b> 2 votes per round.</li><li><b>Citizen:</b> 1 vote per round.</li><li><b>Pastor:</b> grants up to 5 bonus votes per round.</li><li><b>Policeman:</b> cancels one vote unit from a selected ballot per round.</li><li><b>Doctor:</b> protects one living player per round.</li></ul>
+      <h4>4. Lobby and start</h4><p>A 30-minute countdown begins when the lobby reaches 12 players. An early start requires every joined player to vote YES. When the countdown expires, the game starts automatically if at least 12 players remain. Players cannot withdraw after the game starts.</p>
+      <h4>5. Voting</h4><p>Each normal round lasts 15 minutes. Votes can be distributed among living opponents, but self-voting is not allowed. Unused votes expire. Ballots and adjustable abilities lock at the deadline. Current-round actions stay secret until results are revealed.</p>
+      <h4>6. Special abilities</h4><ul><li><b>Pastors:</b> may grant bonus votes to any living player, including themselves. Confirmed grants are permanent and cannot be changed or withdrawn. Recipients see their bonus allowance before voting.</li><li><b>Policemen:</b> choose a ballot voter; one randomly selected valid vote unit on that ballot is cancelled. No ballot can be reduced below zero.</li><li><b>Doctors:</b> protect one living player. Multiple Doctors may protect the same player; protection does not stack.</li></ul>
+      <h4>7. Eliminations and results</h4><p>The highest vote-getters are eliminated according to that round’s elimination target, even when their totals differ. Protected players are safe. Cutoff ties are resolved by the game’s tie-resolution process. Eliminated players immediately lose voting rights and abilities. After the deadline, round results reveal vote totals, ballots, grants, cancellations, protections and eliminations.</p>
+      <h4>8. Championship</h4><p>The game has a maximum of 15 normal rounds and aims to reach three finalists. The final three compete in a neutral challenge, with special abilities suspended. The final two compete for the title. Any character can win.</p>
+      <h4>9. Chat and fair play</h4><p>Players can use the public game chat and private one-to-one chat. One account per player. Locked votes cannot be edited. Game timing, vote counting, abilities and results are controlled by the server.</p>
+      <p className="lms-rules-tagline">PLAY SMART. OUTSMART YOUR OPPONENTS. BE THE LAST MAN STANDING!</p>
+    </div><button className="lms-rules-done" onClick={()=>setShowRules(false)}>Got it</button></section></div>}
     {error && <p className="lms-error">{error}</p>}{notice && <p className="lms-notice">{notice}</p>}
   </section></div>;
 }
