@@ -53,3 +53,8 @@ If the `cron` schema/function is unavailable, enable the Supabase Cron extension
 ## 5. Validation notes
 
 The TSX files were syntax-transpiled successfully in the build environment. A full Next.js production build and a live Supabase migration execution were not available here, so run the SQL in your Supabase project and check the Render build logs before opening the game to all members.
+
+## 6. Lobby deletion security patch
+
+Run `supabase/LMS_DELETE_LOBBY_PATCH.sql` in Supabase SQL Editor. This adds the `lms_delete_lobby` RPC. Only the authenticated lobby creator can delete a lobby, and the database rejects deletion once the game has left the lobby stage. The app's Delete button is shown only to the creator while the lobby is open.
+
