@@ -386,3 +386,108 @@
 
 /* LAST MAN STANDING rules access and modal */
 .lms-game-summary-actions{display:flex;align-items:center;gap:7px;flex:none}.lms-rules-button{background:#facc15!important;color:#101522!important;border:0!important;border-radius:10px;padding:10px 13px;font-size:11px;font-weight:900;letter-spacing:.6px}.lms-rules-home{margin:14px auto 0;display:inline-flex}.lms-rules-backdrop{position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}.lms-rules-modal{width:min(680px,100%);max-height:92vh;display:flex;flex-direction:column;background:#080f20;border:1px solid #31558b;border-radius:17px;box-shadow:0 20px 70px rgba(0,0,0,.6);overflow:hidden;color:#eef4ff}.lms-rules-modal>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border-bottom:1px solid #253b60;background:linear-gradient(110deg,#142b52,#0b1427)}.lms-rules-modal>header small{font-size:9px;letter-spacing:1.6px;color:#8eb5ff}.lms-rules-modal>header h3{font-size:16px;margin:4px 0 0}.lms-rules-modal>header button{background:#243653;color:white;border:0;border-radius:9px;width:34px;height:34px;font-size:24px}.lms-rules-content{padding:14px 18px;overflow:auto;font-size:12px;line-height:1.6;color:#cbd7eb}.lms-rules-content h4{font-size:13px;color:#facc15;margin:13px 0 4px}.lms-rules-content p{margin:4px 0}.lms-rules-content ul{margin:5px 0;padding-left:19px}.lms-rules-content li{margin:3px 0}.lms-rules-tagline{text-align:center;color:#facc15;font-weight:900;margin:18px 0 6px!important}.lms-rules-done{margin:0 16px 15px;background:#facc15;color:#101522;border:0;border-radius:10px;padding:11px;font-weight:900}@media(max-width:420px){.lms-game-summary-actions{flex-direction:column;align-items:stretch}.lms-game-summary-actions button{justify-content:center}.lms-rules-modal{max-height:94vh}}
+
+/* LAST MAN STANDING — immersive Republic gameplay skin */
+.lms-game-active{background:#030305!important;color:#f1f1f4!important}
+.lms-game-active .lms-panel{width:min(760px,100%);background:#08090d!important;border-color:#241116!important;padding:14px 14px 28px;}
+.lms-game-active .lms-head{border-color:#2a171b}
+.lms-game-active .lms-head>button,.lms-game-active .lms-list-head button{background:#171216;color:#f5e9eb;border-color:#382027}
+.lms-game-active .lms-head>svg{color:#c7a45d}
+.lms-game-active .lms-head span,.lms-game-active .lms-countdown small,.lms-game-active .lms-status{color:#d26a73}
+.lms-game-active .lms-game-summary h3{color:#f4e9ea}
+.lms-game-active .lms-game-summary p{color:#9c9295}
+.lms-game-active .lms-game-summary-actions button:not(.lms-rules-button){background:#171216;color:#e9dfe1;border-color:#3a252b}
+.lms-game-active .lms-rules-button{background:#c6a45c!important;color:#17120a!important}
+.lms-republic-heading{display:flex;justify-content:space-between;align-items:center;padding:13px 2px 5px;letter-spacing:2px}
+.lms-republic-heading span{font-size:10px;font-weight:900;color:#d16a73}
+.lms-republic-heading b{font-size:10px;color:#c6a45c;letter-spacing:1.4px}
+.lms-game-nav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px 0 10px;background:rgba(8,9,13,.96);backdrop-filter:blur(12px);border-bottom:1px solid #29171c;margin-bottom:12px}
+.lms-game-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;background:#121115;border:1px solid #282126;border-radius:11px;color:#9c9297;font-size:9px;font-weight:800;letter-spacing:.8px}
+.lms-game-nav button.selected{background:#251116;border-color:#a73542;color:#ff7a84;box-shadow:inset 0 0 0 1px rgba(221,57,72,.14)}
+.lms-view-enter{animation:lms-view-enter .22s ease-out both}
+@keyframes lms-view-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.lms-game-active .lms-countdown{background:#141116;border-color:#38252b}
+.lms-game-active .lms-countdown strong{color:#e9e5e7}
+.lms-game-active .lms-countdown>span{color:#b9aeb2}
+.lms-game-active .lms-vote-clock{border-left:3px solid #55505a;transition:background .25s,border-color .25s,box-shadow .25s}
+.lms-game-active.lms-urgency-warning .lms-vote-clock{background:#211317;border-color:#77303a}
+.lms-game-active.lms-urgency-warning .lms-vote-clock strong{color:#ef858c}
+.lms-game-active.lms-urgency-urgent .lms-vote-clock{background:#2a1015;border-color:#b52e3d;box-shadow:0 0 22px rgba(194,40,57,.12)}
+.lms-game-active.lms-urgency-urgent .lms-vote-clock strong{color:#ff6673}
+.lms-game-active.lms-urgency-critical .lms-vote-clock{background:#390d14;border-color:#ed394b;box-shadow:0 0 28px rgba(237,57,75,.2);animation:lms-critical-pulse 1s ease-in-out infinite alternate}
+.lms-game-active.lms-urgency-critical .lms-vote-clock strong{color:#ff4659}
+@keyframes lms-critical-pulse{from{box-shadow:0 0 12px rgba(237,57,75,.12)}to{box-shadow:0 0 28px rgba(237,57,75,.28)}}
+.lms-game-active .lms-role-card,.lms-game-active .lms-action-card,.lms-game-active .lms-result-card,.lms-game-active .lms-chat-card{background:#111014;border-color:#30242a;color:#f1ecee}
+.lms-game-active .lms-role-card{background:linear-gradient(120deg,#1b1217,#101014);border-color:#573039}
+.lms-game-active .lms-role-card>span{color:#d47b82}
+.lms-game-active .lms-role-card>strong{color:#d5b36d}
+.lms-game-active .lms-role-card p,.lms-game-active .lms-action-card>p{color:#b9afb3}
+.lms-identity-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lms-identity-line>strong{font-size:17px!important;color:#d6b46e!important;letter-spacing:.7px}
+.lms-identity-line>b{font-size:14px;color:#fff}
+.lms-game-active .lms-role-note,.lms-game-active .lms-locked{background:#171216;border-color:#3a252b;color:#e77b83}
+.lms-game-active .lms-role-note p{color:#d2c4c8}
+.lms-game-active .lms-action-card h3,.lms-game-active .lms-result-card h3{color:#f2e9eb}
+.lms-game-active .lms-search-label{color:#d28b91}
+.lms-game-active .lms-search-label input,.lms-game-active .lms-private-search,.lms-game-active .lms-action-card select,.lms-game-active .lms-alloc-list input,.lms-game-active .lms-candidate-list>label input{background:#09090c;border-color:#493038;color:#fff}
+.lms-game-active .lms-candidate-list>button,.lms-game-active .lms-private-people button{background:#211419;border-color:#56313a;color:#f1dadd}
+.lms-game-active .lms-alloc-list>div{background:#191317;border-color:#3c2a30}
+.lms-game-active .lms-alloc-list button{background:#421820;color:#ffdce0}
+.lms-game-active .lms-action-footer{border-color:#33232a}
+.lms-game-active .lms-action-footer span{color:#c3b4b8}
+.lms-game-active .lms-action-footer button,.lms-game-active .lms-wide-action,.lms-game-active .lms-chat-compose button{background:#c43b49;color:#fff}
+.lms-game-active .lms-result-card summary,.lms-game-active .lms-result-content h4,.lms-game-active .lms-result-line b{color:#e27a83}
+.lms-game-active .lms-result-card details{border-color:#34232a}
+.lms-game-active .lms-result-line{border-color:#2c2025}
+.lms-game-active .lms-championship-clock{background:linear-gradient(120deg,#241b12,#15110d);border-color:#6c5430}
+.lms-game-active .lms-champion-card{border-color:#8c713c;background:linear-gradient(120deg,#241d12,#111014)}
+.lms-game-active .lms-champion-card>span,.lms-game-active .lms-champion-card>strong{color:#d9b66b}
+.lms-section-heading{display:flex;flex-direction:column;gap:5px;margin:14px 2px 12px}
+.lms-section-heading span{font-size:10px;font-weight:900;letter-spacing:1.8px;color:#d16a73}
+.lms-section-heading b{font-size:12px;letter-spacing:1.1px;color:#c6a45c}
+.lms-directory-search{display:flex;align-items:center;gap:9px;background:#121115;border:1px solid #34242a;border-radius:12px;padding:0 12px;color:#c46a73;margin:10px 0 13px}
+.lms-directory-search input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:#fff;padding:12px 0;font:inherit;font-size:13px}
+.lms-player-directory,.lms-inbox-list{display:grid;gap:7px}
+.lms-citizen-card{display:flex;align-items:center;gap:10px;padding:10px;background:#121115;border:1px solid #292126;border-radius:12px;min-width:0}
+.lms-citizen-card.is-eliminated{opacity:.55}
+.lms-avatar-large{width:40px;height:40px;font-size:13px}
+.lms-citizen-info,.lms-inbox-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;text-align:left}
+.lms-citizen-info>b,.lms-inbox-copy>b{font-size:12px;color:#f5eef0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lms-citizen-info>small,.lms-inbox-copy>b small{font-size:9px;color:#d1ad67;letter-spacing:.7px}
+.lms-citizen-status{font-size:8px;letter-spacing:.8px;color:#d77b82;white-space:nowrap}
+.lms-empty-state{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;background:#111014;border:1px dashed #493039;border-radius:14px;color:#d36b75}
+.lms-empty-state b{font-size:13px;color:#f0e8ea}
+.lms-empty-state span{font-size:11px;color:#a99da2}
+.lms-inbox-row{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:12px;background:#121115;border:1px solid #2e2328;border-radius:13px;color:#a99da2}
+.lms-inbox-row>svg{flex:none;color:#a76a70}
+.lms-room-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#35151c;color:#ee7782;flex:none}
+.lms-inbox-copy em{font-size:10px;color:#9d9297;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lms-public-room{border-color:#69303a;background:linear-gradient(110deg,#211217,#121115)}
+.lms-inbox-label{font-size:9px;font-weight:900;letter-spacing:1.4px;color:#c6a45c;margin:18px 2px 8px}
+.lms-conversation-head{display:flex;align-items:center;gap:10px;padding:9px 0 13px;border-bottom:1px solid #34242a}
+.lms-conversation-head>button{width:35px;height:35px;display:grid;place-items:center;border:1px solid #3d2930;border-radius:10px;background:#171216;color:#f1e8eb}
+.lms-conversation-head>span:nth-of-type(2){display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.lms-conversation-head b{font-size:12px;color:#fff}
+.lms-conversation-head small{font-size:9px;color:#c6a45c;letter-spacing:.7px}
+.lms-live-dot{width:7px;height:7px;border-radius:50%;background:#b83b49;box-shadow:0 0 8px rgba(184,59,73,.7)}
+.lms-private-safety-room{margin:8px 0}
+.lms-private-safety-room button{background:#211419;border-color:#56313a;color:#efb8be}
+.lms-chat-thread{height:min(52vh,520px);max-height:none;min-height:260px;overflow:auto;background:#09090c;border:1px solid #211a1e;border-radius:13px;padding:12px}
+.lms-game-active .lms-chat-messages>div{max-width:88%;align-self:flex-start;background:#191418;border-color:#39262d;border-radius:12px 12px 12px 3px;padding:9px 11px}
+.lms-game-active .lms-chat-messages>div.mine{align-self:flex-end;background:#32151c;border-color:#71313c;border-radius:12px 12px 3px 12px}
+.lms-game-active .lms-chat-messages b{color:#f1c0c4}
+.lms-game-active .lms-chat-messages b small{display:block;color:#c6a45c;font-size:8px;margin-top:2px}
+.lms-game-active .lms-chat-messages p{color:#f0e9eb}
+.lms-game-active .lms-chat-messages small{color:#a99ba0}
+.lms-chat-compose-room{position:sticky;bottom:0;background:#08090d;padding:8px 0 3px}
+.lms-game-active .lms-chat-compose input{background:#141115;border-color:#493039}
+.lms-game-active .lms-chat-older,.lms-game-active .lms-private-safety button{background:#211419;border-color:#57313b;color:#e8b8bd}
+.lms-game-list-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lms-games .lms-game-list-actions .lms-delete-lobby{background:#281318;color:#ffc5cb;border:1px solid #71313b;padding:8px 10px;font-size:10px}
+.lms-game-active .lms-error{background:#351218;border-color:#8a3540;color:#ffd1d5}
+.lms-game-active .lms-notice{color:#d5bd83}
+@media(max-width:420px){.lms-game-nav button{font-size:8px}.lms-game-summary{align-items:flex-start}.lms-identity-line{align-items:flex-start;flex-direction:column;gap:5px}.lms-chat-thread{height:55vh}.lms-citizen-status{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.lms-view-enter,.lms-urgency-critical .lms-vote-clock{animation:none!important;transition:none!important}}
+/* Preserve the existing lobby action-button appearance after grouping Join/Delete controls. */
+.lms-games .lms-game-list-actions>button{align-self:center;border:0;border-radius:11px;padding:9px 13px;background:#facc15;color:#101522;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.lms-games .lms-game-list-actions>button.lms-delete-lobby{background:#281318;color:#ffc5cb;border:1px solid #71313b;padding:8px 10px;font-size:10px}
