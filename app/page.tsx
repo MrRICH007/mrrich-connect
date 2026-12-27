@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { FormEvent, TouchEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -3492,7 +3492,7 @@ async function playVoiceNote(message: ChatMessage) {
     const messageBody = listingTag ? `[[RC_MARKET_LISTING]]${JSON.stringify(listingTag)}\n${body}` : body;
     const storedBody = replyTo ? `[[RC_REPLY]]${JSON.stringify({ sender_id: replyTo.sender_id, sender_nickname: replyTo.sender_nickname || (replyTo.sender_id === userId ? 'You' : 'Member'), body: replyTo.body.slice(0, 500) })}\n${messageBody}` : messageBody;
     const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
-    const optimistic: ChatMessage = { id: localId, conversation_id: conversation.id, sender_id: userId, body: storedBody, created_at: new Date().toISOString(), sender_nickname: profileForm.nickname || nickname || 'You', sender_avatar_url: profileForm.avatar_url || profiles.find(p => p.id === userId)?.avatar_url || null, local_pending: true };
+    const optimistic: ChatMessage = { id: localId, conversation_id: conversation.id, sender_id: userId, body: messageBody, reply_to: replyTo ? { sender_id: replyTo.sender_id, sender_nickname: replyTo.sender_nickname || (replyTo.sender_id === userId ? 'You' : 'Member'), body: replyTo.body.slice(0, 500) } : undefined, created_at: new Date().toISOString(), sender_nickname: profileForm.nickname || nickname || 'You', sender_avatar_url: profileForm.avatar_url || profiles.find(p => p.id === userId)?.avatar_url || null, local_pending: true };
 
     if (!navigator.onLine) {
       setChatMessages(old => [...old, optimistic]);
@@ -4656,11 +4656,17 @@ async function playVoiceNote(message: ChatMessage) {
 </header><div ref={chatMessagesRef}
            onCopy={e => { if (!(e.target as HTMLElement).closest('input,textarea,[contenteditable="true"]')) e.preventDefault(); }}
            onCut={e => { if (!(e.target as HTMLElement).closest('input,textarea,[contenteditable="true"]')) e.preventDefault(); }}
-           onScroll={handleChatScroll} className={`rc-chat-empty ${chatMessages.length === 0 ? 'is-empty' : ''}`} style={{display:'flex', flexDirection:'column', alignItems: chatMessages.length ? 'stretch' : 'center', gap:'12px', overflowY:'auto', justifyContent: chatMessages.length ? 'flex-start' : 'center'}}>{chatMessages.length === 0 ? <><MessageCircle size={28}/><strong>Your chat starts here</strong><p>Send the first message to begin.</p></> : chatMessages.map(message => {
+           onScroll={handleChatScroll} className={`rc-chat-empty ${chatMessages.length === 0 ? 'is-empty' : ''}`} style={{display:'flex', flexDirection:'column', alignItems: chatMessages.length ? 'stretch' : 'center', gap:'12px', overflowY:'auto', justifyContent: chatMessages.length ? 'flex-start' : 'center'}}>{chatMessages.length === 0 ? <><MessageCircle size={28}/><strong>Your chat starts here</strong><p>Send the first message to begin.</p></> : chatMessages.map((message, messageIndex) => {
           const mine = message.sender_id === userId;
+          const currentDay = new Date(message.created_at);
+          const previousDay = messageIndex > 0 ? new Date(chatMessages[messageIndex - 1].created_at) : null;
+          const isFirstMessageOfDay = !previousDay || currentDay.getFullYear() !== previousDay.getFullYear() || currentDay.getMonth() !== previousDay.getMonth() || currentDay.getDate() !== previousDay.getDate();
+          const today = new Date();
+          const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
+          const dayLabel = currentDay.toDateString() === today.toDateString() ? 'Today' : currentDay.toDateString() === yesterday.toDateString() ? 'Yesterday' : currentDay.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: 'numeric' });
           const groupChat = selectedConversation.kind === 'group';
           const senderName = mine ? 'You' : `@${message.sender_nickname || 'Member'}`;
-          return <div key={message.id} onPointerDown={e => {
+          return <Fragment key={message.id}>{isFirstMessageOfDay && <div className="rc-chat-day-separator"><span>{dayLabel}</span></div>}<div onPointerDown={e => {
   if ((e.target as HTMLElement).closest('a,button,input,textarea,[contenteditable=\"true\"]')) return;
   if (messageHoldTimer.current !== null) window.clearTimeout(messageHoldTimer.current);
   messageHoldTimer.current = window.setTimeout(() => setMessageActionsMessageId(current => current === message.id ? null : message.id), 550);
@@ -4814,7 +4820,7 @@ async function playVoiceNote(message: ChatMessage) {
 
             </div>
 
-          </div>;
+          </div></Fragment>;
         })}{showScrollToLatest && <button type="button" className="rc-scroll-latest" onClick={() => scrollChatToLatest()} aria-label="Scroll to latest message" title="Latest message"><ArrowDown size={20}/></button>}</div>{(() => { const activeGroup = selectedConversation.kind === 'group' ? groups.find(g => g.conversation_id === selectedConversation.id) : null; const isGroupAdmin = !!activeGroup && (activeGroup.created_by === userId || isAdmin); const adminOnly = !!activeGroup && activeGroup.members_can_message === false && !isGroupAdmin; return conversationBlockStatus ? <div className="rc-blocked-chat-notice">{conversationBlockStatus === 'you' ? 'You have blocked this user. Messaging is unavailable.' : conversationBlockStatus === 'them' ? 'This user has blocked you. You cannot send messages in this conversation.' : 'You and this user have blocked each other. Messages are unavailable.'}</div> : adminOnly ? <div className="rc-admin-only-notice">Only Admin can Send Messages</div> : <div className="rc-composer-wrap">{marketplacePendingListing && <div className="rc-market-composer-tag"><div className="rc-market-composer-tag-image">{marketplacePendingListing.image_url ? <img src={marketplacePendingListing.image_url} alt=""/> : <Store size={22}/>}</div><div className="rc-market-composer-tag-copy"><small>MR RICH MARKET LISTING</small><strong>{marketplacePendingListing.title}</strong><span>₦{Number(marketplacePendingListing.price||0).toLocaleString('en-NG')}</span></div><button type="button" onClick={()=>setMarketplacePendingListing(null)} aria-label="Remove listing from message"><X size={16}/></button></div>}{replyTo && <div className="rc-reply-preview"><div><strong>Replying to {replyTo.sender_id === userId ? 'yourself' : '@' + (replyTo.sender_nickname || 'Member')}</strong><small>{replyTo.body.slice(0, 110)}{replyTo.body.length > 110 ? '…' : ''}</small></div><button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
 {voicePreviewUrl && (
   <div
@@ -5322,7 +5328,7 @@ async function playVoiceNote(message: ChatMessage) {
 @media (max-width: 800px) {
   .rc-swipe-viewport:has(.rc-messages-layout.has-chat) { min-height: 100dvh; }
 }
-.rc-swipe-stage.is-swiping { transition: transform 100ms cubic-bezier(.16,1,.3,1); }
+.rc-swipe-stage.is-swiping { transition: transform 55ms cubic-bezier(.2,.86,.24,1); }
 .rc-shell { position: relative; }
       /* The mobile chat overlay lives inside a transformed swipe track. Keep it
          sized and positioned against its own page panel, not the 500%-wide track. */
