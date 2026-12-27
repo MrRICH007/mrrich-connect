@@ -4396,7 +4396,7 @@ async function playVoiceNote(message: ChatMessage) {
 
   return (
     <main
-      className={`rc-shell ${tab === 'Feed' ? 'rc-feed-fullscreen' : ''}`}
+      className={`rc-shell ${tab === 'Feed' ? 'rc-feed-fullscreen' : ''} ${selectedConversation ? 'rc-chat-open' : ''}`}
       onTouchStart={handlePageTouchStart}
       onTouchMove={handlePageTouchMove}
       onTouchEnd={handlePageTouchEnd}
@@ -7533,7 +7533,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-profile-page .rc-profile-actions button,.rc-profile-page .rc-referral-summary,.rc-profile-page .rc-group-row{background:#111!important;border-color:#333!important;color:#fff!important}.rc-profile-page .rc-profile-premium-button{background:#fff!important;color:#000!important;border:1px solid #fff!important}
       .rc-profile-page .rc-experience-title,.rc-profile-page .rc-lifetime-hours,.rc-profile-page .rc-lifetime-hours span,.rc-profile-page .rc-section-title h2,.rc-profile-page .rc-section-title p{color:#fff!important}
       /* Campus Feed is a full-screen visual feed, with the story viewer untouched. */
-      .rc-feed-fullscreen .rc-global-app-header{display:none!important}.rc-feed-fullscreen .rc-swipe-viewport{margin-top:0!important;height:100dvh!important;max-height:100dvh!important}.rc-feed-fullscreen .rc-tab-panel{padding-top:env(safe-area-inset-top)!important;padding-bottom:env(safe-area-inset-bottom)!important}.rc-feed-fullscreen .rc-page-heading{display:none!important}.rc-feed-fullscreen .rc-content-section.rc-campus-feed-list{padding:12px 10px 82px!important;min-height:100dvh!important}
+      .rc-feed-fullscreen .rc-global-app-header{display:flex!important}.rc-feed-fullscreen .rc-swipe-viewport{margin-top:64px!important;height:calc(100dvh - 64px)!important;max-height:calc(100dvh - 64px)!important}.rc-feed-fullscreen .rc-tab-panel{padding-top:0!important;padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}.rc-feed-fullscreen .rc-page-heading{display:none!important}.rc-feed-fullscreen .rc-content-section.rc-campus-feed-list{padding:12px 10px 82px!important;min-height:100%!important;box-sizing:border-box!important}
       .rc-campus-feed-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;align-content:start}.rc-campus-feed-row.rc-campus-feed-card{position:relative;display:block!important;min-height:220px;height:clamp(190px,34vh,310px);padding:0!important;border:1px solid #303030!important;border-radius:12px!important;overflow:hidden;background:#080808!important;text-align:left}.rc-campus-feed-card .rc-campus-feed-avatar{position:absolute;top:10px;left:10px;z-index:2;width:34px!important;height:34px!important;border:2px solid #facc15!important}.rc-campus-feed-card .rc-campus-feed-identity{position:absolute;left:9px;right:9px;bottom:9px;z-index:2;display:flex;flex-direction:column;gap:3px;padding:9px;border-radius:8px;background:linear-gradient(transparent,rgba(0,0,0,.92))!important;color:#fff!important}.rc-campus-feed-card .rc-campus-feed-identity strong{font-size:12px}.rc-campus-feed-card .rc-campus-feed-identity small{font-size:9px;color:#ddd!important}.rc-campus-feed-card .rc-campus-feed-preview{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:0!important;background:#111!important}.rc-campus-feed-card .rc-campus-feed-preview img{width:100%!important;height:100%!important;object-fit:cover!important}.rc-campus-feed-card .rc-campus-feed-pending{color:#facc15!important}.rc-feed-add-fab-static{left:auto!important;right:16px!important;top:auto!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;max-width:46px!important;max-height:46px!important;z-index:2147483645!important}
       @media(max-width:560px){.rc-featured-photo{height:250px!important}.rc-market-product-photo{height:155px!important}.rc-campus-feed-row.rc-campus-feed-card{height:clamp(175px,31vh,260px)}}
 
@@ -7567,34 +7567,22 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-campus-feed-row.is-pending{opacity:.65!important}.rc-status-text-only-content{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:54px 30px 110px;background:#000;color:#fff;font-size:clamp(22px,5vw,34px);font-weight:650;line-height:1.45;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;z-index:0}
       .rc-chat-market-listing-tag{display:flex;gap:10px;align-items:center;min-width:190px;max-width:min(72vw,330px);padding:9px;border-radius:12px;background:rgba(250,204,21,.09);border:1px solid rgba(250,204,21,.42);color:#fff}.rc-chat-market-listing-tag img{width:54px;height:54px;object-fit:cover;border-radius:8px}.rc-chat-market-listing-tag div{display:flex;flex-direction:column;gap:3px;min-width:0}.rc-chat-market-listing-tag small{font-size:9px;letter-spacing:.08em;color:#facc15}.rc-chat-market-listing-tag strong{font-size:13px}.rc-chat-market-listing-tag b{font-size:12px;color:#facc15}.rc-chat-market-listing-tag p{margin:2px 0 0;font-size:12px;white-space:pre-wrap}
       @media(max-width:560px){.rc-campus-feed-row{gap:9px!important;padding:9px 10px!important;min-height:84px!important}.rc-campus-feed-preview-circle{width:60px!important;height:60px!important;min-width:60px!important}.rc-campus-feed-stats{max-width:112px!important;gap:6px!important;font-size:9px!important}}
-      .rc-bottom-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;max-width:100vw!important;min-width:0!important;height:auto!important;min-height:64px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;box-sizing:border-box!important;margin:0!important;padding:7px 5px calc(7px + env(safe-area-inset-bottom))!important;z-index:2147483646!important;transform:none!important;overflow:visible!important}
-      .rc-bottom-nav .rc-bottom-item{width:100%!important;min-width:0!important;max-width:none!important;flex:initial!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;margin:0!important;padding:4px 1px!important;box-sizing:border-box!important}
+      /* Navigation is portalled to document.body, so style it without .rc-shell ancestry. */
+      .rc-bottom-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:calc(100% - 24px)!important;max-width:560px!important;min-width:0!important;height:auto!important;min-height:62px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;box-sizing:border-box!important;margin:0!important;padding:6px 8px!important;z-index:2147483646!important;overflow:visible!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:20px!important;background:rgba(0,0,0,.30)!important;background-image:none!important;-webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;box-shadow:0 8px 28px rgba(0,0,0,.18)!important}
+      .rc-bottom-nav .rc-bottom-item{width:100%!important;min-width:0!important;max-width:none!important;flex:initial!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;margin:0!important;padding:5px 1px!important;box-sizing:border-box!important;border:0!important;border-radius:12px!important;box-shadow:none!important;background:transparent!important;color:#fff!important}
+      .rc-bottom-nav .rc-bottom-item:not(.active),.rc-bottom-nav .rc-bottom-item:not(.active) .rc-bottom-icon,.rc-bottom-nav .rc-bottom-item:not(.active) .rc-bottom-label{color:#fff!important}
+      .rc-bottom-nav .rc-bottom-item.active,.rc-bottom-nav .rc-bottom-item.active .rc-bottom-icon,.rc-bottom-nav .rc-bottom-item.active .rc-bottom-label{background:#2563eb!important;color:#fff!important}
       .rc-bottom-nav .rc-bottom-label{display:block!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:10px!important}
-
-      /* Latest visual corrections: compact translucent navigation dock. */
-      .rc-shell .rc-bottom-nav {
-        left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
-        width: calc(100% - 24px) !important; max-width: 560px !important;
-        min-height: 62px !important; bottom: max(8px, env(safe-area-inset-bottom)) !important;
-        padding: 6px 8px !important; border: 1px solid rgba(255,255,255,.10) !important;
-        border-radius: 20px !important; background: rgba(0,0,0,.30) !important;
-        -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important;
-        box-shadow: 0 8px 28px rgba(0,0,0,.18) !important;
-      }
-      .rc-shell .rc-bottom-nav .rc-bottom-item { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-      .rc-shell .rc-bottom-nav .rc-bottom-item:not(.active),
-      .rc-shell .rc-bottom-nav .rc-bottom-item:not(.active) .rc-bottom-icon,
-      .rc-shell .rc-bottom-nav .rc-bottom-item:not(.active) .rc-bottom-label { color:#fff !important; }
-      .rc-shell .rc-bottom-nav .rc-bottom-item.active,
-      .rc-shell .rc-bottom-nav .rc-bottom-item.active .rc-bottom-icon,
-      .rc-shell .rc-bottom-nav .rc-bottom-item.active .rc-bottom-label { color:#60a5fa !important; }
 
       /* The brand is visible on the Campus Feed list, but never over an opened feed. */
       .rc-feed-fullscreen .rc-global-app-header { display:flex !important; }
       .rc-status-screen ~ .rc-global-app-header,
       body:has(.rc-status-screen) .rc-global-app-header { display:none !important; }
 
-      /* When the global brand header is absent in a conversation, reclaim its space. */
+      /* Open conversations have no global header: remove its reserved 64px viewport offset. */
+      .rc-shell.rc-chat-open .rc-swipe-viewport { margin-top:0 !important; height:100dvh !important; max-height:100dvh !important; }
+      .rc-shell.rc-chat-open .rc-swipe-stage { height:100% !important; min-height:0 !important; }
+      .rc-shell.rc-chat-open .rc-tab-panel:has(.rc-messages-layout.has-chat) { height:100dvh !important; max-height:100dvh !important; }
       .rc-tab-panel:has(.rc-messages-layout.has-chat) { padding-top:0 !important; margin-top:0 !important; }
       .rc-tab-panel:has(.rc-messages-layout.has-chat) > .rc-page-heading { display:none !important; }
       .rc-messages-layout.has-chat { margin-top:0 !important; padding-top:0 !important; height:100% !important; min-height:0 !important; }
