@@ -7595,10 +7595,52 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell .rc-messages-layout.has-chat .rc-composer-action { background:transparent !important; }
       .rc-feed-add-fab-static{position:fixed!important;left:auto!important;right:16px!important;top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:2147483645!important}
       @media(max-width:560px){.rc-campus-feed-preview-circle{width:60px!important;height:60px!important;min-width:60px!important;flex-basis:60px!important}.rc-bottom-nav{min-height:62px!important}}
+      /* Shared translucent black treatment for floating feature controls. */
+      .rc-features-button,.rc-question-of-day.is-notice,.rc-question-fab,.rc-floating-announcements{
+        background:rgba(0,0,0,.30)!important;background-color:rgba(0,0,0,.30)!important;
+        color:#fff!important;border:1px solid rgba(255,255,255,.16)!important;
+        -webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;
+        box-shadow:0 8px 24px rgba(0,0,0,.18)!important
+      }
+      .rc-features-button svg,.rc-question-of-day.is-notice>svg,.rc-question-fab{color:#fff!important}
+      .rc-question-of-day .rc-question-icon{background:#facc15!important;color:#090909!important}
+      .rc-features-menu{background:rgba(0,0,0,.30)!important;background-color:rgba(0,0,0,.30)!important;
+        border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;
+        box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
+      .rc-features-menu>button{background:transparent!important;color:#fff!important;border:0!important;border-radius:12px!important}
+      .rc-features-menu>button:active{background:rgba(255,255,255,.10)!important}
+
+      /* Message surfaces are translucent; text and media remain fully opaque. */
+      .rc-shell .rc-message-row .rc-message-bubble.mine{
+        background:rgba(37,99,235,.30)!important;background-color:rgba(37,99,235,.30)!important;
+        border:1px solid rgba(96,165,250,.24)!important;color:#f8fbff!important
+      }
+      .rc-shell .rc-message-row .rc-message-bubble.other{
+        background:rgba(148,148,148,.30)!important;background-color:rgba(148,148,148,.30)!important;
+        border:1px solid rgba(210,210,210,.16)!important;color:#f5f5f5!important
+      }
+      .rc-shell .rc-message-row .rc-message-bubble.mine *,
+      .rc-shell .rc-message-row .rc-message-bubble.other *{color:inherit}
+
+      /* One consistent translucent black casing for modal/popup content panels. */
+      .rc-modal,.rc-match-panel,.rc-question-of-day.is-expanded,.rc-status-viewer,.rc-status-compose,
+      .rc-market-create-modal,.rc-market-detail-modal,.rc-market-seller-modal,.rc-install-dialog,
+      .rc-emoji-picker,.rc-group-info-modal,.rc-chat-media-viewer,
+      [role="dialog"]:not(.rc-question-backdrop):not(.rc-modal-backdrop){
+        background:rgba(0,0,0,.30)!important;background-color:rgba(0,0,0,.30)!important;
+        -webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;
+        border-color:rgba(255,255,255,.16)!important;
+        box-shadow:0 12px 36px rgba(0,0,0,.20)!important
+      }
+      .rc-modal-backdrop,.rc-question-backdrop,.rc-market-modal-backdrop,.rc-match-backdrop{
+        background:rgba(0,0,0,.30)!important
+      }
       `
     }
 
       
+
+
 
 
 </style>
