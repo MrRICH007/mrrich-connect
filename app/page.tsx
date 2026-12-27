@@ -4504,7 +4504,7 @@ async function playVoiceNote(message: ChatMessage) {
       </form>
     </section>
     </>) : <>
-    {tab !== 'Feed' && !selectedConversation && <header className="rc-mobile-header rc-global-app-header">
+    {!selectedConversation && !statusViewerOpen && <header className="rc-mobile-header rc-global-app-header">
       <div className="rc-brand-type rc-brand-full"><strong>MR RICH CONNECT</strong></div>
       <div className="rc-header-actions"><span className="rc-online-pill"><i/> {onlineCount} online</span><button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button></div>
     </header>}
@@ -7570,6 +7570,41 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-bottom-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;max-width:100vw!important;min-width:0!important;height:auto!important;min-height:64px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;box-sizing:border-box!important;margin:0!important;padding:7px 5px calc(7px + env(safe-area-inset-bottom))!important;z-index:2147483646!important;transform:none!important;overflow:visible!important}
       .rc-bottom-nav .rc-bottom-item{width:100%!important;min-width:0!important;max-width:none!important;flex:initial!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;margin:0!important;padding:4px 1px!important;box-sizing:border-box!important}
       .rc-bottom-nav .rc-bottom-label{display:block!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:10px!important}
+
+      /* Latest visual corrections: compact translucent navigation dock. */
+      .rc-shell .rc-bottom-nav {
+        left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+        width: calc(100% - 24px) !important; max-width: 560px !important;
+        min-height: 62px !important; bottom: max(8px, env(safe-area-inset-bottom)) !important;
+        padding: 6px 8px !important; border: 1px solid rgba(255,255,255,.10) !important;
+        border-radius: 20px !important; background: rgba(0,0,0,.30) !important;
+        -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important;
+        box-shadow: 0 8px 28px rgba(0,0,0,.18) !important;
+      }
+      .rc-shell .rc-bottom-nav .rc-bottom-item { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+      .rc-shell .rc-bottom-nav .rc-bottom-item:not(.active),
+      .rc-shell .rc-bottom-nav .rc-bottom-item:not(.active) .rc-bottom-icon,
+      .rc-shell .rc-bottom-nav .rc-bottom-item:not(.active) .rc-bottom-label { color:#fff !important; }
+      .rc-shell .rc-bottom-nav .rc-bottom-item.active,
+      .rc-shell .rc-bottom-nav .rc-bottom-item.active .rc-bottom-icon,
+      .rc-shell .rc-bottom-nav .rc-bottom-item.active .rc-bottom-label { color:#60a5fa !important; }
+
+      /* The brand is visible on the Campus Feed list, but never over an opened feed. */
+      .rc-feed-fullscreen .rc-global-app-header { display:flex !important; }
+      .rc-status-screen ~ .rc-global-app-header,
+      body:has(.rc-status-screen) .rc-global-app-header { display:none !important; }
+
+      /* When the global brand header is absent in a conversation, reclaim its space. */
+      .rc-tab-panel:has(.rc-messages-layout.has-chat) { padding-top:0 !important; margin-top:0 !important; }
+      .rc-tab-panel:has(.rc-messages-layout.has-chat) > .rc-page-heading { display:none !important; }
+      .rc-messages-layout.has-chat { margin-top:0 !important; padding-top:0 !important; height:100% !important; min-height:0 !important; }
+      .rc-messages-layout.has-chat .rc-chat-header { grid-row:1 !important; top:0 !important; margin-top:0 !important; }
+
+      /* Chat composer is a solid black floating surface; don't force every chat button black. */
+      .rc-messages-layout.has-chat .rc-composer-wrap { background:transparent !important; background-image:none !important; }
+      .rc-messages-layout.has-chat .rc-composer { background:#000 !important; background-image:none !important; border:1px solid rgba(255,255,255,.14) !important; border-radius:18px !important; }
+      .rc-shell .rc-messages-layout.has-chat button:not(.rc-send-btn):not(.rc-voice-btn) { background:transparent !important; background-image:none !important; box-shadow:none !important; }
+      .rc-shell .rc-messages-layout.has-chat .rc-composer-action { background:transparent !important; }
       .rc-feed-add-fab-static{position:fixed!important;left:auto!important;right:16px!important;top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:2147483645!important}
       @media(max-width:560px){.rc-campus-feed-preview-circle{width:60px!important;height:60px!important;min-width:60px!important;flex-basis:60px!important}.rc-bottom-nav{min-height:62px!important}}
       `
