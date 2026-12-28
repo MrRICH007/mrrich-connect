@@ -5226,7 +5226,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-profile-avatar-actions .rc-eyebrow{display:block;margin:0 auto;text-align:center;font-size:9px;letter-spacing:1.8px;color:#8dbdf4}
       .rc-profile-card-holo h2{margin:9px 0 5px;font-size:21px!important}
       .rc-profile-card-holo .rc-lifetime-summary{margin-top:10px!important}
-      .rc-public-profile-card-holo{width:min(100%,590px)!important;padding:14px!important;background:#03050d!important;border-color:rgba(65,145,255,.42)!important;box-shadow:0 0 28px rgba(0,102,255,.14)!important}
+      .rc-public-profile-card-holo{width:min(100%,590px)!important;padding:14px!important;background:rgba(0,0,0,.30)!important;background-color:rgba(0,0,0,.30)!important;border:1px solid rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;box-shadow:0 12px 36px rgba(0,0,0,.20)!important}
       .rc-public-profile-card-holo .rc-holo-profile-scene{min-height:275px}
       .rc-public-profile-card-holo .rc-holo-avatar-column{min-height:245px}
       .rc-public-profile-card-holo .rc-holo-person{height:220px}
@@ -6116,7 +6116,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-announcement-card img { display:block; width:100%; max-height:420px; object-fit:cover; background:#0b1730; }.rc-announcement-card div { padding:13px; }.rc-announcement-card p { margin:7px 0; white-space:pre-wrap; line-height:1.5; }.rc-announcement-card small { color:#94a3b8; font-size:11px; }
       .rc-announcement-view-note { padding:12px; border-radius:10px; background:rgba(96,165,250,.08); color:#bfdbfe; font-size:13px; }
       .rc-public-profile-backdrop { position:fixed; inset:0; z-index:130; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(2,8,23,.78); backdrop-filter:blur(8px); }
-      .rc-public-profile-card { position:relative; width:min(100%,390px); max-height:calc(100dvh - 36px); overflow:auto; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; gap:9px; padding:28px 22px 22px; border:1px solid rgba(96,165,250,.3); border-radius:22px; background:linear-gradient(155deg,#14243d,#081326); text-align:center; }
+      .rc-public-profile-card { position:relative; width:min(100%,390px); max-height:calc(100dvh - 36px); overflow:auto; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; gap:9px; padding:28px 22px 22px; border:1px solid rgba(255,255,255,.16); border-radius:22px; background:rgba(0,0,0,.30); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:0 12px 36px rgba(0,0,0,.20); text-align:center; }
       .rc-public-profile-avatar { width:104px; height:104px; display:grid; place-items:center; overflow:hidden; border:2px solid #60a5fa; border-radius:50%; background:#102b58; font-size:34px; }.rc-public-profile-avatar img { width:100%; height:100%; object-fit:cover; }
       .rc-public-profile-card h2 { display:flex; align-items:center; margin:4px 0; font-size:22px; }.rc-public-profile-card p { margin:0; color:#cbd5e1; font-size:13px; }.rc-public-profile-bio { width:100%; margin:7px 0; padding:12px; box-sizing:border-box; border-radius:12px; background:rgba(148,163,184,.08); color:#e2e8f0; white-space:pre-wrap; line-height:1.5; }.rc-public-profile-hours { display:flex; flex-direction:column; gap:3px; margin:6px 0 10px; }.rc-public-profile-hours strong { color:#93c5fd; }.rc-public-profile-hours span { color:#94a3b8; font-size:12px; }
       @media (max-width:800px) { .rc-floating-announcements { bottom:calc(88px + env(safe-area-inset-bottom)); } }
@@ -6581,7 +6581,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell [class*="screen"],.rc-shell [class*="page"],.rc-shell [class*="panel"]:not(.rc-chat-panel),.rc-shell [class*="card"]:not(.rc-message-bubble) {
         background-image:linear-gradient(145deg,rgba(255,255,255,.025),rgba(0,0,0,.12)) !important;
       }
-      .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate):not(.rc-message-bubble):not(.rc-contest-vote-option.selected):not(.rc-inbox-item) {
+      .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate):not(.rc-message-bubble):not(.rc-contest-vote-option.selected):not(.rc-inbox-item):not(.rc-features-menu > button) {
         background:#ededed !important;color:#101010 !important;border-color:rgba(255,255,255,.32) !important;
       }
       .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate) svg { color:inherit !important; }
@@ -6604,7 +6604,7 @@ async function playVoiceNote(message: ChatMessage) {
       /* Final requested palette and navigation/button contrast corrections. */
       .rc-shell { background:linear-gradient(145deg,#000 0%,#080808 48%,#181818 100%) !important; background-color:#080808 !important; }
       .rc-shell main,.rc-shell .rc-page,.rc-shell .rc-content-section,.rc-shell .rc-messages-layout:not(.has-chat) { background-color:transparent !important; }
-      .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate):not(.rc-message-bubble):not(.rc-contest-vote-option.selected):not(.rc-inbox-item) { background:#080808 !important; color:#f5f5f5 !important; border-color:rgba(255,255,255,.24) !important; }
+      .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate):not(.rc-message-bubble):not(.rc-contest-vote-option.selected):not(.rc-inbox-item):not(.rc-features-menu > button) { background:#080808 !important; color:#f5f5f5 !important; border-color:rgba(255,255,255,.24) !important; }
       .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate) svg { color:#fff !important; }
       .rc-shell .rc-primary,.rc-shell .rc-bottom-item.active,.rc-shell .rc-features-button,.rc-shell .rc-match-generate { background:linear-gradient(135deg,#2563eb,#17428a) !important; color:#fff !important; }
       .rc-shell .rc-bottom-nav { background:#000 !important; background-image:none !important; border-top:1px solid rgba(255,255,255,.12) !important; box-shadow:0 -8px 24px rgba(0,0,0,.42) !important; }
@@ -7612,11 +7612,11 @@ async function playVoiceNote(message: ChatMessage) {
 
       /* Message surfaces are translucent; text and media remain fully opaque. */
       .rc-shell .rc-message-row .rc-message-bubble.mine{
-        background:rgba(37,99,235,.30)!important;background-color:rgba(37,99,235,.30)!important;
+        background:rgba(37,99,235,.15)!important;background-color:rgba(37,99,235,.15)!important;
         border:1px solid rgba(96,165,250,.24)!important;color:#f8fbff!important
       }
       .rc-shell .rc-message-row .rc-message-bubble.other{
-        background:rgba(148,148,148,.30)!important;background-color:rgba(148,148,148,.30)!important;
+        background:rgba(148,148,148,.15)!important;background-color:rgba(148,148,148,.15)!important;
         border:1px solid rgba(210,210,210,.16)!important;color:#f5f5f5!important
       }
       .rc-shell .rc-message-row .rc-message-bubble.mine *,
