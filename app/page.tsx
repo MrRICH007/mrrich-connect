@@ -7458,11 +7458,12 @@ async function playVoiceNote(message: ChatMessage) {
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
       }
       .rc-brand-full { display:flex !important; min-width:0 !important; flex:1 1 auto !important; }
-      .rc-brand-full strong { color:#fff !important; white-space:nowrap !important; font-family:Manrope,sans-serif !important; font-size:20px !important; font-weight:700 !important; line-height:1.2 !important; letter-spacing:-.45px !important; }
-      .rc-brand-year-flash{position:relative;display:inline-grid;align-items:center;min-height:1.25em;animation:rcBrandYearFlash 3s ease-in-out 1 both}
+      .rc-brand-full strong,
+      .rc-brand-full strong > span { color:#fff !important; -webkit-text-fill-color:#fff !important; white-space:nowrap !important; font-family:Manrope,sans-serif !important; font-size:24px !important; font-weight:700 !important; line-height:1.2 !important; letter-spacing:-.45px !important; }
+      .rc-brand-year-flash{position:relative;display:inline-grid;align-items:center;min-height:1.25em;animation:rcBrandYearFlash 5s ease-in-out 1 both}
       .rc-brand-year-flash>span{grid-area:1/1;display:block;white-space:nowrap}
-      .rc-brand-new-year{opacity:0;transform:translateY(5px) scale(.96);animation:rcBrandYearText 3s ease-in-out 1 both}
-      .rc-brand-original{animation:rcBrandOriginalText 3s ease-in-out 1 both}
+      .rc-brand-new-year{opacity:0;transform:translateY(5px) scale(.96);animation:rcBrandYearText 5s ease-in-out 1 both}
+      .rc-brand-original{animation:rcBrandOriginalText 5s ease-in-out 1 both}
       @keyframes rcBrandYearFlash{0%,100%{filter:none}45%,60%{filter:drop-shadow(0 0 10px rgba(250,204,21,.42))}}
       @keyframes rcBrandOriginalText{0%,28%,76%,100%{opacity:1;transform:translateY(0) scale(1)}40%,64%{opacity:0;transform:translateY(-5px) scale(.97)}}
       @keyframes rcBrandYearText{0%,32%,72%,100%{opacity:0;transform:translateY(5px) scale(.96)}42%,62%{opacity:1;transform:translateY(0) scale(1)}}
