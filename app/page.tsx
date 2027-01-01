@@ -916,6 +916,36 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const announcementDrag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number } | null>(null);
   const announcementWasDragged = useRef(false);
   const [featuresMenuOpen, setFeaturesMenuOpen] = useState(false);
+  const [mysteryBoxOpen, setMysteryBoxOpen] = useState(false);
+  const [mysteryBoxOpening, setMysteryBoxOpening] = useState(false);
+  const [mysteryBoxReveal, setMysteryBoxReveal] = useState<string | null>(null);
+  const [mysteryBoxBusy, setMysteryBoxBusy] = useState(false);
+  const [mysteryBoxCollection, setMysteryBoxCollection] = useState<number[]>([]);
+  const mysterySlotLabels = ['M','R','R','I','C','H'];
+  const loadMysteryCollection = useCallback(async () => {
+    if (!supabase || !userId) return;
+    const { data, error } = await supabase.from('mystery_box_collections').select('slot').eq('user_id', userId).order('slot');
+    if (!error) setMysteryBoxCollection((data || []).map((row:any) => Number(row.slot)));
+  }, [supabase, userId]);
+  useEffect(() => { if (userId) void loadMysteryCollection(); }, [userId, loadMysteryCollection]);
+  async function openMysteryBox() {
+    const client = supabase;
+    if (!client || !userId || mysteryBoxBusy || mysteryBoxCollection.length >= 6) return;
+    setMysteryBoxBusy(true); setMysteryBoxOpening(true); setMysteryBoxReveal(null);
+    try { if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.([70,35,70]); } catch {}
+    window.setTimeout(async () => {
+      const { data, error } = await client.rpc('mystery_box_claim_today');
+      setMysteryBoxOpening(false); setMysteryBoxBusy(false);
+      if (error) {
+        setMysteryBoxReveal(error.message.toLowerCase().includes('daily question') ? 'Answer today’s Question of the Day first.' : 'The box could not open. Please try again.');
+        return;
+      }
+      const result:any = data || {};
+      if (Array.isArray(result.collection)) setMysteryBoxCollection(result.collection.map((v:any)=>Number(v)));
+      else await loadMysteryCollection();
+      setMysteryBoxReveal(result.already_claimed ? 'Try Again tomorrow — today’s letter has already been collected.' : `You received ${result.letter || 'a letter'}!`);
+    }, 520);
+  }
   const [lastManStandingOpen, setLastManStandingOpen] = useState(false);
   const [lastManStandingIntro, setLastManStandingIntro] = useState(false);
   useEffect(() => {
@@ -4410,6 +4440,8 @@ async function playVoiceNote(message: ChatMessage) {
       onTouchMove={handlePageTouchMove}
       onTouchEnd={handlePageTouchEnd}
     >
+    {userId && !selectedConversation && !marketplaceOpen && <button type="button" className={`rc-mystery-fab${mysteryBoxCollection.length < 6 ? ' is-ready' : ' is-complete'}`} aria-label="Open MR RICH Mystery Box" onClick={() => { setMysteryBoxReveal(null); setMysteryBoxOpen(true); void loadMysteryCollection(); }}><span className="rc-mystery-fab-icon">✦</span><span>MYSTERY BOX</span></button>}
+    {userId && mysteryBoxOpen && <div className="rc-mystery-backdrop" onClick={() => setMysteryBoxOpen(false)}><section className="rc-mystery-panel" role="dialog" aria-modal="true" aria-label="MR RICH Mystery Box" onClick={e => e.stopPropagation()}><button type="button" className="rc-mystery-close" aria-label="Close mystery box" onClick={() => setMysteryBoxOpen(false)}><X size={19}/></button><div className="rc-mystery-kicker">MR RICH CONNECT PRESENTS</div><h2>GET ALL LETTERS AND WIN THE PRIZE</h2><p className="rc-mystery-instruction">Complete today’s Question of the Day, then open your daily box to collect today’s letter.</p><div className="rc-mystery-letters">{mysterySlotLabels.map((letter,index)=><div className={mysteryBoxCollection.includes(index+1)?'collected':''} key={`${letter}-${index}`}><span>{mysteryBoxCollection.includes(index+1)?letter:'?'}</span></div>)}</div><button type="button" className={`rc-mystery-box${mysteryBoxOpening?' is-opening':''}`} disabled={mysteryBoxBusy || mysteryBoxCollection.length>=6} onClick={() => void openMysteryBox()}><span className="rc-mystery-box-glow"/><span className="rc-mystery-box-lid"/><span className="rc-mystery-box-body">🎁</span><small>{mysteryBoxCollection.length>=6?'COLLECTION COMPLETE':mysteryBoxOpening?'OPENING…':'TAP TO OPEN'}</small></button>{mysteryBoxReveal && <div className="rc-mystery-reveal" aria-live="polite">{mysteryBoxReveal}</div>}<p className="rc-mystery-footnote">One daily collection opportunity. Your progress is saved to your account.</p></section></div>}
     {userId && questionDateKey && !selectedConversation && !marketplaceOpen && questionPopupOpen && <button type="button" className="rc-question-of-day is-notice" aria-label="Open question of the day" onClick={openDailyQuestion}><span className="rc-question-icon">?</span><span className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><span>{dailyQuestion}</span></span><X size={16} onClick={e => { e.stopPropagation(); setQuestionPopupOpen(false); }}/></button>}
     {userId && questionDateKey && !selectedConversation && !marketplaceOpen && !questionPopupOpen && !questionExpanded && <button type="button" className={`rc-question-fab${questionHasUnreadAnswers ? ' has-unread' : ''}`} aria-label={questionHasUnreadAnswers ? 'Open question of the day; new answers' : 'Open question of the day'} onClick={openDailyQuestion}>?</button>}
     {userId && questionDateKey && !marketplaceOpen && questionExpanded && <div className="rc-question-backdrop" onClick={() => setQuestionExpanded(false)}><section className="rc-question-of-day is-expanded" role="dialog" aria-modal="true" aria-label="Question of the day" onClick={e => e.stopPropagation()}><header className="rc-question-expanded-head"><span className="rc-question-icon">?</span><div className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><p>{dailyQuestion}</p></div><button type="button" aria-label="Close question" onClick={() => setQuestionExpanded(false)}><X size={18}/></button></header><form className="rc-question-answer-form" onSubmit={submitDailyQuestionAnswer}><textarea value={questionAnswerDraft} onChange={e => setQuestionAnswerDraft(e.target.value)} maxLength={1200} rows={3} placeholder="Share your answer with the community…"/><button type="submit" className="rc-primary" disabled={!questionAnswerDraft.trim() || questionAnswerBusy}>{questionAnswerBusy ? 'Publishing…' : questionAnswers.some(row => row.user_id === userId) ? 'Update answer' : 'Publish answer'}</button></form><div className="rc-question-answers"><div className="rc-question-answers-title"><strong>Community answers</strong><span>{questionAnswers.length}</span></div>{questionAnswers.length ? questionAnswers.map(answer => <article className="rc-question-answer-card" key={answer.id}><div className="rc-question-answer-author">{answer.avatar_url ? <img src={answer.avatar_url} alt=""/> : <span>{(answer.nickname || 'M')[0].toUpperCase()}</span>}<strong>@{answer.nickname || 'Member'}</strong><time>{new Date(answer.created_at).toLocaleDateString()}</time></div><p>{answer.answer}</p>{questionComments.filter(comment => comment.answer_id === answer.id).map(comment => <div className="rc-question-comment" key={comment.id}><strong>@{comment.nickname || 'Member'}</strong><span>{comment.comment}</span></div>)}<div className="rc-question-comment-compose"><input value={questionCommentDrafts[answer.id] || ''} maxLength={500} onChange={e => setQuestionCommentDrafts(old => ({...old,[answer.id]:e.target.value}))} placeholder="Write a comment…"/><button type="button" aria-label="Post comment" disabled={!(questionCommentDrafts[answer.id] || '').trim() || questionCommentBusy === answer.id} onClick={() => void submitDailyQuestionComment(answer.id)}><Send size={16}/></button></div></article>) : <p className="rc-muted">Be the first to share an answer today.</p>}</div></section></div>}
@@ -7646,10 +7678,37 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-modal-backdrop,.rc-question-backdrop,.rc-market-modal-backdrop,.rc-match-backdrop{
         background:rgba(0,0,0,.30)!important
       }
+            /* MR RICH MYSTERY BOX: translucent daily collection panel. */
+      .rc-mystery-fab{position:fixed!important;right:16px!important;bottom:calc(150px + env(safe-area-inset-bottom))!important;z-index:2147483644!important;display:flex!important;align-items:center!important;gap:7px!important;padding:10px 13px!important;border-radius:999px!important;background:rgba(0,0,0,.30)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;font-size:10px!important;font-weight:850!important;letter-spacing:.08em!important}
+      .rc-mystery-fab.is-ready{animation:rcMysteryGlow 2.2s ease-in-out infinite}
+      .rc-mystery-fab-icon{font-size:18px!important;color:#facc15!important}
+      .rc-mystery-backdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+      .rc-mystery-panel{position:relative;width:min(100%,440px);max-height:min(88dvh,760px);overflow:auto;padding:30px 22px 22px;border:1px solid rgba(255,255,255,.17);border-radius:26px;background:rgba(0,0,0,.30);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 24px 80px rgba(0,0,0,.48);color:#fff;text-align:center}
+      .rc-mystery-close{position:absolute;right:13px;top:13px;border:0;background:transparent;color:#fff;padding:7px}
+      .rc-mystery-kicker{font-size:9px;letter-spacing:.24em;color:#facc15;font-weight:800;margin:6px 0 12px}
+      .rc-mystery-panel h2{font-size:clamp(19px,5vw,25px);line-height:1.2;letter-spacing:.025em;margin:0 auto 10px;max-width:340px}
+      .rc-mystery-instruction{font-size:12px;line-height:1.55;color:rgba(255,255,255,.72);margin:0 auto 20px;max-width:330px}
+      .rc-mystery-letters{display:flex;justify-content:center;gap:7px;margin:0 auto 24px}
+      .rc-mystery-letters>div{width:38px;height:43px;display:grid;place-items:center;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:rgba(255,255,255,.42);font-weight:900;font-size:18px}
+      .rc-mystery-letters>div.collected{color:#facc15;border-color:rgba(250,204,21,.48);background:rgba(250,204,21,.10);box-shadow:0 0 18px rgba(250,204,21,.12)}
+      .rc-mystery-box{position:relative;width:170px;height:175px;margin:0 auto 14px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+      .rc-mystery-box:disabled{opacity:.7;cursor:default}.rc-mystery-box.is-opening{animation:rcMysteryShake .12s linear infinite}
+      .rc-mystery-box-glow{position:absolute;width:130px;height:110px;border-radius:50%;background:radial-gradient(ellipse,rgba(37,99,235,.35),transparent 70%);filter:blur(12px)}
+      .rc-mystery-box-body{position:relative;z-index:1;font-size:78px;line-height:1.1;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
+      .rc-mystery-box-lid{position:absolute;z-index:2;top:32px;width:112px;height:20px;border-radius:8px;background:linear-gradient(110deg,#1d4ed8,#60a5fa,#1e40af);border:1px solid rgba(255,255,255,.28);box-shadow:0 4px 14px rgba(37,99,235,.35);transform-origin:left center}
+      .rc-mystery-box.is-opening .rc-mystery-box-lid{animation:rcMysteryLid .52s ease forwards}
+      .rc-mystery-box small{position:relative;z-index:3;font-size:9px;letter-spacing:.18em;font-weight:850;color:rgba(255,255,255,.8)}
+      .rc-mystery-reveal{margin:8px auto 0;padding:12px 14px;max-width:320px;border-radius:13px;border:1px solid rgba(250,204,21,.25);background:rgba(250,204,21,.08);color:#facc15;font-size:14px;font-weight:800}
+      .rc-mystery-footnote{font-size:10px;color:rgba(255,255,255,.48);margin:16px 0 0}
+      @keyframes rcMysteryGlow{0%,100%{box-shadow:0 0 0 rgba(250,204,21,0);border-color:rgba(255,255,255,.18)}50%{box-shadow:0 0 22px rgba(250,204,21,.34);border-color:rgba(250,204,21,.62)}}
+      @keyframes rcMysteryShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3px) rotate(-2deg)}75%{transform:translateX(3px) rotate(2deg)}}
+      @keyframes rcMysteryLid{to{transform:translate(-5px,-20px) rotate(-24deg)}}
+      @media(max-width:420px){.rc-mystery-letters{gap:5px}.rc-mystery-letters>div{width:34px;height:40px}}
       `
     }
 
       
+
 
 
 
