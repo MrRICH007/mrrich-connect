@@ -66,3 +66,7 @@ $$;
 
 revoke all on function public.mystery_box_claim_today() from public, anon;
 grant execute on function public.mystery_box_claim_today() to authenticated;
+
+
+-- Ensure Supabase/PostgREST immediately discovers the RPC after this migration.
+notify pgrst, 'reload schema';
