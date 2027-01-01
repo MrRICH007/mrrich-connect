@@ -552,6 +552,7 @@ export default function Home() {
   const [showGroup, setShowGroup] = useState(false);
   const [settingsGroup, setSettingsGroup] = useState<CommunityGroup | null>(null);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [brandFlashNonce, setBrandFlashNonce] = useState(0);
   const selectedConversationIdRef = useRef<string | null>(null);
   useEffect(() => { selectedConversationIdRef.current = selectedConversation?.id ?? null; }, [selectedConversation?.id]);
    const [hideActionsConversationId, setHideActionsConversationId] = useState<string | null>(null);
@@ -976,6 +977,14 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusComposerOpen, setStatusComposerOpen] = useState(false);
   const [statusViewerOpen, setStatusViewerOpen] = useState(false);
+  const messagesHeaderVisible = !!userId && tab === 'Messages' && !selectedConversation && !statusViewerOpen;
+  const wasMessagesHeaderVisibleRef = useRef(false);
+  useEffect(() => {
+    if (messagesHeaderVisible && !wasMessagesHeaderVisibleRef.current) {
+      setBrandFlashNonce(value => value + 1);
+    }
+    wasMessagesHeaderVisibleRef.current = messagesHeaderVisible;
+  }, [messagesHeaderVisible]);
   const [statusRows, setStatusRows] = useState<any[]>([]);
   const [statusCaption, setStatusCaption] = useState('');
   const [statusLink, setStatusLink] = useState('');
@@ -4557,7 +4566,7 @@ async function playVoiceNote(message: ChatMessage) {
     </section>
     </>) : <>
     {!selectedConversation && !statusViewerOpen && <header className="rc-mobile-header rc-global-app-header">
-      <div className="rc-brand-type rc-brand-full"><strong className="rc-brand-year-flash"><span className="rc-brand-original">MR RICH CONNECT</span><span className="rc-brand-new-year">2027🥳</span></strong></div>
+      <div className="rc-brand-type rc-brand-full"><strong key={brandFlashNonce} className="rc-brand-year-flash"><span className="rc-brand-original">MR RICH CONNECT</span><span className="rc-brand-new-year">2027🥳</span></strong></div>
       <div className="rc-header-actions"><span className="rc-online-pill"><i/> {onlineCount} online</span><button className="rc-icon-btn" aria-label="Sign out" onClick={signOut}><LogOut size={19}/></button></div>
     </header>}
     <div className="rc-swipe-viewport"><div ref={pageSwipeStageRef} onTransitionEnd={e => { if (e.target === e.currentTarget && e.propertyName === 'transform') setPageSwipeAnimating(false); }} className={`rc-swipe-stage ${pageSwipeAnimating ? 'is-swiping' : ''}`} style={{ transform: `translate3d(calc(-${(NAV_ITEMS.findIndex(item => item.name === tab) < 0 ? 0 : NAV_ITEMS.findIndex(item => item.name === tab)) * (100 / NAV_ITEMS.length)}% + ${pageSwipeOffset}px),0,0)` }}>
@@ -7449,11 +7458,11 @@ async function playVoiceNote(message: ChatMessage) {
         backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
       }
       .rc-brand-full { display:flex !important; min-width:0 !important; flex:1 1 auto !important; }
-      .rc-brand-full strong { color:#f8fafc !important; white-space:nowrap !important; font:800 clamp(17px,4.5vw,22px) Manrope,sans-serif !important; letter-spacing:-.65px !important; }
-      .rc-brand-year-flash{position:relative;display:inline-grid;align-items:center;min-height:1.25em;animation:rcBrandYearFlash 2s ease-in-out 1 both}
+      .rc-brand-full strong { color:#fff !important; white-space:nowrap !important; font-family:Manrope,sans-serif !important; font-size:20px !important; font-weight:700 !important; line-height:1.2 !important; letter-spacing:-.45px !important; }
+      .rc-brand-year-flash{position:relative;display:inline-grid;align-items:center;min-height:1.25em;animation:rcBrandYearFlash 3s ease-in-out 1 both}
       .rc-brand-year-flash>span{grid-area:1/1;display:block;white-space:nowrap}
-      .rc-brand-new-year{opacity:0;transform:translateY(5px) scale(.96);animation:rcBrandYearText 2s ease-in-out 1 both}
-      .rc-brand-original{animation:rcBrandOriginalText 2s ease-in-out 1 both}
+      .rc-brand-new-year{opacity:0;transform:translateY(5px) scale(.96);animation:rcBrandYearText 3s ease-in-out 1 both}
+      .rc-brand-original{animation:rcBrandOriginalText 3s ease-in-out 1 both}
       @keyframes rcBrandYearFlash{0%,100%{filter:none}45%,60%{filter:drop-shadow(0 0 10px rgba(250,204,21,.42))}}
       @keyframes rcBrandOriginalText{0%,28%,76%,100%{opacity:1;transform:translateY(0) scale(1)}40%,64%{opacity:0;transform:translateY(-5px) scale(.97)}}
       @keyframes rcBrandYearText{0%,32%,72%,100%{opacity:0;transform:translateY(5px) scale(.96)}42%,62%{opacity:1;transform:translateY(0) scale(1)}}
