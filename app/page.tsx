@@ -7459,7 +7459,7 @@ async function playVoiceNote(message: ChatMessage) {
       }
       .rc-brand-full { display:flex !important; min-width:0 !important; flex:1 1 auto !important; }
       .rc-brand-full strong,
-      .rc-brand-full strong > span { color:#fff !important; -webkit-text-fill-color:#fff !important; white-space:nowrap !important; font-family:Manrope,sans-serif !important; font-size:24px !important; font-weight:700 !important; line-height:1.2 !important; letter-spacing:-.45px !important; }
+      .rc-brand-full strong > span { color:#fff !important; -webkit-text-fill-color:#fff !important; white-space:nowrap !important; font-family:Manrope,sans-serif !important; font-size:20px !important; font-weight:700 !important; line-height:1.2 !important; letter-spacing:-.45px !important; }
       .rc-brand-year-flash{position:relative;display:inline-grid;align-items:center;min-height:1.25em;animation:rcBrandYearFlash 5s ease-in-out 1 both}
       .rc-brand-year-flash>span{grid-area:1/1;display:block;white-space:nowrap}
       .rc-brand-new-year{opacity:0;transform:translateY(5px) scale(.96);animation:rcBrandYearText 5s ease-in-out 1 both}
