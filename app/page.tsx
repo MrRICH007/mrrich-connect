@@ -14,7 +14,7 @@ import {
   Bell, Crown, Hash, Heart, MessageSquare, Repeat, Newspaper, LogIn, LogOut, MessageCircle, Search, ShieldCheck,
   Users, UserRound, Wifi, Pencil, Plus, Send, Smile, ArrowLeft, RefreshCw,
   X, Sparkles, Zap, ArrowDown, Store, Settings, CircleDot, Check, Megaphone, BadgeCheck,
-  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download, Phone, Eye, ChevronLeft, ChevronRight, Smartphone, Shirt, BookOpen, Utensils, Home as HomeIcon, BriefcaseBusiness, Grid3X3, Video, CircleHelp} from 'lucide-react';
+  Mic, Square, Play, Pause, AudioLines, Trash2, Share2, Copy, QrCode, UserPlus, ImagePlus, Link2, Trophy, BarChart3, Download, Phone, Eye, ChevronLeft, ChevronRight, Smartphone, Shirt, BookOpen, Utensils, Home as HomeIcon, BriefcaseBusiness, Grid3X3, Video, CircleHelp, FileText} from 'lucide-react';
 const NIGERIAN_SCHOOLS = [
   'Abia State University','Abubakar Tafawa Balewa University','Achievers University','Adekunle Ajasin University','Adeleke University','Admiralty University of Nigeria','Ahmadu Bello University','Ajayi Crowther University','Akwa Ibom State University','Al-Hikmah University','Ambrose Alli University','American University of Nigeria','Anchor University','Arthur Jarvis University','Atiba University','Augustine University','Babcock University','Bauchi State University','Bayero University Kano','Baze University','Bells University of Technology','Benson Idahosa University','Benue State University','Bingham University','Bowen University','Caleb University','Caritas University','Chrisland University','Christopher University','Clifford University','Coal City University','Covenant University','Crawford University','Crescent University','Delta State University','Dennis Osadebay University','Dominican University','Ebonyi State University','Edo State University Uzairue','Edwin Clark University','Ekiti State University','Elizade University','Evangel University','Federal University Gashua','Federal University Of Petroleum Resources, Effurun (FUPRE)','Federal University Gusau','Federal University Kashere','Federal University Lafia','Federal University Lokoja','Federal University Otuoke','Federal University Oye-Ekiti','Federal University of Agriculture Abeokuta','Federal University of Technology Akure','Federal University of Technology Minna','Federal University of Technology Owerri','Federal University Dutse','Federal University Birnin Kebbi','Federal University Dutsin-Ma','Federal University Wukari','Fountain University','Godfrey Okoye University','Gombe State University','Gregory University','Hallmark University','Hezekiah University','Ibrahim Badamasi Babangida University','Igbinedion University','Ignatius Ajuru University of Education','Imo State University','Joseph Ayo Babalola University','Kaduna State University','Kano University of Science and Technology','Kebbi State University of Science and Technology','Kings University','Kogi State University','KolaDaisi University','Kwara State University','Lagos State University','Lagos State University of Education','Landmark University','Lead City University','Madonna University','McPherson University','Michael and Cecilia Ibru University','Michael Okpara University of Agriculture','Modibbo Adama University','Mountain Top University','Nasarawa State University','National Open University of Nigeria','Niger Delta University','Nigerian Army University Biu','Nigerian Defence Academy','Nile University of Nigeria','Nnamdi Azikiwe University','Northwest University Kano','Novena University','Obafemi Awolowo University','Oduduwa University','Olabisi Onabanjo University','Ondo State University of Medical Sciences','Osun State University','Pan-Atlantic University','Paul University','Plateau State University','Redeemer’s University','Renaissance University','Rhema University','Ritman University','Rivers State University','Salem University','Samuel Adegboyega University','Skyline University Nigeria','Sokoto State University','Southwestern University Nigeria','Spiritan University','Summit University','Tai Solarin University of Education','Tansian University','Taraba State University','The University of Africa Toru-Orua','Thomas Adewumi University','Umaru Musa Yar’Adua University','University of Abuja','University of Benin','University of Calabar','University of Cross River State','University of Ibadan','University of Ilorin','University of Jos','University of Lagos','University of Maiduguri','University of Mkar','University of Nigeria Nsukka','University of Port Harcourt','University of Uyo','Usmanu Danfodiyo University','Veritas University','Wellspring University','Wesley University','Western Delta University','Yobe State University','Adamawa State Polytechnic','Auchi Polytechnic','Abia State Polytechnic','Abubakar Tatari Ali Polytechnic','Akanu Ibiam Federal Polytechnic Unwana','Akwa Ibom State Polytechnic','Benue State Polytechnic','Delta State Polytechnic Otefe-Oghara','Delta State Polytechnic Ogwashi-Uku','Edo State Polytechnic Usen','Federal Polytechnic Ado-Ekiti','Federal Polytechnic Bauchi','Federal Polytechnic Bida','Federal Polytechnic Damaturu','Federal Polytechnic Ede','Federal Polytechnic Idah','Federal Polytechnic Ilaro','Federal Polytechnic Kaura Namoda','Federal Polytechnic Mubi','Federal Polytechnic Nasarawa','Federal Polytechnic Nekede','Federal Polytechnic Offa','Federal Polytechnic Oko','Federal Polytechnic Ukana','Gateway ICT Polytechnic','Hassan Usman Katsina Polytechnic','Imo State Polytechnic','Institute of Management and Technology Enugu','Kaduna Polytechnic','Kano State Polytechnic','Kwara State Polytechnic','Lagos State Polytechnic','Moshood Abiola Polytechnic','Niger State Polytechnic','Nuhu Bamalli Polytechnic','Ogun State Institute of Technology','Osun State Polytechnic Iree','Plateau State Polytechnic','Ramat Polytechnic','Rivers State Polytechnic','The Polytechnic Ibadan','Yaba College of Technology','Adeyemi College of Education','Alvan Ikoku Federal College of Education','College of Education Agbor','College of Education Akwanga','College of Education Ekiadolor','College of Education Gindiri','College of Education Hong','College of Education Ikere-Ekiti','College of Education Katsina-Ala','College of Education Minna','College of Education Oro','College of Education Warri','Emmanuel Alayande College of Education','Federal College of Education Abeokuta','Federal College of Education Asaba','Federal College of Education Kano','Federal College of Education Kontagora','Federal College of Education Obudu','Federal College of Education Okene','Federal College of Education Omoku','Federal College of Education Pankshin','Federal College of Education (Technical) Akoka','Federal College of Education (Technical) Bichi','Federal College of Education (Technical) Gombe','Federal College of Education (Technical) Umunze','Federal College of Education Zaria','Kashim Ibrahim College of Education','Lagos State College of Education','Nwafor Orizu College of Education','Tai Solarin College of Education','Isaac Jasper Boro College of Education'
 ];
@@ -217,7 +217,7 @@ function VoiceNotePlayer({ src }: { src: string }) {
       display: 'flex', alignItems: 'center', gap: 10,
       width: '100%', minWidth: 220, maxWidth: 320,
       padding: '10px 12px', borderRadius: 14,
-      border: '1px solid rgba(96,165,250,.35)',
+      border: '1px solid rgba(15,82,186,.35)',
       background: 'linear-gradient(135deg,#101b35,#0b1220)',
       color: '#e2e8f0'
     }}>
@@ -245,8 +245,8 @@ function VoiceNotePlayer({ src }: { src: string }) {
         style={{
           width: 40, height: 40, flexShrink: 0,
           display: 'grid', placeItems: 'center',
-          border: '1px solid #2563eb', borderRadius: '50%',
-          background: '#1d4ed8', color: '#fff'
+          border: '1px solid #0F52BA', borderRadius: '50%',
+          background: '#0F52BA', color: '#fff'
         }}
       >
         {playing
@@ -271,7 +271,7 @@ function VoiceNotePlayer({ src }: { src: string }) {
           }}
           style={{
             width: '100%', display: 'block',
-            accentColor: '#60a5fa'
+            accentColor: '#0F52BA'
           }}
         />
         <div style={{
@@ -284,7 +284,7 @@ function VoiceNotePlayer({ src }: { src: string }) {
         </div>
       </div>
 
-      <AudioLines size={18} color="#60a5fa" />
+      <AudioLines size={18} color="#0F52BA" />
     </div>
   );
 }
@@ -941,15 +941,13 @@ const voiceChunksRef = useRef<Blob[]>([]);
           console.error('[MR RICH MYSTERY BOX] Claim failed:', error);
           const message = String(error.message || 'Unknown Supabase error');
           const details = [error.code, error.details, error.hint].filter(Boolean).join(' · ');
-          setMysteryBoxReveal((message.toLowerCase().includes('daily question') || message.toLowerCase().includes('question of the day'))
-            ? 'Answer today’s Question of the Day first.'
-            : `MYSTERY BOX SERVER ERROR: ${message}${details ? ` (${details})` : ''}`);
+          setMysteryBoxReveal(`MYSTERY BOX SERVER ERROR: ${message}${details ? ` (${details})` : ''}`);
           return;
         }
         const result:any = data || {};
         if (Array.isArray(result.collection)) setMysteryBoxCollection(result.collection.map((v:any)=>Number(v)));
         else await loadMysteryCollection();
-        setMysteryBoxReveal(result.already_claimed ? 'Try Again tomorrow — today’s letter has already been collected.' : `You received ${result.letter || 'a letter'}!`);
+        setMysteryBoxReveal(result.already_claimed ? 'You have already opened today’s box. Try Again tomorrow.' : result.letter ? `You received ${result.letter}!` : 'TRY AGAIN — no letter this time. Come back tomorrow.');
       } catch (claimError:any) {
         console.error('[MR RICH MYSTERY BOX] Unexpected claim error:', claimError);
         setMysteryBoxReveal(`MYSTERY BOX CLIENT ERROR: ${claimError?.message || 'Unexpected request failure'}`);
@@ -976,6 +974,9 @@ const voiceChunksRef = useRef<Blob[]>([]);
   const [unreadAnnouncementCount, setUnreadAnnouncementCount] = useState(0);
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusComposerOpen, setStatusComposerOpen] = useState(false);
+  const [statusComposerMode, setStatusComposerMode] = useState<'choose' | 'media' | 'text'>('choose');
+  const [statusImagePreview, setStatusImagePreview] = useState('');
+  const [statusVideoPreview, setStatusVideoPreview] = useState('');
   const [statusViewerOpen, setStatusViewerOpen] = useState(false);
   const messagesHeaderVisible = !!userId && tab === 'Messages' && !selectedConversation && !statusViewerOpen;
   const wasMessagesHeaderVisibleRef = useRef(false);
@@ -1079,6 +1080,23 @@ const voiceChunksRef = useRef<Blob[]>([]);
       setMarketplaceListings([]);
     } finally { setMarketplaceLoading(false); }
   }, [supabase]);
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    const channel = supabase.channel(`rc-marketplace-notifications-${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_listings' }, (payload:any) => {
+        const listing = payload.new || {};
+        if (!listing.id || listing.user_id === userId || listing.status !== 'active') return;
+        const title = String(listing.title || 'New marketplace listing');
+        setStatus(`New MR RICH MARKET listing: ${title}`); setStatusType('info');
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+          if (Capacitor.isNativePlatform()) { void (async () => { try { const permission = await LocalNotifications.checkPermissions(); if (permission.display === 'granted') await LocalNotifications.schedule({ notifications: [{ id: Math.floor(Date.now() % 2147483000), title: 'New MR RICH MARKET listing', body: title, schedule: { at: new Date(Date.now() + 350) }, extra: { tag: `marketplace-${listing.id}` } }] }); } catch (notificationError) { console.warn('Could not notify about marketplace listing:', notificationError); } })(); }
+          if (!Capacitor.isNativePlatform() && typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { new Notification('New MR RICH MARKET listing', { body: title, tag: `marketplace-${listing.id}` }); } catch {} }
+        }
+        void loadMarketplaceListings();
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [supabase, userId, loadMarketplaceListings]);
+
   useEffect(() => { if (marketplaceOpen || tab === 'Discover') void loadMarketplaceListings(); }, [marketplaceOpen, tab, loadMarketplaceListings]);
   useEffect(() => { if (marketplaceOpen) { setQuestionPopupOpen(false); setQuestionExpanded(false); } }, [marketplaceOpen]);
   const featuredMarketplaceListings = marketplaceListings.filter((item: any) => item.is_featured).length
@@ -1380,6 +1398,28 @@ const voiceChunksRef = useRef<Blob[]>([]);
 
   // Pin the status overlay to the real visual viewport, not the horizontally
   // swipable application track or the layout viewport.
+  async function deleteOwnCampusFeed(item: any) {
+    if (!supabase || !userId || !item || item.user_id !== userId || feedActionBusy) return;
+    const confirmed = window.confirm('Delete this Campus Feed? This cannot be undone.');
+    if (!confirmed) return;
+    setFeedActionBusy(true);
+    try {
+      const { error } = await supabase.from('user_statuses').delete().eq('id', item.id).eq('user_id', userId);
+      if (error) throw error;
+      const paths = [item.image_path, item.video_path, item.thumbnail_path].filter(Boolean);
+      if (paths.length) await supabase.storage.from('status-images').remove(paths);
+      const nextItems = statusViewerItems.filter((row:any) => row.id !== item.id);
+      setStatusViewerItems(nextItems);
+      setStatusRows(rows => rows.filter((row:any) => row.id !== item.id));
+      if (!nextItems.length) setStatusViewerOpen(false);
+      else setStatusViewerIndex(index => Math.min(index, nextItems.length - 1));
+      setStatus('Campus Feed deleted.'); setStatusType('success');
+      void loadStatuses();
+    } catch (error:any) {
+      setStatus(error?.message || 'Could not delete this Campus Feed.'); setStatusType('error');
+    } finally { setFeedActionBusy(false); }
+  }
+
   useEffect(() => {
     if (!statusViewerOpen) return;
     const viewport = window.visualViewport;
@@ -2152,6 +2192,8 @@ const voiceChunksRef = useRef<Blob[]>([]);
     return () => { cancelled = true; };
   }, [supabase]);
 
+  useEffect(() => { if (tab === 'Feed') setMysteryBoxOpen(false); }, [tab]);
+
   useEffect(() => {
     if (userId && tab === 'Requests') void loadIncomingRequests();
     if (userId && tab === 'Feed') void loadStatuses();
@@ -2304,7 +2346,7 @@ const voiceChunksRef = useRef<Blob[]>([]);
       const {error:insertError}=await supabase.from('user_statuses').insert({user_id:userId,image_path:uploadedPath||null,video_path:uploadedVideoPath||null,thumbnail_path:uploadedThumbnailPath||null,music_id:statusMusicId||null,media_type:uploadVideo?'video':statusImage?'image':'text',caption,link_url:statusLink.trim()||null});
       if(insertError)throw new Error(`Could not save your status: ${insertError.message}`);
       uploadedPath=''; uploadedVideoPath='';
-      setStatusComposerOpen(false);setStatusOpen(false);setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusVideo(null);setStatusMusicId('');setStatusLinkOpen(false);
+      setStatusComposerOpen(false);setStatusOpen(false);setStatusComposerMode('choose');setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusVideo(null);setStatusImagePreview('');setStatusVideoPreview('');setStatusMusicId('');setStatusLinkOpen(false);
       await loadStatuses();setStatusRows(old=>old.filter(row=>row.id!==optimisticId));
       if(optimisticPreview)URL.revokeObjectURL(optimisticPreview);
       setStatusType('success');setStatus(uploadVideo?'Video feed published successfully. It will remain visible for 12 hours.':statusImage?'Feed published successfully. It will remain visible for 12 hours.':'Text feed published successfully. It will remain visible for 12 hours.');
@@ -4461,8 +4503,8 @@ async function playVoiceNote(message: ChatMessage) {
       onTouchMove={handlePageTouchMove}
       onTouchEnd={handlePageTouchEnd}
     >
-    {userId && !selectedConversation && !marketplaceOpen && <button type="button" className={`rc-mystery-fab${mysteryBoxCollection.length < 6 ? ' is-ready' : ' is-complete'}`} aria-label="Open MR RICH Mystery Box" onClick={() => { setMysteryBoxReveal(null); setMysteryBoxOpen(true); void loadMysteryCollection(); }}><span className="rc-mystery-fab-icon">✦</span><span>MYSTERY BOX</span></button>}
-    {userId && mysteryBoxOpen && <div className="rc-mystery-backdrop" onClick={() => setMysteryBoxOpen(false)}><section className="rc-mystery-panel" role="dialog" aria-modal="true" aria-label="MR RICH Mystery Box" onClick={e => e.stopPropagation()}><button type="button" className="rc-mystery-close" aria-label="Close mystery box" onClick={() => setMysteryBoxOpen(false)}><X size={19}/></button><div className="rc-mystery-kicker">MR RICH CONNECT PRESENTS</div><h2>GET ALL LETTERS AND WIN THE PRIZE</h2><p className="rc-mystery-instruction">Complete today’s Question of the Day, then open your daily box to collect today’s letter.</p><div className="rc-mystery-letters">{mysterySlotLabels.map((letter,index)=><div className={mysteryBoxCollection.includes(index+1)?'collected':''} key={`${letter}-${index}`}><span>{mysteryBoxCollection.includes(index+1)?letter:'?'}</span></div>)}</div><button type="button" className={`rc-mystery-box${mysteryBoxOpening?' is-opening':''}`} disabled={mysteryBoxBusy || mysteryBoxCollection.length>=6} onClick={() => void openMysteryBox()}><span className="rc-mystery-box-glow"/><span className="rc-mystery-box-lid"/><span className="rc-mystery-box-body">🎁</span><small>{mysteryBoxCollection.length>=6?'COLLECTION COMPLETE':mysteryBoxOpening?'OPENING…':'TAP TO OPEN'}</small></button>{mysteryBoxReveal && <div className="rc-mystery-reveal" aria-live="polite">{mysteryBoxReveal}</div>}<p className="rc-mystery-footnote">One daily collection opportunity. Your progress is saved to your account.</p></section></div>}
+    {userId && tab !== 'Feed' && !statusViewerOpen && !selectedConversation && !marketplaceOpen && <button type="button" className={`rc-mystery-fab${mysteryBoxCollection.length < 6 ? ' is-ready' : ' is-complete'}`} aria-label="Open MR RICH Mystery Box" onClick={() => { setMysteryBoxReveal(null); setMysteryBoxOpen(true); void loadMysteryCollection(); }}><span className="rc-mystery-fab-icon">✦</span><span>MYSTERY BOX</span></button>}
+    {userId && mysteryBoxOpen && <div className="rc-mystery-backdrop" onClick={() => setMysteryBoxOpen(false)}><section className="rc-mystery-panel" role="dialog" aria-modal="true" aria-label="MR RICH Mystery Box" onClick={e => e.stopPropagation()}><button type="button" className="rc-mystery-close" aria-label="Close mystery box" onClick={() => setMysteryBoxOpen(false)}><X size={19}/></button><div className="rc-mystery-kicker">MR RICH CONNECT PRESENTS</div><h2>GET ALL LETTERS AND WIN THE PRIZE</h2><p className="rc-mystery-instruction">Open your daily box for a chance to collect a missing letter.</p><div className="rc-mystery-letters">{mysterySlotLabels.map((letter,index)=><div className={mysteryBoxCollection.includes(index+1)?'collected':''} key={`${letter}-${index}`}><span>{mysteryBoxCollection.includes(index+1)?letter:'?'}</span></div>)}</div><button type="button" className={`rc-mystery-box${mysteryBoxOpening?' is-opening':''}`} disabled={mysteryBoxBusy || mysteryBoxCollection.length>=6} onClick={() => void openMysteryBox()}><span className="rc-mystery-box-glow"/><span className="rc-mystery-box-lid"/><span className="rc-mystery-box-body">🎁</span><small>{mysteryBoxCollection.length>=6?'COLLECTION COMPLETE':mysteryBoxOpening?'OPENING…':'TAP TO OPEN'}</small></button>{mysteryBoxReveal && <div className="rc-mystery-reveal" aria-live="polite">{mysteryBoxReveal}</div>}<p className="rc-mystery-footnote">One daily collection opportunity. Your progress is saved to your account.</p></section></div>}
     {userId && questionDateKey && !selectedConversation && !marketplaceOpen && questionPopupOpen && <button type="button" className="rc-question-of-day is-notice" aria-label="Open question of the day" onClick={openDailyQuestion}><span className="rc-question-icon">?</span><span className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><span>{dailyQuestion}</span></span><X size={16} onClick={e => { e.stopPropagation(); setQuestionPopupOpen(false); }}/></button>}
     {userId && questionDateKey && !marketplaceOpen && questionExpanded && <div className="rc-question-backdrop" onClick={() => setQuestionExpanded(false)}><section className="rc-question-of-day is-expanded" role="dialog" aria-modal="true" aria-label="Question of the day" onClick={e => e.stopPropagation()}><header className="rc-question-expanded-head"><span className="rc-question-icon">?</span><div className="rc-question-copy"><strong>QUESTION OF THE DAY</strong><p>{dailyQuestion}</p></div><button type="button" aria-label="Close question" onClick={() => setQuestionExpanded(false)}><X size={18}/></button></header><form className="rc-question-answer-form" onSubmit={submitDailyQuestionAnswer}><textarea value={questionAnswerDraft} onChange={e => setQuestionAnswerDraft(e.target.value)} maxLength={1200} rows={3} placeholder="Share your answer with the community…"/><button type="submit" className="rc-primary" disabled={!questionAnswerDraft.trim() || questionAnswerBusy}>{questionAnswerBusy ? 'Publishing…' : questionAnswers.some(row => row.user_id === userId) ? 'Update answer' : 'Publish answer'}</button></form><div className="rc-question-answers"><div className="rc-question-answers-title"><strong>Community answers</strong><span>{questionAnswers.length}</span></div>{questionAnswers.length ? questionAnswers.map(answer => <article className="rc-question-answer-card" key={answer.id}><div className="rc-question-answer-author">{answer.avatar_url ? <img src={answer.avatar_url} alt=""/> : <span>{(answer.nickname || 'M')[0].toUpperCase()}</span>}<strong>@{answer.nickname || 'Member'}</strong><time>{new Date(answer.created_at).toLocaleDateString()}</time></div><p>{answer.answer}</p>{questionComments.filter(comment => comment.answer_id === answer.id).map(comment => <div className="rc-question-comment" key={comment.id}><strong>@{comment.nickname || 'Member'}</strong><span>{comment.comment}</span></div>)}<div className="rc-question-comment-compose"><input value={questionCommentDrafts[answer.id] || ''} maxLength={500} onChange={e => setQuestionCommentDrafts(old => ({...old,[answer.id]:e.target.value}))} placeholder="Write a comment…"/><button type="button" aria-label="Post comment" disabled={!(questionCommentDrafts[answer.id] || '').trim() || questionCommentBusy === answer.id} onClick={() => void submitDailyQuestionComment(answer.id)}><Send size={16}/></button></div></article>) : <p className="rc-muted">Be the first to share an answer today.</p>}</div></section></div>}
     {chatMediaViewer && <div className="rc-chat-media-viewer" role="dialog" aria-modal="true" aria-label="Full-screen shared media" onClick={() => setChatMediaViewer(null)}>
@@ -4768,7 +4810,7 @@ async function playVoiceNote(message: ChatMessage) {
         borderRadius:10,
         background:'#0b1220',
         color:'#fff',
-        border:'1px solid #2563eb',
+        border:'1px solid #0F52BA',
         resize:'vertical'
       }}
     />
@@ -4896,7 +4938,7 @@ async function playVoiceNote(message: ChatMessage) {
       marginBottom: 12,
       padding: 14,
       borderRadius: 16,
-      border: '1px solid rgba(96,165,250,.4)',
+      border: '1px solid rgba(15,82,186,.4)',
       background: 'linear-gradient(135deg, #101b35, #0b1220)',
       boxShadow: '0 8px 24px rgba(0,0,0,.18)'
     }}
@@ -4913,7 +4955,7 @@ async function playVoiceNote(message: ChatMessage) {
         display: 'grid',
         placeItems: 'center',
         borderRadius: 13,
-        background: 'rgba(37,99,235,.2)',
+        background: 'rgba(15,82,186,.2)',
         color: '#93c5fd'
       }}>
         <AudioLines size={23} />
@@ -4978,8 +5020,8 @@ async function playVoiceNote(message: ChatMessage) {
           flex: 1,
           padding: '11px 14px',
           borderRadius: 11,
-          border: '1px solid #2563eb',
-          background: '#2563eb',
+          border: '1px solid #0F52BA',
+          background: '#0F52BA',
           color: '#fff',
           fontWeight: 700,
           opacity: voiceBusy ? 0.65 : 1
@@ -5048,7 +5090,7 @@ async function playVoiceNote(message: ChatMessage) {
             </button>;
           }) : <div className="rc-empty-state"><div className="rc-empty-icon"><Newspaper size={26}/></div><h2>Your campus feed is quiet</h2><p>Share a moment or check back when your community posts.</p><button type="button" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);}}>Create a feed <Plus size={15}/></button></div>;
         })()}
-        {tab === 'Feed' && typeof document !== 'undefined' && createPortal(<button type="button" aria-label="Add Feed" title="Add Feed" className="rc-feature-fab rc-feed-add-fab rc-feed-add-fab-static" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);void loadStatuses();}}><Plus size={20}/></button>,document.body)}
+        {tab === 'Feed' && typeof document !== 'undefined' && createPortal(<button type="button" aria-label="Add Feed" title="Add Feed" className="rc-feature-fab rc-feed-add-fab rc-feed-add-fab-static" onClick={()=>{setStatusOpen(true);setStatusComposerOpen(true);setStatusComposerMode('choose');setStatusCaption('');setStatusLink('');setStatusImage(null);setStatusVideo(null);setStatusMusicId('');void loadStatuses();}}><Plus size={20}/></button>,document.body)}
       </section>}
 
       {page.name === 'Requests' && <section className="rc-content-section">
@@ -5063,8 +5105,8 @@ async function playVoiceNote(message: ChatMessage) {
           <span className="rc-eyebrow">MR RICH CONNECT MEMBERSHIP</span>
           <h2 style={{ fontSize: 30, margin: '12px 0' }}>Go Premium</h2>
           <p>Pay ₦1,500 for one month (30 days) of MR RICH CONNECT Premium.</p>
-          <div style={{ margin: '24px 0', padding: 20, border: '1px solid rgba(96,165,250,.35)', borderRadius: 16 }}>
-            <div style={{ fontSize: 34, fontWeight: 800, color: '#60a5fa' }}>₦1,500 <span style={{ fontSize: 15, fontWeight: 500 }}> / month</span></div>
+          <div style={{ margin: '24px 0', padding: 20, border: '1px solid rgba(15,82,186,.35)', borderRadius: 16 }}>
+            <div style={{ fontSize: 34, fontWeight: 800, color: '#0F52BA' }}>₦1,500 <span style={{ fontSize: 15, fontWeight: 500 }}> / month</span></div>
             <p style={{ marginBottom: 0 }}>Your payment covers 30 days of Premium membership from successful payment confirmation. It is not a lifetime subscription.</p>
           </div>
           <ul style={{ textAlign: 'left', lineHeight: 2, paddingLeft: 22 }}>
@@ -5090,7 +5132,7 @@ async function playVoiceNote(message: ChatMessage) {
 
     {userId && !lastManStandingOpen && !lastManStandingIntro && !selectedConversation && !showProfile && !showGroup && !showEmojiPicker && !marketplaceOpen && tab !== 'Feed' && !inviteOpen && <div className="rc-features-wrap" style={invitePosition ? { left: invitePosition.x, top: invitePosition.y, right: 'auto', bottom: 'auto' } : undefined}>
       <button type="button" className="rc-features-button" onPointerDown={e => { inviteWasDragged.current=false; const r=e.currentTarget.getBoundingClientRect(); inviteDrag.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:invitePosition?.x??r.left,originY:invitePosition?.y??r.top}; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e=>{const d=inviteDrag.current;if(!d||d.pointerId!==e.pointerId)return;if(Math.abs(e.clientX-d.startX)>5||Math.abs(e.clientY-d.startY)>5)inviteWasDragged.current=true;const r=e.currentTarget.getBoundingClientRect();const minY=Math.min(220,Math.max(8,window.innerHeight-r.height-8));setInvitePosition({x:Math.max(8,Math.min(window.innerWidth-r.width-8,d.originX+e.clientX-d.startX)),y:Math.max(minY,Math.min(window.innerHeight-r.height-8,d.originY+e.clientY-d.startY))});}} onPointerUp={e=>{if(inviteDrag.current?.pointerId===e.pointerId)inviteDrag.current=null;}} onPointerCancel={()=>{inviteDrag.current=null;}} onClick={()=>{if(inviteWasDragged.current){inviteWasDragged.current=false;return;}setFeaturesMenuOpen(v=>!v);}} aria-label="Open Features menu" aria-expanded={featuresMenuOpen}><Sparkles size={22}/>{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount>99?'99+':unreadAnnouncementCount}</i>}</button>
-      {featuresMenuOpen&&<div className="rc-features-menu"><button onClick={()=>{setFeaturesMenuOpen(false);openDailyQuestion();}}> <CircleHelp size={17}/> QUESTION OF THE DAY{questionHasUnreadAnswers?' · NEW':''}</button><button onClick={()=>{setFeaturesMenuOpen(false);setLastManStandingIntro(true);}}> <Trophy size={17}/> LAST MAN STANDING</button><button onClick={()=>{setFeaturesMenuOpen(false);setMatchMakerOpen(true);setMatchGenerated(false);}}> <Users size={17}/> Match Maker</button><button onClick={()=>{setFeaturesMenuOpen(false);setContestOpen(true);setActiveContest(null);setContestResults(null);void loadContests();}}> <Trophy size={17}/> Contest</button><button onClick={()=>{setFeaturesMenuOpen(false);setTab('Feed');}}> <CircleDot size={17}/> Feed</button><button onClick={()=>{setFeaturesMenuOpen(false);setMarketplaceIntro(true);}}><Store size={17}/> Marketplace</button><button onClick={()=>{setFeaturesMenuOpen(false);void openInviteCard();}}><UserPlus size={17}/> Invite</button><button onClick={()=>{setFeaturesMenuOpen(false);void loadAnnouncements();setAnnouncementOpen(true);setUnreadAnnouncementCount(0);}}><Megaphone size={17}/> Announcements{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount}</i>}</button></div>}
+      {featuresMenuOpen&&<div className="rc-features-menu"><button onClick={()=>{setFeaturesMenuOpen(false);openDailyQuestion();}}> <CircleHelp size={17}/> QUESTION OF THE DAY{questionHasUnreadAnswers?' · NEW':''}</button><button onClick={()=>{setFeaturesMenuOpen(false);setLastManStandingIntro(true);}}> <Trophy size={17}/> LAST MAN STANDING</button><button onClick={()=>{setFeaturesMenuOpen(false);setMatchMakerOpen(true);setMatchGenerated(false);}}> <Users size={17}/> Match Maker</button><button onClick={()=>{setFeaturesMenuOpen(false);setContestOpen(true);setActiveContest(null);setContestResults(null);void loadContests();}}> <Trophy size={17}/> Contest</button><button onClick={()=>{setFeaturesMenuOpen(false);setMarketplaceIntro(true);}}><Store size={17}/> Marketplace</button><button onClick={()=>{setFeaturesMenuOpen(false);void openInviteCard();}}><UserPlus size={17}/> Invite</button><button onClick={()=>{setFeaturesMenuOpen(false);void loadAnnouncements();setAnnouncementOpen(true);setUnreadAnnouncementCount(0);}}><Megaphone size={17}/> Announcements{unreadAnnouncementCount>0&&<i className="rc-features-badge">{unreadAnnouncementCount}</i>}</button></div>}
     </div>}
 
 
@@ -5147,14 +5189,15 @@ async function playVoiceNote(message: ChatMessage) {
             <button type="button" className="rc-status-close" onClick={() => setStatusViewerOpen(false)} aria-label="Close status"><X size={22}/></button>
 
 
-            {feedHeartBurst && <div className="rc-feed-heart-burst" aria-hidden="true"><Heart size={92} fill="#2785ff" color="#2785ff" strokeWidth={1.5}/></div>}
+            {feedHeartBurst && <div className="rc-feed-heart-burst" aria-hidden="true"><Heart size={92} fill="#0F52BA" color="#0F52BA" strokeWidth={1.5}/></div>}
             {(statusViewerItems[statusViewerIndex].image_path || statusViewerItems[statusViewerIndex].video_path) && <div className="rc-status-caption rc-feed-caption"><p>{statusViewerItems[statusViewerIndex].caption}</p></div>}
             <div className="rc-feed-actions" onPointerDown={e=>e.stopPropagation()}>
-              <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void toggleFeedLike();}}><Heart size={25} color="#2785ff" fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'#2785ff':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
+              <button type="button" aria-label="Like feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void toggleFeedLike();}}><Heart size={25} color="#0F52BA" fill={feedLikedIds.includes(statusViewerItems[statusViewerIndex].id)?'#0F52BA':'none'}/><small>{feedLikeCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
               <button type="button" aria-label="Comment on feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void openFeedComments();}}><MessageSquare size={24}/><small>{feedCommentCounts[statusViewerItems[statusViewerIndex].id]||0}</small></button>
               <button type="button" aria-label="Repost feed" onClick={e=>{e.stopPropagation();if(!requireFeedSignup())void repostFeed();}}><Repeat size={24}/><small>Repost</small></button>
               <button type="button" aria-label="Share feed" onClick={e=>{e.stopPropagation();void shareCampusFeed();}}><Share2 size={24}/><small>Share</small></button>
               {(() => { const poster=profiles.find(p=>p.id===statusViewerItems[statusViewerIndex].user_id); return <span className="rc-feed-poster-avatar">{poster?.avatar_url?<img src={poster.avatar_url} alt=""/>:<UserRound size={21}/>}</span>; })()}
+              {statusViewerItems[statusViewerIndex].user_id === userId && <button type="button" className="rc-feed-delete-own" aria-label="Delete my feed" title="Delete my feed" disabled={feedActionBusy} onClick={e=>{e.stopPropagation();void deleteOwnCampusFeed(statusViewerItems[statusViewerIndex]);}}><Trash2 size={19}/><small>Delete</small></button>}
             </div>
             {statusViewerItems[statusViewerIndex].link_url && <a className="rc-status-visit-link" href={statusViewerItems[statusViewerIndex].link_url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}>Visit Link</a>}
           </div>
@@ -5170,20 +5213,24 @@ async function playVoiceNote(message: ChatMessage) {
         <div><h1>Create Feed</h1><p>Share a moment with your community</p></div>
       </header>
       <div className="rc-status-page-content">
-        {statusComposerOpen && <div className="rc-feature-compose-page"><div className="rc-feature-compose-top"><button type="button" className="rc-icon-btn" onClick={()=>{setStatusComposerOpen(false);setStatusOpen(false);}} aria-label="Close feed composer"><ArrowLeft size={20}/></button><strong>New feed</strong></div><form className="rc-status-compose-page" onSubmit={e=>{e.preventDefault();void publishStatus();}}>
-          <h2>Create a feed post</h2>
+        {statusComposerOpen && <div className="rc-feature-compose-page"><div className="rc-feature-compose-top"><button type="button" className="rc-icon-btn" onClick={()=>{setStatusComposerOpen(false);setStatusOpen(false);}} aria-label="Close feed composer"><ArrowLeft size={20}/></button><strong>New feed</strong></div>
+          {statusComposerMode === 'choose' ? <div className="rc-feed-type-picker"><h2>What would you like to share?</h2><button type="button" onClick={()=>setStatusComposerMode('media')}><span><ImagePlus size={27}/><Video size={24}/></span><strong>Media feed</strong><small>Share an image or video</small></button><button type="button" onClick={()=>setStatusComposerMode('text')}><span><FileText size={27}/></span><strong>Text feed</strong><small>Share a thought or update</small></button></div> : <form className="rc-status-compose-page" onSubmit={e=>{e.preventDefault();void publishStatus();}}>
+          <div className="rc-feed-compose-mode-head"><button type="button" className="rc-status-link-toggle" onClick={()=>{setStatusComposerMode('choose');setStatusImage(null);setStatusVideo(null);setStatusImagePreview('');setStatusVideoPreview('');}}> <ArrowLeft size={16}/> Change feed type</button><span>{statusComposerMode === 'media' ? 'MEDIA FEED' : 'TEXT FEED'}</span></div>
           {canPostStatus ? <>
-            <input ref={statusFileInputRef} className="rc-status-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/*" onChange={e=>{setStatusImage(e.target.files?.[0]||null);setStatusVideo(null);}} />
-            <input ref={statusVideoInputRef} className="rc-status-file-input" type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e=>{setStatusVideo(e.target.files?.[0]||null);setStatusImage(null);}} />
-            <div className="rc-status-media-pickers"><button type="button" className={`rc-status-photo-button ${statusImage ? 'has-image' : ''}`} onClick={()=>statusFileInputRef.current?.click()}><ImagePlus size={22}/><span>{statusImage ? statusImage.name : 'Add a photo'}</span></button><button type="button" className={`rc-status-photo-button ${statusVideo ? 'has-image' : ''}`} onClick={()=>statusVideoInputRef.current?.click()}><Video size={22}/><span>{statusVideo ? statusVideo.name : 'Add a video'}</span></button></div>
-            {(statusImage||statusVideo)&&<button type="button" className="rc-status-link-toggle" onClick={()=>{setStatusImage(null);setStatusVideo(null);}}>Remove media</button>}
-            <div className="rc-feed-music-picker"><label htmlFor="rc-feed-music-select"><AudioLines size={17}/> Add background music</label><select id="rc-feed-music-select" value={statusMusicId} onChange={e=>setStatusMusicId(e.target.value)}><option value="">No music</option>{CAMPUS_FEED_MUSIC.map(track=><option key={track.id} value={track.id}>{track.title} · {track.genre}</option>)}</select>{statusMusicId && (()=>{const track=CAMPUS_FEED_MUSIC.find(item=>item.id===statusMusicId);return track?<div className="rc-feed-music-preview"><span><strong>{track.title}</strong><small>{track.genre} · 30 seconds · loops in feed</small></span><audio controls preload="none" src={`/music/${track.file}`}/></div>:null;})()}<small>Choose a 30-second original instrumental loop. It works with video, image and text feeds.</small></div>
-            <label className="rc-status-caption-field">{statusImage||statusVideo?'Caption':'Text feed'}<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value.slice(0,1000))} maxLength={1000} placeholder={statusImage||statusVideo?'Write a caption…':'Write your Campus Feed (up to 1,000 characters)…'} required/><small>{statusCaption.length}/1,000 characters</small></label>
-            <button type="button" className={`rc-status-link-toggle ${statusLinkOpen || statusLink ? 'active' : ''}`} onClick={()=>setStatusLinkOpen(v=>!v)}><Link2 size={18}/>{statusLink ? 'Edit link' : 'Add link'}</button>
-            {statusLinkOpen && <label className="rc-status-link-field">Link<input type="url" value={statusLink} onChange={e=>setStatusLink(e.target.value)} placeholder="https://example.com"/></label>}
-            <button className="rc-primary rc-status-publish-button" type="submit" disabled={statusBusy || !statusCaption.trim()}>{statusBusy ? 'Publishing…' : 'Publish feed'}</button>
+            <input ref={statusFileInputRef} className="rc-status-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/*" onChange={e=>{const file=e.target.files?.[0]||null;setStatusImagePreview(file?URL.createObjectURL(file):'');setStatusVideoPreview('');setStatusImage(file);setStatusVideo(null);setStatusComposerMode('media');}} />
+            <input ref={statusVideoInputRef} className="rc-status-file-input" type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e=>{const file=e.target.files?.[0]||null;setStatusVideoPreview(file?URL.createObjectURL(file):'');setStatusImagePreview('');setStatusVideo(file);setStatusImage(null);setStatusComposerMode('media');}} />
+            {statusComposerMode === 'media' && <>
+              <div className="rc-status-media-pickers"><button type="button" className={`rc-status-photo-button ${statusImage ? 'has-image' : ''}`} onClick={()=>statusFileInputRef.current?.click()}><ImagePlus size={22}/><span>{statusImage ? 'Change image' : 'Add image'}</span></button><button type="button" className={`rc-status-photo-button ${statusVideo ? 'has-image' : ''}`} onClick={()=>statusVideoInputRef.current?.click()}><Video size={22}/><span>{statusVideo ? 'Change video' : 'Add video'}</span></button></div>
+              {(statusImagePreview||statusVideoPreview) ? <div className="rc-feed-live-preview">{statusImagePreview ? <img src={statusImagePreview} alt="Feed preview"/> : <video src={statusVideoPreview} controls playsInline/>}<span>FEED PREVIEW</span></div> : <div className="rc-feed-preview-empty"><ImagePlus size={27}/><span>Your selected image or video will preview here.</span></div>}
+              {(statusImage||statusVideo)&&<button type="button" className="rc-status-link-toggle" onClick={()=>{setStatusImage(null);setStatusVideo(null);setStatusImagePreview('');setStatusVideoPreview('');}}>Remove media</button>}
+            </>}
+            {statusComposerMode === 'text' && <div className="rc-feed-text-live-preview" style={{background:campusTextBackground('draft')}}><span>LIVE PREVIEW</span><p>{statusCaption || 'Your text feed will appear here as you type…'}</p></div>}
+            <label className="rc-status-caption-field">{statusComposerMode === 'media' ? 'Caption' : 'Your text feed'}<textarea value={statusCaption} onChange={e=>setStatusCaption(e.target.value.slice(0,1000))} maxLength={1000} placeholder={statusComposerMode === 'media'?'Write a caption…':'Write your Campus Feed (up to 1,000 characters)…'} required/><small>{statusCaption.length}/1,000 characters</small></label>
+            <div className="rc-feed-compose-extras"><button type="button" className={`rc-status-link-toggle ${statusLinkOpen || statusLink ? 'active' : ''}`} onClick={()=>setStatusLinkOpen(v=>!v)}><Link2 size={18}/>{statusLink ? 'Edit link' : 'Add link'}</button>{statusLinkOpen && <label className="rc-status-link-field">Link<input type="url" value={statusLink} onChange={e=>setStatusLink(e.target.value)} placeholder="https://example.com"/></label>}
+            <div className="rc-feed-music-picker"><label htmlFor="rc-feed-music-select"><AudioLines size={17}/> Add background music</label><select id="rc-feed-music-select" value={statusMusicId} onChange={e=>setStatusMusicId(e.target.value)}><option value="">No music</option>{CAMPUS_FEED_MUSIC.map(track=><option key={track.id} value={track.id}>{track.title} · {track.genre}</option>)}</select>{statusMusicId && (()=>{const track=CAMPUS_FEED_MUSIC.find(item=>item.id===statusMusicId);return track?<div className="rc-feed-music-preview"><span><strong>{track.title}</strong><small>{track.genre} · 30 seconds · loops in feed</small></span><audio controls preload="none" src={`/music/${track.file}`}/></div>:null;})()}</div></div>
+            <button className="rc-primary rc-status-publish-button" type="submit" disabled={statusBusy || !statusCaption.trim() || (statusComposerMode==='media' && !statusImage && !statusVideo)}>{statusBusy ? 'Publishing…' : 'Publish feed'}</button>
           </> : <p className="rc-status-eligibility-note">Please sign in to publish a status.</p>}
-        </form></div>}
+        </form>}</div>}
 
       </div>
     </div>}
@@ -5264,25 +5311,25 @@ async function playVoiceNote(message: ChatMessage) {
     {!authReady && <div className="rc-boot-overlay" role="status" aria-label="MR RICH CONNECT is loading"><div className="rc-boot-content"><img src="/icon-192.png" alt="MR RICH CONNECT"/><span>MR RICH CONNECT</span><i/></div></div>}
     <style jsx global>{`
       .rc-profile-page{max-width:900px!important;padding-left:20px!important;padding-right:20px!important}
-      .rc-profile-card-holo{position:relative!important;isolation:isolate;padding:14px!important;background:#03050d!important;border:1px solid rgba(80,151,255,.24)!important;border-radius:20px!important;box-shadow:0 14px 42px rgba(0,0,0,.32),inset 0 0 30px rgba(30,83,170,.07)!important;overflow:hidden}
+      .rc-profile-card-holo{position:relative!important;isolation:isolate;padding:14px!important;background:#03050d!important;border:1px solid rgba(15,82,186,.24)!important;border-radius:20px!important;box-shadow:0 14px 42px rgba(0,0,0,.32),inset 0 0 30px rgba(15,82,186,.07)!important;overflow:hidden}
       .rc-profile-card-holo:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1px 1px at 8% 16%,rgba(210,231,255,.9) 98%,transparent),radial-gradient(1px 1px at 23% 71%,rgba(126,183,255,.85) 98%,transparent),radial-gradient(1.5px 1.5px at 44% 24%,rgba(224,239,255,.9) 98%,transparent),radial-gradient(1px 1px at 63% 83%,rgba(132,183,255,.8) 98%,transparent),radial-gradient(1px 1px at 82% 32%,rgba(220,235,255,.85) 98%,transparent),radial-gradient(1px 1px at 94% 66%,rgba(125,178,255,.8) 98%,transparent);background-size:230px 190px;opacity:.28;animation:none}
       .rc-holo-profile-scene{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:12px;width:100%;min-height:292px;padding:12px;box-sizing:border-box;border:1px solid rgba(68,145,255,.24);border-radius:16px;background:radial-gradient(ellipse at 26% 65%,rgba(20,79,173,.13),transparent 45%),linear-gradient(145deg,rgba(4,10,25,.84),rgba(2,4,12,.96));overflow:hidden}
-      .rc-holo-profile-scene:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 20%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 28% 76%,#93c5fd 98%,transparent),radial-gradient(1.5px 1.5px at 53% 14%,#eff6ff 98%,transparent),radial-gradient(1px 1px at 74% 59%,#bfdbfe 98%,transparent),radial-gradient(1px 1px at 91% 27%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 86% 88%,#60a5fa 98%,transparent);background-size:190px 160px;opacity:.34;animation:none}
+      .rc-holo-profile-scene:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 20%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 28% 76%,#93c5fd 98%,transparent),radial-gradient(1.5px 1.5px at 53% 14%,#eff6ff 98%,transparent),radial-gradient(1px 1px at 74% 59%,#bfdbfe 98%,transparent),radial-gradient(1px 1px at 91% 27%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 86% 88%,#0F52BA 98%,transparent);background-size:190px 160px;opacity:.34;animation:none}
       .rc-holo-profile-scene:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(88,160,255,.035) 48%,transparent 68%);background-size:100% 100%;animation:none}
       .rc-holo-scene-glow{position:absolute;left:12%;bottom:7%;width:42%;height:24%;border-radius:50%;background:#075eff;filter:blur(28px);opacity:.11;pointer-events:none;z-index:0}
       .rc-holo-avatar-column{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;min-height:260px}
       .rc-holo-person{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;width:100%;height:235px}
       .rc-holo-mannequin,.rc-holo-custom-avatar{display:block;width:100%;height:100%;max-width:178px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.48))}
-      .rc-holo-platform{position:absolute;bottom:23px;left:7%;right:7%;height:25px;border:1px solid rgba(66,174,255,.88);border-radius:50%;background:radial-gradient(ellipse,rgba(22,132,255,.22),rgba(4,13,43,.82));box-shadow:0 0 8px rgba(8,123,255,.55),inset 0 0 9px rgba(8,123,255,.6);transform:perspective(150px) rotateX(55deg)}
+      .rc-holo-platform{position:absolute;bottom:23px;left:7%;right:7%;height:25px;border:1px solid rgba(15,82,186,.88);border-radius:50%;background:radial-gradient(ellipse,rgba(15,82,186,.22),rgba(4,13,43,.82));box-shadow:0 0 8px rgba(15,82,186,.55),inset 0 0 9px rgba(15,82,186,.6);transform:perspective(150px) rotateX(55deg)}
       .rc-holo-platform span{position:absolute;inset:5px 13%;border:1px solid rgba(125,211,252,.7);border-radius:50%;box-shadow:0 0 7px rgba(56,189,248,.6)}
       .rc-holo-avatar-name{position:relative;z-index:3;margin-top:0;color:#eaf6ff;font-size:12px;font-weight:750;letter-spacing:.1px;text-shadow:0 0 9px rgba(22,139,255,.5)}
       .rc-holo-tags{position:relative;z-index:2;display:flex;flex-direction:column;gap:7px;min-width:0}
-      .rc-holo-tag{position:relative;display:flex;align-items:center;gap:9px;min-height:53px;padding:8px 10px;box-sizing:border-box;border:1px solid rgba(57,157,255,.58);border-radius:10px;background:linear-gradient(110deg,rgba(5,28,75,.76),rgba(5,12,31,.88));box-shadow:0 0 8px rgba(0,128,255,.2),inset 0 0 12px rgba(0,124,255,.09);text-align:left;backdrop-filter:blur(3px)}
-      .rc-holo-tag:after{content:"";position:absolute;inset:3px;border:1px solid rgba(96,190,255,.12);border-radius:7px;pointer-events:none}
-      .rc-holo-tag-icon{flex:0 0 29px;display:grid;place-items:center;width:29px;height:29px;border-radius:8px;color:#55caff;font-size:19px;text-shadow:0 0 9px rgba(0,170,255,.7);background:rgba(0,136,255,.1)}
+      .rc-holo-tag{position:relative;display:flex;align-items:center;gap:9px;min-height:53px;padding:8px 10px;box-sizing:border-box;border:1px solid rgba(57,157,255,.58);border-radius:10px;background:linear-gradient(110deg,rgba(5,28,75,.76),rgba(5,12,31,.88));box-shadow:0 0 8px rgba(15,82,186,.2),inset 0 0 12px rgba(15,82,186,.09);text-align:left;backdrop-filter:blur(3px)}
+      .rc-holo-tag:after{content:"";position:absolute;inset:3px;border:1px solid rgba(15,82,186,.12);border-radius:7px;pointer-events:none}
+      .rc-holo-tag-icon{flex:0 0 29px;display:grid;place-items:center;width:29px;height:29px;border-radius:8px;color:#0F52BA;font-size:19px;text-shadow:0 0 9px rgba(15,82,186,.7);background:rgba(15,82,186,.1)}
       .rc-holo-tag-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
       .rc-holo-tag-copy small{color:#a9dfff;font-size:8px;font-weight:800;letter-spacing:.9px}
-      .rc-holo-tag-copy strong{color:#e7f4ff;font-size:clamp(11px,1.6vw,14px);font-weight:750;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 0 8px rgba(70,166,255,.2)}
+      .rc-holo-tag-copy strong{color:#e7f4ff;font-size:clamp(11px,1.6vw,14px);font-weight:750;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 0 8px rgba(15,82,186,.2)}
       .rc-profile-avatar-actions{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;margin:8px auto 4px;text-align:center}
       .rc-avatar-upload-action{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:0 auto 5px;padding:8px 12px;border:1px solid rgba(58,157,255,.35);border-radius:999px;background:rgba(14,38,78,.38);color:#cbeaff;font-size:11px;font-weight:700;cursor:pointer}
       .rc-avatar-upload-action input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -5305,7 +5352,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-holo-avatar-column{min-height:260px!important}
       .rc-holo-person{height:252px!important}
       .rc-holo-mannequin,.rc-holo-custom-avatar{max-width:218px!important}
-      .rc-holo-tags{align-self:end!important;margin-bottom:20px!important;gap:0!important;padding:7px 10px!important;border:1px solid rgba(75,157,255,.42)!important;border-radius:13px!important;background:linear-gradient(115deg,rgba(7,28,67,.72),rgba(3,9,23,.9))!important;box-shadow:0 0 12px rgba(0,112,255,.12)!important}
+      .rc-holo-tags{align-self:end!important;margin-bottom:20px!important;gap:0!important;padding:7px 10px!important;border:1px solid rgba(15,82,186,.42)!important;border-radius:13px!important;background:linear-gradient(115deg,rgba(7,28,67,.72),rgba(3,9,23,.9))!important;box-shadow:0 0 12px rgba(15,82,186,.12)!important}
       .rc-holo-tag{min-height:0!important;padding:6px 2px!important;gap:7px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
       .rc-holo-tag:after{display:none!important}
       .rc-holo-tag-icon{flex-basis:19px!important;width:19px!important;height:19px!important;font-size:13px!important;background:transparent!important}
@@ -5362,7 +5409,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-messages-layout.has-chat .rc-chat-panel { animation: none !important; }
       .rc-messages-layout.chat-exiting .rc-chat-panel { animation: none !important; pointer-events: none; }
       .rc-shell { touch-action: pan-y; overflow-x: clip; padding-bottom: 0 !important; min-height: 100dvh; }
-      .rc-referral-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:12px 14px;border:1px solid rgba(96,165,250,.24);border-radius:13px;background:rgba(37,99,235,.09);color:#dbeafe}.rc-referral-summary span{font-size:13px;font-weight:700}.rc-referral-summary strong{font-size:22px;color:#60a5fa;font-variant-numeric:tabular-nums}
+      .rc-referral-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:12px 14px;border:1px solid rgba(15,82,186,.24);border-radius:13px;background:rgba(15,82,186,.09);color:#dbeafe}.rc-referral-summary span{font-size:13px;font-weight:700}.rc-referral-summary strong{font-size:22px;color:#0F52BA;font-variant-numeric:tabular-nums}
       /* Keep chat identity header pinned inside the visible keyboard-adjusted viewport. */
       .rc-messages-layout.has-chat .rc-chat-panel{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
       .rc-messages-layout.has-chat .rc-chat-header{position:relative!important;top:auto!important;z-index:30!important;flex:0 0 auto!important;min-height:62px!important;max-height:92px!important;transform:none!important;will-change:auto!important}
@@ -5450,30 +5497,30 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-lifetime-hours span { color:#fff; font-weight:500; }
       .rc-premium-back { margin-bottom:14px; }
       .rc-unread-badge, .rc-nav-badge { background:#facc15 !important; color:#172033 !important; font-weight:800; }
-      .rc-current-rank { border:1px solid rgba(96,165,250,.5); border-radius:12px; }
-      .rc-admin-only-notice { width:100%; box-sizing:border-box; text-align:center; padding:18px 12px calc(18px + env(safe-area-inset-bottom)); color:#facc15; font-weight:800; background:rgba(16,43,88,.55); border-top:1px solid rgba(96,165,250,.25); } .rc-hour-unit { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82em; font-weight:900; letter-spacing:-.04em; margin-left:2px; }
+      .rc-current-rank { border:1px solid rgba(15,82,186,.5); border-radius:12px; }
+      .rc-admin-only-notice { width:100%; box-sizing:border-box; text-align:center; padding:18px 12px calc(18px + env(safe-area-inset-bottom)); color:#facc15; font-weight:800; background:rgba(16,43,88,.55); border-top:1px solid rgba(15,82,186,.25); } .rc-hour-unit { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82em; font-weight:900; letter-spacing:-.04em; margin-left:2px; }
 
-      .rc-group-row-wrap { display:flex; align-items:stretch; gap:0; border:1px solid rgba(96,165,250,.25); border-radius:14px; overflow:hidden; background:rgba(16,43,88,.42); } .rc-group-row-wrap .rc-group-row { flex:1; min-width:0; border:0; border-radius:0; background:transparent; } .rc-edit-group-avatar { flex:0 0 48px; display:inline-flex; align-items:center; justify-content:center; margin:0; padding:8px; border:0; border-left:1px solid rgba(96,165,250,.25); border-radius:0; background:#102b58; color:#fff; cursor:pointer; } .rc-school-options { max-height:220px; overflow:auto; margin-top:8px; } .rc-modal fieldset input[type="search"] { width:100%; padding:10px; border-radius:10px; background:#0b1730; color:#fff; border:1px solid rgba(148,163,184,.3); }
+      .rc-group-row-wrap { display:flex; align-items:stretch; gap:0; border:1px solid rgba(15,82,186,.25); border-radius:14px; overflow:hidden; background:rgba(16,43,88,.42); } .rc-group-row-wrap .rc-group-row { flex:1; min-width:0; border:0; border-radius:0; background:transparent; } .rc-edit-group-avatar { flex:0 0 48px; display:inline-flex; align-items:center; justify-content:center; margin:0; padding:8px; border:0; border-left:1px solid rgba(15,82,186,.25); border-radius:0; background:#102b58; color:#fff; cursor:pointer; } .rc-school-options { max-height:220px; overflow:auto; margin-top:8px; } .rc-modal fieldset input[type="search"] { width:100%; padding:10px; border-radius:10px; background:#0b1730; color:#fff; border:1px solid rgba(148,163,184,.3); }
       .rc-modal fieldset { border:1px solid rgba(148,163,184,.25); border-radius:12px; padding:12px; margin:8px 0 14px; } .rc-modal legend { padding:0 6px; font-weight:700; } .rc-setting-check { display:flex !important; flex-direction:column !important; align-items:flex-start !important; gap:7px !important; margin:12px 0 !important; } .rc-setting-check input { width:auto !important; margin:0 0 0 2px; } .rc-modal select { width:100%; padding:12px; border-radius:10px; background:#0b1730; color:#fff; border:1px solid rgba(148,163,184,.3); }
-      .rc-current-rank { border:1px solid rgba(96,165,250,.5); border-radius:12px; }
-      .rc-admin-only-notice { width:100%; box-sizing:border-box; text-align:center; padding:18px 12px calc(18px + env(safe-area-inset-bottom)); color:#facc15; font-weight:800; background:rgba(16,43,88,.55); border-top:1px solid rgba(96,165,250,.25); } .rc-hour-unit { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82em; font-weight:900; letter-spacing:-.04em; margin-left:2px; }
-      .rc-floating-premium, .rc-floating-invite { position:fixed; z-index:55; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid rgba(96,165,250,.55); border-radius:999px; background:#102b58; color:#fff; padding:11px 15px; font-weight:700; box-shadow:0 8px 28px rgba(0,0,0,.3); touch-action:none; }
-      .rc-floating-invite { right:16px; bottom:calc(194px + env(safe-area-inset-bottom)); width:48px; height:48px; padding:0; border-radius:16px; cursor:grab; background:#1d4ed8; color:#fff; border-color:#60a5fa; }
+      .rc-current-rank { border:1px solid rgba(15,82,186,.5); border-radius:12px; }
+      .rc-admin-only-notice { width:100%; box-sizing:border-box; text-align:center; padding:18px 12px calc(18px + env(safe-area-inset-bottom)); color:#facc15; font-weight:800; background:rgba(16,43,88,.55); border-top:1px solid rgba(15,82,186,.25); } .rc-hour-unit { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82em; font-weight:900; letter-spacing:-.04em; margin-left:2px; }
+      .rc-floating-premium, .rc-floating-invite { position:fixed; z-index:55; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid rgba(15,82,186,.55); border-radius:999px; background:#102b58; color:#fff; padding:11px 15px; font-weight:700; box-shadow:0 8px 28px rgba(0,0,0,.3); touch-action:none; }
+      .rc-floating-invite { right:16px; bottom:calc(194px + env(safe-area-inset-bottom)); width:48px; height:48px; padding:0; border-radius:16px; cursor:grab; background:#0F52BA; color:#fff; border-color:#0F52BA; }
       .rc-floating-invite:active { cursor:grabbing; }
       .rc-floating-premium { right:16px; bottom:calc(86px + env(safe-area-inset-bottom)); }
       .rc-invite-backdrop { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; padding:18px; overflow-y:auto; background:rgba(2,8,23,.78); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); }
-      .rc-invite-card { position:relative; width:min(100%,390px); max-height:calc(100dvh - 36px); overflow-y:auto; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; gap:13px; padding:28px 22px 22px; border:1px solid rgba(96,165,250,.42); border-radius:24px; background:linear-gradient(155deg,#10264b 0%,#081326 58%,#0b1c38 100%); color:#f8fafc; box-shadow:0 24px 80px rgba(0,0,0,.5); text-align:center; }
+      .rc-invite-card { position:relative; width:min(100%,390px); max-height:calc(100dvh - 36px); overflow-y:auto; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; gap:13px; padding:28px 22px 22px; border:1px solid rgba(15,82,186,.42); border-radius:24px; background:linear-gradient(155deg,#10264b 0%,#081326 58%,#0b1c38 100%); color:#f8fafc; box-shadow:0 24px 80px rgba(0,0,0,.5); text-align:center; }
       .rc-invite-card .rc-modal-close { top:12px; right:12px; }
       .rc-invite-eyebrow { color:#93c5fd; font-size:10px; font-weight:900; letter-spacing:.16em; }
       .rc-invite-profile { display:flex; flex-direction:column; align-items:center; gap:9px; margin-top:5px; }
-      .rc-invite-avatar { width:112px; height:112px; display:grid; place-items:center; overflow:hidden; border:3px solid #60a5fa; border-radius:50%; background:linear-gradient(145deg,#1e40af,#0f172a); color:#bfdbfe; box-shadow:0 0 0 7px rgba(59,130,246,.12); }
+      .rc-invite-avatar { width:112px; height:112px; display:grid; place-items:center; overflow:hidden; border:3px solid #0F52BA; border-radius:50%; background:linear-gradient(145deg,#0F52BA,#0f172a); color:#bfdbfe; box-shadow:0 0 0 7px rgba(15,82,186,.12); }
       .rc-invite-avatar img { width:100%; height:100%; object-fit:cover; }
       .rc-invite-profile strong { color:#fff; font-size:18px; font-weight:850; }
       .rc-invite-copy { max-width:290px; margin:0; color:#cbd5e1; font-size:13px; line-height:1.55; }
       .rc-invite-qr-wrap { display:flex; flex-direction:column; align-items:center; gap:7px; padding:10px; border-radius:16px; background:#fff; color:#334155; }
       .rc-invite-qr { display:block; width:174px; height:174px; object-fit:contain; }
       .rc-invite-qr-wrap span { font-size:10px; font-weight:700; }
-      .rc-invite-link { width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid rgba(147,197,253,.25); border-radius:10px; background:rgba(2,8,23,.45); color:#bfdbfe; font-size:11px; line-height:1.45; overflow-wrap:anywhere; user-select:text; }
+      .rc-invite-link { width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid rgba(15,82,186,.25); border-radius:10px; background:rgba(2,8,23,.45); color:#bfdbfe; font-size:11px; line-height:1.45; overflow-wrap:anywhere; user-select:text; }
       .rc-invite-actions { width:100%; display:flex; gap:9px; }
       .rc-invite-actions button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-width:0; padding:11px 9px; font-size:12px; }
       .rc-invite-footnote { display:flex; align-items:center; gap:5px; color:#94a3b8; font-size:10px; }
@@ -5502,7 +5549,7 @@ async function playVoiceNote(message: ChatMessage) {
         padding: 3px 7px !important;
         text-align: left !important;
         line-height: 1.25 !important;
-        border-left: 2px solid #60a5fa;
+        border-left: 2px solid #0F52BA;
         border-radius: 4px 7px 7px 4px;
         background: rgba(2,6,23,.24);
       }
@@ -5524,8 +5571,8 @@ async function playVoiceNote(message: ChatMessage) {
         padding: 4px 8px !important;
         margin: 0 0 5px !important;
         border-radius: 8px !important;
-        background: rgba(96,165,250,.09) !important;
-        border-left: 2px solid #60a5fa !important;
+        background: rgba(15,82,186,.09) !important;
+        border-left: 2px solid #0F52BA !important;
       }
       .rc-reply-preview > div {
         display: flex !important;
@@ -6139,7 +6186,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-discover-person { cursor:pointer; }
       .rc-request-profile-trigger { border:0; cursor:pointer; overflow:hidden; }
       .rc-request-profile-trigger img { width:100%; height:100%; object-fit:cover; }
-      .rc-emoji-toggle { display:inline-flex !important; flex:0 0 40px !important; width:40px !important; height:40px !important; align-items:center !important; justify-content:center !important; visibility:visible !important; opacity:1 !important; color:#bfdbfe !important; background:rgba(96,165,250,.12) !important; border:1px solid rgba(96,165,250,.28) !important; border-radius:12px !important; }
+      .rc-emoji-toggle { display:inline-flex !important; flex:0 0 40px !important; width:40px !important; height:40px !important; align-items:center !important; justify-content:center !important; visibility:visible !important; opacity:1 !important; color:#bfdbfe !important; background:rgba(15,82,186,.12) !important; border:1px solid rgba(15,82,186,.28) !important; border-radius:12px !important; }
       /* Emoji picker is portaled to document.body, outside chat/background stacking contexts. */
       .rc-emoji-picker {
         position:fixed !important; z-index:2147483647 !important; isolation:isolate !important;
@@ -6148,39 +6195,39 @@ async function playVoiceNote(message: ChatMessage) {
         width:auto !important; max-height:min(58dvh,460px) !important;
         overflow-y:auto !important; overscroll-behavior:contain !important;
         padding:12px !important; box-sizing:border-box !important;
-        border:1px solid rgba(96,165,250,.42) !important; border-radius:18px !important;
+        border:1px solid rgba(15,82,186,.42) !important; border-radius:18px !important;
         background:linear-gradient(145deg,#101f38 0%,#0b1425 58%,#111c30 100%) !important;
-        box-shadow:0 18px 55px rgba(0,0,0,.62),0 0 0 1px rgba(96,165,250,.08) !important;
+        box-shadow:0 18px 55px rgba(0,0,0,.62),0 0 0 1px rgba(15,82,186,.08) !important;
         color:#f8fafc !important; opacity:1 !important; visibility:visible !important;
       }
-      .rc-emoji-picker-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 2px 11px; margin-bottom:9px; border-bottom:1px solid rgba(147,197,253,.18); }
+      .rc-emoji-picker-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 2px 11px; margin-bottom:9px; border-bottom:1px solid rgba(15,82,186,.18); }
       .rc-emoji-picker-header > div { display:flex; flex-direction:column; gap:3px; }
       .rc-emoji-picker-header strong { color:#eff6ff; font-size:14px; }
       .rc-emoji-picker-header small { color:#94a3b8; font-size:10px; }
-      .rc-emoji-picker-header > button { width:32px; height:32px; display:grid; place-items:center; border:1px solid rgba(147,197,253,.22); border-radius:10px; background:rgba(96,165,250,.12); color:#dbeafe; }
+      .rc-emoji-picker-header > button { width:32px; height:32px; display:grid; place-items:center; border:1px solid rgba(15,82,186,.22); border-radius:10px; background:rgba(15,82,186,.12); color:#dbeafe; }
       .rc-blocked-chat-notice { width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center; min-height:64px; padding:14px 16px calc(14px + env(safe-area-inset-bottom)); color:#fca5a5; background:rgba(55,18,25,.96); border-top:1px solid rgba(248,113,113,.35); font-size:13px; font-weight:700; line-height:1.45; }
       /* Darker blue for messages sent by the current user, improving text contrast. */
-      .rc-message-bubble.mine { background:#12366b !important; background-color:#12366b !important; color:#f8fbff !important; border:1px solid rgba(96,165,250,.28) !important; }
+      .rc-message-bubble.mine { background:#12366b !important; background-color:#12366b !important; color:#f8fbff !important; border:1px solid rgba(15,82,186,.28) !important; }
       .rc-message-bubble.mine * { color:inherit; }
       .rc-emoji-grid { display:grid !important; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; visibility:visible !important; opacity:1 !important; color:#fff !important; font-size:29px !important; }
-      .rc-emoji-grid button { min-width:0 !important; min-height:46px !important; display:grid !important; place-items:center !important; border:1px solid rgba(147,197,253,.16) !important; border-radius:11px !important; background:linear-gradient(145deg,rgba(96,165,250,.16),rgba(30,41,59,.72)) !important; padding:5px 2px !important; color:#ffffff !important; font-size:25px !important; line-height:1.2 !important; opacity:1 !important; visibility:visible !important; text-indent:0 !important; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+      .rc-emoji-grid button { min-width:0 !important; min-height:46px !important; display:grid !important; place-items:center !important; border:1px solid rgba(15,82,186,.16) !important; border-radius:11px !important; background:linear-gradient(145deg,rgba(15,82,186,.16),rgba(30,41,59,.72)) !important; padding:5px 2px !important; color:#ffffff !important; font-size:25px !important; line-height:1.2 !important; opacity:1 !important; visibility:visible !important; text-indent:0 !important; cursor:pointer; -webkit-tap-highlight-color:transparent; }
       .rc-emoji-grid .rc-emoji-glyph { display:inline-block !important; position:relative !important; visibility:visible !important; opacity:1 !important; color:inherit !important; -webkit-text-fill-color:initial !important; font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",system-ui,sans-serif !important; font-size:29px !important; font-style:normal !important; font-weight:400 !important; font-variant-emoji:emoji !important; line-height:1.25 !important; text-indent:0 !important; white-space:nowrap !important; color:inherit !important; -webkit-text-fill-color:initial !important; }
-      .rc-emoji-grid button:active { background:rgba(37,99,235,.42); transform:scale(.94); }
+      .rc-emoji-grid button:active { background:rgba(15,82,186,.42); transform:scale(.94); }
       .rc-floating-announcements { position:fixed; z-index:56; right:16px; bottom:calc(88px + env(safe-area-inset-bottom)); width:48px; height:48px; display:grid; place-items:center; border:1px solid rgba(250,204,21,.85); border-radius:16px; background:#facc15; color:#172033; box-shadow:0 8px 28px rgba(0,0,0,.38); touch-action:none; cursor:grab; } .rc-floating-announcements:active { cursor:grabbing; transform:scale(.97); }
       .rc-announcement-screen { position:fixed; inset:0; z-index:110; display:flex; flex-direction:column; background:#071326; color:#fff; overflow:auto; padding-bottom:env(safe-area-inset-bottom); }
-      .rc-announcement-header { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:12px; padding:calc(14px + env(safe-area-inset-top)) 16px 14px; background:rgba(7,19,38,.96); border-bottom:1px solid rgba(96,165,250,.2); }
+      .rc-announcement-header { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:12px; padding:calc(14px + env(safe-area-inset-top)) 16px 14px; background:rgba(7,19,38,.96); border-bottom:1px solid rgba(15,82,186,.2); }
       .rc-announcement-header h1 { margin:0; font-size:22px; }.rc-announcement-header p { margin:3px 0 0; color:#9fb0c9; font-size:12px; }
       .rc-announcement-content { width:min(100%,720px); margin:0 auto; padding:16px; box-sizing:border-box; }
       .rc-announcement-compose { display:flex; flex-direction:column; gap:10px; padding:16px; margin-bottom:18px; border:1px solid rgba(250,204,21,.32); border-radius:16px; background:rgba(250,204,21,.055); }
       .rc-announcement-compose h2 { margin:0; font-size:18px; }.rc-announcement-compose label { display:flex; flex-direction:column; gap:7px; color:#dbeafe; font-size:13px; }
       .rc-announcement-compose input,.rc-announcement-compose textarea { width:100%; box-sizing:border-box; padding:11px; border:1px solid rgba(148,163,184,.28); border-radius:10px; background:#0b1730; color:#fff; }
       .rc-announcement-compose textarea { min-height:90px; resize:vertical; }.rc-announcement-preview { max-width:100%; max-height:220px; object-fit:contain; border-radius:10px; }
-      .rc-announcement-card { overflow:hidden; margin:0 0 14px; border:1px solid rgba(96,165,250,.22); border-radius:16px; background:rgba(148,163,184,.06); }
+      .rc-announcement-card { overflow:hidden; margin:0 0 14px; border:1px solid rgba(15,82,186,.22); border-radius:16px; background:rgba(148,163,184,.06); }
       .rc-announcement-card img { display:block; width:100%; max-height:420px; object-fit:cover; background:#0b1730; }.rc-announcement-card div { padding:13px; }.rc-announcement-card p { margin:7px 0; white-space:pre-wrap; line-height:1.5; }.rc-announcement-card small { color:#94a3b8; font-size:11px; }
-      .rc-announcement-view-note { padding:12px; border-radius:10px; background:rgba(96,165,250,.08); color:#bfdbfe; font-size:13px; }
+      .rc-announcement-view-note { padding:12px; border-radius:10px; background:rgba(15,82,186,.08); color:#bfdbfe; font-size:13px; }
       .rc-public-profile-backdrop { position:fixed; inset:0; z-index:130; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(2,8,23,.78); backdrop-filter:blur(8px); }
       .rc-public-profile-card { position:relative; width:min(100%,390px); max-height:calc(100dvh - 36px); overflow:auto; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; gap:9px; padding:28px 22px 22px; border:1px solid rgba(255,255,255,.16); border-radius:22px; background:rgba(0,0,0,.30); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:0 12px 36px rgba(0,0,0,.20); text-align:center; }
-      .rc-public-profile-avatar { width:104px; height:104px; display:grid; place-items:center; overflow:hidden; border:2px solid #60a5fa; border-radius:50%; background:#102b58; font-size:34px; }.rc-public-profile-avatar img { width:100%; height:100%; object-fit:cover; }
+      .rc-public-profile-avatar { width:104px; height:104px; display:grid; place-items:center; overflow:hidden; border:2px solid #0F52BA; border-radius:50%; background:#102b58; font-size:34px; }.rc-public-profile-avatar img { width:100%; height:100%; object-fit:cover; }
       .rc-public-profile-card h2 { display:flex; align-items:center; margin:4px 0; font-size:22px; }.rc-public-profile-card p { margin:0; color:#cbd5e1; font-size:13px; }.rc-public-profile-bio { width:100%; margin:7px 0; padding:12px; box-sizing:border-box; border-radius:12px; background:rgba(148,163,184,.08); color:#e2e8f0; white-space:pre-wrap; line-height:1.5; }.rc-public-profile-hours { display:flex; flex-direction:column; gap:3px; margin:6px 0 10px; }.rc-public-profile-hours strong { color:#93c5fd; }.rc-public-profile-hours span { color:#94a3b8; font-size:12px; }
       @media (max-width:800px) { .rc-floating-announcements { bottom:calc(88px + env(safe-area-inset-bottom)); } }
 
@@ -6190,7 +6237,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-feed-add-fab-static{position:fixed!important;left:16px!important;right:auto!important;bottom:calc(88px + env(safe-area-inset-bottom) + 10px)!important;top:auto!important;z-index:2147483000!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important;transform:none!important;animation:none!important;}
       .rc-floating-premium-icon{position:fixed!important;right:21px!important;bottom:calc(88px + env(safe-area-inset-bottom) + 64px)!important;z-index:71!important;width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:grid!important;place-items:center!important;border-radius:14px!important;}
       .rc-floating-premium-icon svg{margin:0!important;}
-      .rc-features-wrap{position:fixed;z-index:70;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));width:52px;height:52px;touch-action:none}.rc-features-button{position:relative;display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;background:#facc15;color:#172033;border:1px solid #fde68a;border-radius:17px;font-weight:900;box-shadow:0 8px 28px #0007;cursor:grab}.rc-features-button:active{cursor:grabbing}.rc-features-badge{position:absolute;top:-7px;right:-7px;font-style:normal;background:#2563eb;color:white;border:2px solid #101b2d;border-radius:99px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 4px;font-size:10px}.rc-features-menu{position:absolute;right:0;bottom:calc(100% + 12px);display:flex;flex-direction:column;width:min(210px,calc(100vw - 24px));max-height:min(220px,calc(100dvh - 250px));overflow-y:auto;padding:7px;border:1px solid #334155;border-radius:15px;background:#101b2d;box-shadow:0 12px 32px #0009;gap:3px}.rc-features-menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:white;padding:11px;border-radius:9px;text-align:left;white-space:nowrap}.rc-status-screen,.rc-status-compose-wrap{position:fixed;inset:0;z-index:2147483600;background:#050914ed;display:grid;place-items:center;padding:16px}.rc-status-viewer,.rc-status-compose{position:relative;width:min(100%,440px);max-height:88dvh;overflow:auto;background:#111c2e;border:1px solid #334155;border-radius:20px;padding:18px;color:white}.rc-status-viewer>img{width:100%;max-height:65dvh;object-fit:contain;border-radius:12px}.rc-status-caption{padding:10px}.rc-status-controls{display:flex;justify-content:space-between}.rc-status-compose label{display:grid;gap:7px;margin:12px 0}.rc-status-compose input,.rc-status-compose textarea{width:100%;background:#0b1424;color:white;border:1px solid #334155;border-radius:10px;padding:10px}.rc-status-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      .rc-features-wrap{position:fixed;z-index:70;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));width:52px;height:52px;touch-action:none}.rc-features-button{position:relative;display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;background:#facc15;color:#172033;border:1px solid #fde68a;border-radius:17px;font-weight:900;box-shadow:0 8px 28px #0007;cursor:grab}.rc-features-button:active{cursor:grabbing}.rc-features-badge{position:absolute;top:-7px;right:-7px;font-style:normal;background:#0F52BA;color:white;border:2px solid #101b2d;border-radius:99px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 4px;font-size:10px}.rc-features-menu{position:absolute;right:0;bottom:calc(100% + 12px);display:flex;flex-direction:column;width:min(210px,calc(100vw - 24px));max-height:min(220px,calc(100dvh - 250px));overflow-y:auto;padding:7px;border:1px solid #334155;border-radius:15px;background:#101b2d;box-shadow:0 12px 32px #0009;gap:3px}.rc-features-menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:white;padding:11px;border-radius:9px;text-align:left;white-space:nowrap}.rc-status-screen,.rc-status-compose-wrap{position:fixed;inset:0;z-index:2147483600;background:#050914ed;display:grid;place-items:center;padding:16px}.rc-status-viewer,.rc-status-compose{position:relative;width:min(100%,440px);max-height:88dvh;overflow:auto;background:#111c2e;border:1px solid #334155;border-radius:20px;padding:18px;color:white}.rc-status-viewer>img{width:100%;max-height:65dvh;object-fit:contain;border-radius:12px}.rc-status-caption{padding:10px}.rc-status-controls{display:flex;justify-content:space-between}.rc-status-compose label{display:grid;gap:7px;margin:12px 0}.rc-status-compose input,.rc-status-compose textarea{width:100%;background:#0b1424;color:white;border:1px solid #334155;border-radius:10px;padding:10px}.rc-status-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
       /* Final overrides: preserve native full-colour emoji rendering and keep
          the conversation identity row fixed above the keyboard-adjusted scroller. */
       .rc-emoji-picker{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483647!important;max-height:min(58dvh,460px)!important;overflow-y:auto!important;bottom:calc(84px + env(safe-area-inset-bottom))!important}
@@ -6264,8 +6311,8 @@ async function playVoiceNote(message: ChatMessage) {
        }
        .rc-status-progress-bar {
          display:block!important;width:100%!important;height:100%!important;
-         transform-origin:left center!important;background:#3b82f6!important;
-         box-shadow:0 0 7px rgba(59,130,246,.9)!important;
+         transform-origin:left center!important;background:#0F52BA!important;
+         box-shadow:0 0 7px rgba(15,82,186,.9)!important;
          animation-name:rc-status-progress!important;animation-timing-function:linear!important;
          animation-fill-mode:forwards!important;
        }
@@ -6289,7 +6336,7 @@ async function playVoiceNote(message: ChatMessage) {
          min-width:132px!important;padding:11px 24px!important;box-sizing:border-box!important;
          display:flex!important;align-items:center!important;justify-content:center!important;
          border:1px solid rgba(191,219,254,.55)!important;border-radius:999px!important;
-         background:#2563eb!important;color:#fff!important;text-decoration:none!important;
+         background:#0F52BA!important;color:#fff!important;text-decoration:none!important;
          font-size:13px!important;font-weight:800!important;box-shadow:0 6px 22px rgba(0,0,0,.32)!important;
        }
        .rc-status-visit-link.is-disabled { opacity:.55!important; }
@@ -6401,7 +6448,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-chat-panel, .rc-chat-header, .rc-chat-empty, .rc-composer,
       .rc-composer textarea, .rc-message-row, .rc-message-bubble,
       .rc-message-bubble * { font-family:Roboto,"Arial",sans-serif!important; }
-      .rc-message-bubble.mine { background:#082b60!important;background-color:#082b60!important;border-color:rgba(96,165,250,.22)!important;color:#f8fbff!important; }
+      .rc-message-bubble.mine { background:#082b60!important;background-color:#082b60!important;border-color:rgba(15,82,186,.22)!important;color:#f8fbff!important; }
 
       /* Status viewer is constrained to the visual viewport and preserves the full photo. */
       .rc-status-screen { position:fixed!important; inset:auto!important; overflow:hidden!important; background:#000!important; padding:0!important; margin:0!important; }
@@ -6418,18 +6465,18 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-status-compose-page { display:flex!important;flex-direction:column!important;gap:12px!important;padding:16px!important;margin:0 0 22px!important;border:1px solid rgba(148,163,184,.22)!important;border-radius:17px!important;background:linear-gradient(145deg,#12243c,#0b1729)!important; }
       .rc-status-compose-page h2,.rc-status-members-section h2 { margin:0!important;font-size:17px!important; }
       .rc-status-file-input { position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important; }
-      .rc-status-photo-button,.rc-status-link-toggle { min-height:46px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;padding:10px 14px!important;border:1px solid rgba(96,165,250,.34)!important;border-radius:12px!important;background:rgba(37,99,235,.14)!important;color:#dbeafe!important;font-weight:700!important; }
+      .rc-status-photo-button,.rc-status-link-toggle { min-height:46px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;padding:10px 14px!important;border:1px solid rgba(15,82,186,.34)!important;border-radius:12px!important;background:rgba(15,82,186,.14)!important;color:#dbeafe!important;font-weight:700!important; }
       .rc-status-photo-button.has-image { border-color:rgba(34,197,94,.4)!important;color:#bbf7d0!important; }
       .rc-status-caption-field,.rc-status-link-field { display:flex!important;flex-direction:column!important;gap:7px!important;color:#dbeafe!important;font-size:13px!important; }
       .rc-status-caption-field textarea,.rc-status-link-field input { width:100%!important;min-height:90px!important;box-sizing:border-box!important;padding:12px!important;border:1px solid rgba(148,163,184,.28)!important;border-radius:11px!important;background:#071426!important;color:#fff!important;font:inherit!important;resize:vertical!important; }
       .rc-status-link-field input { min-height:44px!important; }
       .rc-status-link-toggle { align-self:flex-start!important;min-height:40px!important; }
-      .rc-status-link-toggle.active { background:rgba(37,99,235,.28)!important; }
+      .rc-status-link-toggle.active { background:rgba(15,82,186,.28)!important; }
       .rc-status-publish-button { min-height:46px!important; }
       .rc-status-eligibility-note,.rc-status-empty-note { margin:0!important;color:#aab8cc!important;font-size:13px!important;line-height:1.5!important; }
       .rc-status-members-section { display:flex!important;flex-direction:column!important;gap:10px!important; }
       .rc-status-member-row { width:100%!important;display:flex!important;align-items:center!important;gap:11px!important;padding:9px 10px!important;border:1px solid rgba(148,163,184,.16)!important;border-radius:13px!important;background:rgba(15,31,52,.72)!important;color:#f8fafc!important;text-align:left!important; }
-      .rc-status-member-thumb { width:44px!important;height:44px!important;flex:0 0 44px!important;display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:50%!important;border:2px solid #3b82f6!important;background:#13243c!important; }
+      .rc-status-member-thumb { width:44px!important;height:44px!important;flex:0 0 44px!important;display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:50%!important;border:2px solid #0F52BA!important;background:#13243c!important; }
       .rc-status-member-thumb img { width:100%!important;height:100%!important;object-fit:cover!important; }
       .rc-status-member-name { flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:13px!important;font-weight:700!important; }
       .rc-status-member-premium { display:inline-flex!important;align-items:center!important;gap:4px!important;color:#facc15!important;font-size:10px!important;font-weight:800!important;white-space:nowrap!important; }
@@ -6450,14 +6497,14 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-contest-label{display:flex;flex-direction:column;gap:7px;color:#dbeafe;font-size:13px;font-weight:700}
       .rc-contest-label textarea,.rc-contest-label input{width:100%;box-sizing:border-box;min-height:44px;padding:11px 12px;border:1px solid rgba(148,163,184,.28);border-radius:11px;background:#071426;color:white;font:inherit;font-weight:400}
       .rc-contest-label textarea{min-height:86px;resize:vertical}
-      .rc-contest-image-button{display:flex;align-items:center;gap:8px;min-height:40px;padding:9px 12px;border:1px dashed rgba(96,165,250,.42);border-radius:10px;color:#bfdbfe;background:rgba(37,99,235,.1);font-size:12px;font-weight:700;cursor:pointer}
+      .rc-contest-image-button{display:flex;align-items:center;gap:8px;min-height:40px;padding:9px 12px;border:1px dashed rgba(15,82,186,.42);border-radius:10px;color:#bfdbfe;background:rgba(15,82,186,.1);font-size:12px;font-weight:700;cursor:pointer}
       .rc-contest-image-button input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
       .rc-contest-cover-preview{width:100%;aspect-ratio:16/5;object-fit:cover;border-radius:10px}.rc-contest-option-preview{width:100%;max-height:180px;object-fit:contain;background:#050b14;border-radius:9px}
       .rc-contest-options-heading{display:flex;flex-direction:column;gap:3px;margin-top:3px}.rc-contest-options-heading small,.rc-contest-author,.rc-contest-result-note{color:#94a3b8;font-size:11px}
       .rc-contest-option-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:11px;border:1px solid rgba(148,163,184,.16);border-radius:12px;background:rgba(3,10,20,.36)}
       .rc-contest-recent{margin:22px 0 8px;display:flex;flex-direction:column;gap:11px}.rc-contest-strip{display:flex;gap:10px;overflow-x:auto;padding:2px 1px 10px;scroll-snap-type:x mandatory}
       .rc-contest-bubble{flex:0 0 164px;display:flex;flex-direction:column;gap:7px;padding:8px;text-align:left;border:1px solid rgba(148,163,184,.2);border-radius:13px;background:#101d30;color:#f8fafc;scroll-snap-align:start}
-      .rc-contest-share-row{display:flex;align-items:stretch;gap:8px;width:100%}.rc-contest-share-row .rc-contest-bubble{flex:1;min-width:0}.rc-contest-share-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:76px;padding:10px 12px;border:1px solid rgba(96,165,250,.32);border-radius:12px;background:#10233b;color:#bfdbfe;font-size:11px;font-weight:800;cursor:pointer}.rc-contest-detail-share{align-self:flex-start;min-height:38px}
+      .rc-contest-share-row{display:flex;align-items:stretch;gap:8px;width:100%}.rc-contest-share-row .rc-contest-bubble{flex:1;min-width:0}.rc-contest-share-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:76px;padding:10px 12px;border:1px solid rgba(15,82,186,.32);border-radius:12px;background:#10233b;color:#bfdbfe;font-size:11px;font-weight:800;cursor:pointer}.rc-contest-detail-share{align-self:flex-start;min-height:38px}
       .rc-contest-bubble>img,.rc-contest-no-cover{width:100%;aspect-ratio:16/5;object-fit:cover;border-radius:8px}.rc-contest-no-cover{display:grid;place-items:center;background:#152c4b;color:#93c5fd}
       .rc-contest-bubble strong{font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rc-contest-bubble small{color:#93a4bd;font-size:10px}
       .rc-contest-empty{color:#94a3b8;font-size:12px}.rc-contest-view-cover{width:100%;aspect-ratio:16/5;object-fit:cover;border-radius:12px}.rc-contest-vote-card h2{margin:0;font-size:19px;line-height:1.35}.rc-contest-vote-options{display:flex;flex-direction:column;gap:9px}
@@ -6480,7 +6527,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-features-menu{max-height:min(70dvh,480px)!important}
       .rc-feature-compose-page{position:fixed!important;inset:0!important;z-index:2147483000!important;overflow-y:auto!important;background:#071326!important;padding:calc(78px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
       .rc-feature-compose-page .rc-contest-composer,.rc-feature-compose-page .rc-status-compose-page{width:min(100%,680px)!important;margin:0 auto!important}.rc-feature-compose-top{width:min(100%,680px)!important;margin:0 auto 14px!important;display:flex!important;align-items:center!important;gap:12px!important;color:#f8fafc!important;font-size:17px!important;font-weight:800!important}
-      .rc-feature-fab{position:fixed!important;right:20px!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;z-index:2147482600!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:50px!important;padding:0 18px!important;border:1px solid rgba(147,197,253,.38)!important;border-radius:999px!important;background:linear-gradient(135deg,#2563eb,#17428a)!important;color:#fff!important;font-size:13px!important;font-weight:800!important;box-shadow:0 10px 30px rgba(0,0,0,.38)!important}
+      .rc-feature-fab{position:fixed!important;right:20px!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;z-index:2147482600!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:50px!important;padding:0 18px!important;border:1px solid rgba(15,82,186,.38)!important;border-radius:999px!important;background:linear-gradient(135deg,#0F52BA,#0F52BA)!important;color:#fff!important;font-size:13px!important;font-weight:800!important;box-shadow:0 10px 30px rgba(0,0,0,.38)!important}
       .rc-contest-recent{margin:4px 0 16px!important}.rc-contest-strip{display:flex!important;flex-direction:column!important;overflow:visible!important;gap:10px!important}
       .rc-contest-share-row{display:flex!important;align-items:stretch!important;gap:8px!important}.rc-contest-share-row .rc-contest-bubble{width:auto!important;flex:1 1 0!important;min-width:0!important;display:grid!important;grid-template-columns:116px minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;column-gap:12px!important;text-align:left!important}.rc-contest-share-button{flex:0 0 auto!important}
       .rc-contest-bubble>img,.rc-contest-no-cover{grid-row:1/3!important;grid-column:1!important;width:116px!important;aspect-ratio:16/5!important}
@@ -6562,7 +6609,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-messages-layout.has-chat .rc-composer-wrap { grid-row:3!important; grid-column:1!important; position:relative!important; z-index:1000!important; min-height:0!important; overflow:visible!important; }
       /* Announcement list and its independent composer screen. */
       .rc-announcement-content { position:relative!important; padding-bottom:100px!important; }
-      .rc-announcement-fab { position:fixed!important; right:20px!important; bottom:calc(92px + env(safe-area-inset-bottom))!important; z-index:2147482600!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; min-height:50px!important; padding:0 18px!important; border:1px solid rgba(147,197,253,.4)!important; border-radius:999px!important; background:linear-gradient(135deg,#2563eb,#17428a)!important; color:#fff!important; font-size:13px!important; font-weight:800!important; box-shadow:0 10px 30px #0008!important; }
+      .rc-announcement-fab { position:fixed!important; right:20px!important; bottom:calc(92px + env(safe-area-inset-bottom))!important; z-index:2147482600!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; min-height:50px!important; padding:0 18px!important; border:1px solid rgba(15,82,186,.4)!important; border-radius:999px!important; background:linear-gradient(135deg,#0F52BA,#0F52BA)!important; color:#fff!important; font-size:13px!important; font-weight:800!important; box-shadow:0 10px 30px #0008!important; }
       .rc-announcement-compose-page { width:min(100%,680px)!important; margin:0 auto!important; }
       /* Final requested polish: navy-black-navy cards, elevated announcement action, pinned chat chrome. */
       .rc-announcement-fab { bottom:calc(104px + env(safe-area-inset-bottom))!important; }
@@ -6583,18 +6630,18 @@ async function playVoiceNote(message: ChatMessage) {
       /* MR RICH CONNECT emoji tiles: preserve native emoji glyph rendering. */
       .rc-emoji-picker-v2 {
         background: radial-gradient(ellipse at top right, #17365b 0%, #0c1728 52%, #070d17 100%) !important;
-        border: 1px solid rgba(96,165,250,.38) !important;
+        border: 1px solid rgba(15,82,186,.38) !important;
         border-radius: 20px !important;
         box-shadow: 0 18px 50px rgba(0,0,0,.68), inset 0 1px 0 rgba(255,255,255,.06) !important;
       }
       .rc-emoji-picker-v2-head {
         padding: 2px 2px 12px !important;
-        border-bottom: 1px solid rgba(96,165,250,.22) !important;
+        border-bottom: 1px solid rgba(15,82,186,.22) !important;
       }
       .rc-emoji-picker-v2-head strong {
         letter-spacing: .04em !important;
         text-transform: uppercase !important;
-        background: linear-gradient(90deg,#fff 0%,#bfdbfe 70%,#60a5fa 100%) !important;
+        background: linear-gradient(90deg,#fff 0%,#bfdbfe 70%,#0F52BA 100%) !important;
         -webkit-background-clip: text !important;
         background-clip: text !important;
         color: transparent !important;
@@ -6610,7 +6657,7 @@ async function playVoiceNote(message: ChatMessage) {
       }
       .rc-emoji-grid-v2 > button:active {
         transform: scale(.91) !important;
-        border-color: rgba(96,165,250,.8) !important;
+        border-color: rgba(15,82,186,.8) !important;
         background: linear-gradient(145deg,#28558a,#142b49) !important;
       }
       .rc-emoji-grid-v2 > button > span {
@@ -6648,7 +6695,7 @@ async function playVoiceNote(message: ChatMessage) {
         background:#ededed !important;color:#101010 !important;border-color:rgba(255,255,255,.32) !important;
       }
       .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate) svg { color:inherit !important; }
-      .rc-shell .rc-primary,.rc-shell .rc-bottom-item.active,.rc-shell .rc-features-button,.rc-shell .rc-match-generate { background:linear-gradient(135deg,#2563eb,#17428a)!important;color:#fff!important; }
+      .rc-shell .rc-primary,.rc-shell .rc-bottom-item.active,.rc-shell .rc-features-button,.rc-shell .rc-match-generate { background:linear-gradient(135deg,#0F52BA,#0F52BA)!important;color:#fff!important; }
       .rc-shell input:not([type=checkbox]):not([type=radio]),.rc-shell textarea,.rc-shell select { background:#111!important;color:#f5f5f5!important;border-color:#555!important; }
       /* A fixed grid header remains in view while the visual viewport shrinks for the keyboard. */
       .rc-messages-layout.has-chat .rc-chat-panel { display:grid!important;grid-template-rows:64px minmax(0,1fr) auto!important;overflow:hidden!important;contain:none!important; }
@@ -6660,7 +6707,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-match-panel { width:min(100%,620px);max-height:88dvh;overflow:auto;padding:20px;border:1px solid #555;border-radius:22px;background:linear-gradient(145deg,#222,#090909)!important;color:#f7f7f7;box-shadow:0 24px 80px #000b; }
       .rc-match-panel>header { display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:18px; }.rc-match-panel h2{margin:3px 0 5px;font-size:24px}.rc-match-panel header p,.rc-match-traits p,.rc-match-note{margin:0;color:#aaa;font-size:12px;line-height:1.5}.rc-match-kicker{font-size:10px;letter-spacing:.16em;color:#93c5fd;font-weight:900}.rc-match-close{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
       .rc-match-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.rc-match-fields label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:800}.rc-match-fields select{min-height:43px;border:1px solid #555;border-radius:10px;padding:8px;color:#fff;background:#111}
-      .rc-match-traits{margin-top:20px}.rc-match-traits>strong{display:block;margin-bottom:4px}.rc-match-traits>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.rc-match-traits label{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #555;border-radius:999px;background:#111;color:#ddd;font-size:11px}.rc-match-traits label.selected{border-color:#60a5fa;background:rgba(37,99,235,.2);color:#fff}.rc-match-traits input{accent-color:#2563eb}
+      .rc-match-traits{margin-top:20px}.rc-match-traits>strong{display:block;margin-bottom:4px}.rc-match-traits>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.rc-match-traits label{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #555;border-radius:999px;background:#111;color:#ddd;font-size:11px}.rc-match-traits label.selected{border-color:#0F52BA;background:rgba(15,82,186,.2);color:#fff}.rc-match-traits input{accent-color:#0F52BA}
       .rc-match-generate{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:18px 0 12px;border:0;border-radius:12px;font-weight:900}.rc-match-results{padding-top:12px;border-top:1px solid #444}.rc-match-results>strong{display:block;margin-bottom:10px}.rc-match-person{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #333}.rc-match-person img,.rc-match-avatar{width:42px;height:42px;flex:0 0 42px;object-fit:cover;border-radius:50%;display:grid;place-items:center;background:#333;color:white;font-weight:900}.rc-match-person>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.rc-match-person small{color:#aaa;font-size:10px;overflow-wrap:anywhere}.rc-match-person>button{padding:8px 12px;border-radius:9px;font-weight:800}.rc-match-empty{padding:16px 0;color:#aaa;font-size:12px}.rc-match-note{margin-top:12px}
       @media(max-width:520px){.rc-match-fields{grid-template-columns:1fr}.rc-match-panel{padding:16px;max-height:90dvh}}
 
@@ -6669,10 +6716,10 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell main,.rc-shell .rc-page,.rc-shell .rc-content-section,.rc-shell .rc-messages-layout:not(.has-chat) { background-color:transparent !important; }
       .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate):not(.rc-message-bubble):not(.rc-contest-vote-option.selected):not(.rc-inbox-item):not(.rc-features-menu > button) { background:#080808 !important; color:#f5f5f5 !important; border-color:rgba(255,255,255,.24) !important; }
       .rc-shell button:not(.rc-primary):not(.rc-bottom-item.active):not(.rc-features-button):not(.rc-match-generate) svg { color:#fff !important; }
-      .rc-shell .rc-primary,.rc-shell .rc-bottom-item.active,.rc-shell .rc-features-button,.rc-shell .rc-match-generate { background:linear-gradient(135deg,#2563eb,#17428a) !important; color:#fff !important; }
+      .rc-shell .rc-primary,.rc-shell .rc-bottom-item.active,.rc-shell .rc-features-button,.rc-shell .rc-match-generate { background:linear-gradient(135deg,#0F52BA,#0F52BA) !important; color:#fff !important; }
       .rc-shell .rc-bottom-nav { background:#000 !important; background-image:none !important; border-top:1px solid rgba(255,255,255,.12) !important; box-shadow:0 -8px 24px rgba(0,0,0,.42) !important; }
       .rc-shell .rc-bottom-item:not(.active),.rc-shell .rc-bottom-item:not(.active) .rc-bottom-icon,.rc-shell .rc-bottom-item:not(.active) .rc-bottom-label { color:#fff !important; }
-      .rc-shell .rc-bottom-item.active,.rc-shell .rc-bottom-item.active .rc-bottom-icon,.rc-shell .rc-bottom-item.active .rc-bottom-label { color:#60a5fa !important; }
+      .rc-shell .rc-bottom-item.active,.rc-shell .rc-bottom-item.active .rc-bottom-icon,.rc-shell .rc-bottom-item.active .rc-bottom-label { color:#0F52BA !important; }
       /* Denser layered starfield: many fine stars plus occasional brighter distant stars. */
       .rc-messages-layout.has-chat .rc-chat-empty { background-color:#020307 !important; background-image:
         radial-gradient(1px 1px at 3% 7%,#fff 98%,transparent),radial-gradient(1px 1px at 9% 24%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 16% 11%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 23% 42%,#e0e7ff 98%,transparent),radial-gradient(1px 1px at 31% 18%,#fff 98%,transparent),radial-gradient(1px 1px at 38% 66%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 46% 9%,#fff 98%,transparent),radial-gradient(1.5px 1.5px at 53% 34%,#fff 98%,transparent),radial-gradient(1px 1px at 61% 78%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 69% 15%,#fff 98%,transparent),radial-gradient(1px 1px at 76% 51%,#e0e7ff 98%,transparent),radial-gradient(1.5px 1.5px at 84% 27%,#fff 98%,transparent),radial-gradient(1px 1px at 92% 8%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 97% 72%,#fff 98%,transparent),radial-gradient(1px 1px at 12% 88%,#fff 98%,transparent),radial-gradient(1px 1px at 34% 91%,#dbeafe 98%,transparent),radial-gradient(1px 1px at 58% 94%,#fff 98%,transparent),radial-gradient(1px 1px at 88% 91%,#dbeafe 98%,transparent),radial-gradient(2px 2px at 27% 73%,#bfdbfe 98%,transparent),radial-gradient(2px 2px at 73% 39%,#fff 98%,transparent),radial-gradient(ellipse at 50% 45%,rgba(30,45,75,.2),transparent 68%) !important; background-size:173px 151px,211px 197px,239px 223px,281px 247px,307px 269px,337px 293px,367px 317px,397px 347px,427px 373px,457px 397px,487px 421px,517px 449px,547px 477px,577px 503px,607px 529px,637px 557px,667px 583px,697px 607px,100% 100%,100% 100%,100% 100% !important; }
@@ -6845,7 +6892,7 @@ async function playVoiceNote(message: ChatMessage) {
         -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
         touch-action:pan-y!important;cursor:pointer!important;
       }
-      .rc-shell .rc-inbox-item:focus-visible{outline:2px solid rgba(147,197,253,.8)!important;outline-offset:-3px!important}
+      .rc-shell .rc-inbox-item:focus-visible{outline:2px solid rgba(15,82,186,.8)!important;outline-offset:-3px!important}
       .rc-shell .rc-inbox-item.is-selected{background:transparent!important;background-color:transparent!important;background-image:none!important;box-shadow:none!important}
       .rc-shell .rc-inbox-avatar{display:grid!important;place-items:center!important;flex:0 0 54px!important;width:54px!important;height:54px!important;overflow:hidden!important;border-radius:50%!important;background:rgba(31,62,112,.72)!important;color:#eff6ff!important;border:1px solid rgba(170,205,255,.13)!important;box-shadow:none!important}
       .rc-shell .rc-inbox-avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
@@ -6862,7 +6909,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell .rc-inbox-empty{display:flex!important;flex-direction:column!important;align-items:center!important;gap:9px!important;margin:auto!important;padding:35px 22px!important;text-align:center!important;color:#f8fbff!important;background:transparent!important;box-shadow:none!important}
       .rc-shell .rc-inbox-empty-icon{display:grid!important;place-items:center!important;width:54px!important;height:54px!important;border-radius:50%!important;background:rgba(31,62,112,.65)!important;color:#dbeafe!important}
       .rc-shell .rc-inbox-empty p{margin:0!important;color:rgba(222,230,243,.68)!important;font-size:12px!important;line-height:1.5!important;background:transparent!important;text-shadow:none!important}
-      .rc-shell .rc-inbox-empty button{display:inline-flex!important;align-items:center!important;gap:7px!important;padding:8px 12px!important;border:1px solid rgba(147,197,253,.28)!important;border-radius:10px!important;background:rgba(255,255,255,.06)!important;color:#dbeafe!important}
+      .rc-shell .rc-inbox-empty button{display:inline-flex!important;align-items:center!important;gap:7px!important;padding:8px 12px!important;border:1px solid rgba(15,82,186,.28)!important;border-radius:10px!important;background:rgba(255,255,255,.06)!important;color:#dbeafe!important}
       @media(max-width:800px){
         .rc-shell .rc-messages-layout:not(.has-chat){display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
         .rc-shell .rc-inbox-glass{flex:1 1 0!important;min-height:0!important;height:100%!important;margin:0!important}
@@ -7212,12 +7259,12 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-shell .rc-download-app {
         display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
         min-height:40px!important;padding:0 16px!important;border:1px solid rgba(191,219,254,.55)!important;
-        border-radius:13px!important;background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 52%,#1e40af 100%)!important;
+        border-radius:13px!important;background:linear-gradient(135deg,#0F52BA 0%,#0F52BA 52%,#0F52BA 100%)!important;
         color:#fff!important;font-size:12px!important;font-weight:850!important;letter-spacing:.01em!important;white-space:nowrap!important;
-        box-shadow:0 8px 24px rgba(37,99,235,.32),inset 0 1px 0 rgba(255,255,255,.2)!important;
+        box-shadow:0 8px 24px rgba(15,82,186,.32),inset 0 1px 0 rgba(255,255,255,.2)!important;
         transition:transform .18s ease,box-shadow .18s ease,filter .18s ease!important;cursor:pointer!important;
       }
-      .rc-shell .rc-download-app:hover{transform:translateY(-1px)!important;filter:brightness(1.08)!important;box-shadow:0 11px 28px rgba(37,99,235,.4),inset 0 1px 0 rgba(255,255,255,.22)!important}
+      .rc-shell .rc-download-app:hover{transform:translateY(-1px)!important;filter:brightness(1.08)!important;box-shadow:0 11px 28px rgba(15,82,186,.4),inset 0 1px 0 rgba(255,255,255,.22)!important}
       .rc-shell .rc-download-app:active{transform:scale(.97)!important}
       @media(max-width:800px){
         .rc-shell .rc-download-app{min-height:34px!important;padding:0 10px!important;font-size:10px!important;gap:5px!important;border-radius:11px!important}
@@ -7225,9 +7272,9 @@ async function playVoiceNote(message: ChatMessage) {
       }
 
       .rc-install-nudge{position:fixed!important;right:22px!important;bottom:24px!important;z-index:2147483000!important;display:flex!important;align-items:center!important;gap:12px!important;width:min(410px,calc(100vw - 28px))!important;padding:14px!important;border:1px solid rgba(148,163,184,.26)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(18,28,48,.98),rgba(5,10,22,.98))!important;color:#f8fafc!important;box-shadow:0 18px 55px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.08)!important;backdrop-filter:blur(18px)!important;animation:rc-install-pop .28s cubic-bezier(.2,.8,.2,1) both!important}
-      .rc-install-app-icon{width:42px!important;height:42px!important;flex:0 0 42px!important;display:grid!important;place-items:center!important;border-radius:13px!important;background:linear-gradient(145deg,#2563eb,#1e40af)!important;color:#fff!important;box-shadow:0 6px 18px rgba(37,99,235,.3)!important}
+      .rc-install-app-icon{width:42px!important;height:42px!important;flex:0 0 42px!important;display:grid!important;place-items:center!important;border-radius:13px!important;background:linear-gradient(145deg,#0F52BA,#0F52BA)!important;color:#fff!important;box-shadow:0 6px 18px rgba(15,82,186,.3)!important}
       .rc-install-nudge-copy{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:3px!important}.rc-install-nudge-copy strong{font-size:13px!important;font-weight:850!important}.rc-install-nudge-copy small{font-size:11px!important;line-height:1.4!important;color:#a9b8d0!important}
-      .rc-install-nudge-action,.rc-install-primary{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;border:0!important;border-radius:11px!important;padding:10px 14px!important;background:linear-gradient(135deg,#3b82f6,#1d4ed8)!important;color:white!important;font-size:12px!important;font-weight:850!important;cursor:pointer!important;box-shadow:0 7px 18px rgba(37,99,235,.25)!important}
+      .rc-install-nudge-action,.rc-install-primary{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;border:0!important;border-radius:11px!important;padding:10px 14px!important;background:linear-gradient(135deg,#0F52BA,#0F52BA)!important;color:white!important;font-size:12px!important;font-weight:850!important;cursor:pointer!important;box-shadow:0 7px 18px rgba(15,82,186,.25)!important}
       .rc-install-nudge-close,.rc-install-dialog-close{display:grid!important;place-items:center!important;width:28px!important;height:28px!important;flex:0 0 28px!important;border:0!important;border-radius:9px!important;background:rgba(255,255,255,.07)!important;color:#cbd5e1!important;cursor:pointer!important}
       .rc-install-backdrop{position:fixed!important;inset:0!important;z-index:2147483001!important;display:grid!important;place-items:center!important;padding:18px!important;background:rgba(0,0,0,.68)!important;backdrop-filter:blur(8px)!important}
       .rc-install-dialog{position:relative!important;width:min(430px,100%)!important;padding:28px!important;border:1px solid rgba(148,163,184,.24)!important;border-radius:24px!important;background:linear-gradient(155deg,#111c31,#050a14)!important;color:#f8fafc!important;box-shadow:0 28px 90px rgba(0,0,0,.6)!important}
@@ -7370,7 +7417,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-message-avatar-button,.rc-message-sender-button{border:0!important;padding:0!important;background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-radius:0!important;cursor:pointer!important;font:inherit!important}.rc-message-sender-button{display:inline-block!important;width:auto!important;min-width:0!important;align-self:flex-start!important;text-align:left!important;color:inherit;line-height:inherit!important}
       .rc-message-avatar-button{display:grid!important;place-items:center!important;flex:0 0 30px!important}
       .rc-group-participant-profile{border:0!important;padding:0!important;cursor:pointer!important;font:inherit!important}
-      .rc-group-participant-profile:focus-visible,.rc-message-avatar-button:focus-visible,.rc-message-sender-button:focus-visible{outline:2px solid #60a5fa!important;outline-offset:3px!important}
+      .rc-group-participant-profile:focus-visible,.rc-message-avatar-button:focus-visible,.rc-message-sender-button:focus-visible{outline:2px solid #0F52BA!important;outline-offset:3px!important}
 
       /* Performance-first overrides for decorative effects only. */
       .rc-shell .rc-profile-stars,
@@ -7495,7 +7542,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-market-categories button { flex:0 0 auto; padding:8px 13px; border:1px solid rgba(148,163,184,.16); border-radius:22px; background:#111d32; color:#aebbd0; font-size:11px; font-weight:700; }
       .rc-market-categories button.active { border-color:#facc15; background:#facc15; color:#08101f; }
       .rc-featured-market .rc-market-section-head { margin-top:18px; }
-      .rc-featured-card { animation:rc-market-slide-in .32s ease-out both; overflow:hidden; border:1px solid rgba(96,165,250,.22); border-radius:17px; background:linear-gradient(135deg,#142644,#0d192d 75%); }
+      .rc-featured-card { animation:rc-market-slide-in .32s ease-out both; overflow:hidden; border:1px solid rgba(15,82,186,.22); border-radius:17px; background:linear-gradient(135deg,#142644,#0d192d 75%); }
       .rc-featured-photo { height:180px; position:relative; overflow:hidden; background:#14233d; }
       .rc-featured-photo img,.rc-market-product-photo img { width:100%; height:100%; object-fit:cover; display:block; }
       .rc-featured-tag { position:absolute; top:12px; left:12px; padding:6px 9px; border-radius:6px; background:#facc15; color:#101827; font-size:9px; font-weight:900; letter-spacing:1px; }
@@ -7508,7 +7555,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-featured-controls > div { display:flex; gap:5px; }
       .rc-featured-controls > div button { width:6px; height:6px; padding:0; border:0; border-radius:9px; background:#50617a; }
       .rc-featured-controls > div button.active { width:19px; background:#facc15; }
-      .rc-featured-controls > button,.rc-market-product-info > button { display:flex; align-items:center; gap:7px; padding:8px 11px; border:0; border-radius:8px; background:#1d4ed8; color:white; font-size:10px; font-weight:800; }
+      .rc-featured-controls > button,.rc-market-product-info > button { display:flex; align-items:center; gap:7px; padding:8px 11px; border:0; border-radius:8px; background:#0F52BA; color:white; font-size:10px; font-weight:800; }
       .rc-featured-controls > button svg,.rc-market-product-info > button svg { transform:rotate(180deg); }
       .rc-market-image-placeholder { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#9db6dc; background:radial-gradient(circle at 50% 35%,#233e68,#101d34 75%); }
       .rc-market-image-placeholder span { font-size:10px; font-weight:800; letter-spacing:1px; }
@@ -7529,7 +7576,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-market-loading { flex-direction:row; border:0; background:transparent; }
       .rc-market-sell-fab { position:absolute; right:17px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:3; display:flex; align-items:center; gap:8px; padding:13px 17px; border:0; border-radius:28px; background:#facc15; color:#08101f; box-shadow:0 8px 24px rgba(0,0,0,.35); font-size:12px; font-weight:900; }
       .rc-market-modal-backdrop { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,.76); }
-      .rc-market-create-modal { position:relative; width:min(100%,480px); max-height:90dvh; overflow-y:auto; padding:25px 18px 18px; box-sizing:border-box; border:1px solid rgba(96,165,250,.25); border-radius:17px; background:#0d192d; color:#f8fafc; display:flex; flex-direction:column; gap:11px; }
+      .rc-market-create-modal { position:relative; width:min(100%,480px); max-height:90dvh; overflow-y:auto; padding:25px 18px 18px; box-sizing:border-box; border:1px solid rgba(15,82,186,.25); border-radius:17px; background:#0d192d; color:#f8fafc; display:flex; flex-direction:column; gap:11px; }
       .rc-market-create-modal h2 { margin:0 0 5px; font-size:21px; }
       .rc-market-create-modal label { display:flex; flex-direction:column; gap:6px; color:#b8c7dc; font-size:11px; font-weight:700; }
       .rc-market-create-modal input:not([type=checkbox]),.rc-market-create-modal textarea,.rc-market-create-modal select { width:100%; box-sizing:border-box; padding:11px; border:1px solid rgba(148,163,184,.2); border-radius:9px; outline:0; background:#14233d; color:#f8fafc; font:inherit; }
@@ -7632,10 +7679,10 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-campus-feed-list{width:100%!important;max-width:none!important;display:flex!important;flex-direction:column!important;gap:0!important;padding:8px 0 90px!important;background:#000!important}
       .rc-campus-feed-row{width:100%!important;min-height:92px!important;display:flex!important;align-items:center!important;gap:12px!important;padding:10px 14px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.08)!important;border-radius:0!important;background:transparent!important;color:#fff!important;text-align:left!important;box-shadow:none!important}
       .rc-campus-feed-preview-circle{width:66px!important;height:66px!important;min-width:66px!important;flex:0 0 66px!important;border-radius:50%!important;overflow:hidden!important;display:block!important;position:relative!important;border:1.5px solid #facc15!important;background:#090909!important;padding:0!important;box-sizing:border-box!important}
-      .rc-campus-feed-row.is-viewed .rc-campus-feed-preview-circle{border-color:#2785ff!important;border-width:1.5px!important}.rc-campus-feed-preview-circle img,.rc-campus-feed-preview-circle video{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;margin:0!important;padding:0!important}.rc-campus-feed-preview-circle .rc-campus-text-preview{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border-radius:50%!important;margin:0!important}
+      .rc-campus-feed-row.is-viewed .rc-campus-feed-preview-circle{border-color:#0F52BA!important;border-width:1.5px!important}.rc-campus-feed-preview-circle img,.rc-campus-feed-preview-circle video{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;margin:0!important;padding:0!important}.rc-campus-feed-preview-circle .rc-campus-text-preview{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border-radius:50%!important;margin:0!important}
       .rc-campus-text-preview{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;overflow:hidden;padding:7px;color:#fff;background:#050505;font-size:8px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
       .rc-campus-feed-identity{min-width:0;flex:1;display:flex!important;flex-direction:column!important;gap:4px!important;background:transparent!important;padding:0!important;color:#fff!important}.rc-campus-feed-identity strong{font-size:13px!important;font-weight:750!important;display:flex;align-items:center;gap:4px}.rc-campus-feed-identity small{font-size:11px!important;color:#aeb6c2!important}
-      .rc-campus-feed-tick{color:#facc15!important;fill:rgba(250,204,21,.14)!important;flex:none}.rc-campus-feed-stats{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:8px!important;max-width:128px!important;color:#d1d5db!important;font-size:10px!important}.rc-campus-feed-stats span{display:inline-flex!important;align-items:center!important;gap:3px!important;white-space:nowrap!important}.rc-campus-feed-stats span:nth-child(2) svg{color:#2785ff!important}.rc-campus-feed-stats span:nth-child(3) svg{color:#facc15!important}
+      .rc-campus-feed-tick{color:#facc15!important;fill:rgba(250,204,21,.14)!important;flex:none}.rc-campus-feed-stats{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:8px!important;max-width:128px!important;color:#d1d5db!important;font-size:10px!important}.rc-campus-feed-stats span{display:inline-flex!important;align-items:center!important;gap:3px!important;white-space:nowrap!important}.rc-campus-feed-stats span:nth-child(2) svg{color:#0F52BA!important}.rc-campus-feed-stats span:nth-child(3) svg{color:#facc15!important}
       .rc-campus-feed-row.is-pending{opacity:.65!important}.rc-status-text-only-content{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:54px 30px 110px;background:#000;color:#fff;font-size:clamp(22px,5vw,34px);font-weight:650;line-height:1.45;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;z-index:0}
       .rc-chat-market-listing-tag{display:flex;gap:10px;align-items:center;min-width:190px;max-width:min(72vw,330px);padding:9px;border-radius:12px;background:rgba(250,204,21,.09);border:1px solid rgba(250,204,21,.42);color:#fff}.rc-chat-market-listing-tag img{width:54px;height:54px;object-fit:cover;border-radius:8px}.rc-chat-market-listing-tag div{display:flex;flex-direction:column;gap:3px;min-width:0}.rc-chat-market-listing-tag small{font-size:9px;letter-spacing:.08em;color:#facc15}.rc-chat-market-listing-tag strong{font-size:13px}.rc-chat-market-listing-tag b{font-size:12px;color:#facc15}.rc-chat-market-listing-tag p{margin:2px 0 0;font-size:12px;white-space:pre-wrap}
       @media(max-width:560px){.rc-campus-feed-row{gap:9px!important;padding:9px 10px!important;min-height:84px!important}.rc-campus-feed-preview-circle{width:60px!important;height:60px!important;min-width:60px!important}.rc-campus-feed-stats{max-width:112px!important;gap:6px!important;font-size:9px!important}}
@@ -7643,7 +7690,7 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-bottom-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:calc(100% - 24px)!important;max-width:560px!important;min-width:0!important;height:auto!important;min-height:62px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;box-sizing:border-box!important;margin:0!important;padding:6px 8px!important;z-index:2147483646!important;overflow:visible!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:20px!important;background:rgba(0,0,0,.30)!important;background-image:none!important;-webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;box-shadow:0 8px 28px rgba(0,0,0,.18)!important}
       .rc-bottom-nav .rc-bottom-item{width:100%!important;min-width:0!important;max-width:none!important;flex:initial!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;margin:0!important;padding:5px 1px!important;box-sizing:border-box!important;border:0!important;border-radius:12px!important;box-shadow:none!important;background:transparent!important;color:#fff!important}
       .rc-bottom-nav .rc-bottom-item:not(.active),.rc-bottom-nav .rc-bottom-item:not(.active) .rc-bottom-icon,.rc-bottom-nav .rc-bottom-item:not(.active) .rc-bottom-label{color:#fff!important}
-      .rc-bottom-nav .rc-bottom-item.active,.rc-bottom-nav .rc-bottom-item.active .rc-bottom-icon,.rc-bottom-nav .rc-bottom-item.active .rc-bottom-label{background:#2563eb!important;color:#fff!important}
+      .rc-bottom-nav .rc-bottom-item.active,.rc-bottom-nav .rc-bottom-item.active .rc-bottom-icon,.rc-bottom-nav .rc-bottom-item.active .rc-bottom-label{background:#0F52BA!important;color:#fff!important}
       .rc-bottom-nav .rc-bottom-label{display:block!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:10px!important}
 
       /* The brand is visible on the Campus Feed list, but never over an opened feed. */
@@ -7684,8 +7731,8 @@ async function playVoiceNote(message: ChatMessage) {
 
       /* Message surfaces are translucent; text and media remain fully opaque. */
       .rc-shell .rc-message-row .rc-message-bubble.mine{
-        background:rgba(37,99,235,.15)!important;background-color:rgba(37,99,235,.15)!important;
-        border:1px solid rgba(96,165,250,.24)!important;color:#f8fbff!important
+        background:rgba(15,82,186,.15)!important;background-color:rgba(15,82,186,.15)!important;
+        border:1px solid rgba(15,82,186,.24)!important;color:#f8fbff!important
       }
       .rc-shell .rc-message-row .rc-message-bubble.other{
         background:rgba(148,148,148,.15)!important;background-color:rgba(148,148,148,.15)!important;
@@ -7722,9 +7769,9 @@ async function playVoiceNote(message: ChatMessage) {
       .rc-mystery-letters>div.collected{color:#facc15;border-color:rgba(250,204,21,.48);background:rgba(250,204,21,.10);box-shadow:0 0 18px rgba(250,204,21,.12)}
       .rc-mystery-box{position:relative;width:170px;height:175px;margin:0 auto 14px;border:0;background:transparent;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer}
       .rc-mystery-box:disabled{opacity:.7;cursor:default}.rc-mystery-box.is-opening{animation:rcMysteryShake .12s linear infinite}
-      .rc-mystery-box-glow{position:absolute;width:130px;height:110px;border-radius:50%;background:radial-gradient(ellipse,rgba(37,99,235,.35),transparent 70%);filter:blur(12px)}
+      .rc-mystery-box-glow{position:absolute;width:130px;height:110px;border-radius:50%;background:radial-gradient(ellipse,rgba(15,82,186,.35),transparent 70%);filter:blur(12px)}
       .rc-mystery-box-body{position:relative;z-index:1;font-size:78px;line-height:1.1;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
-      .rc-mystery-box-lid{position:absolute;z-index:2;top:32px;width:112px;height:20px;border-radius:8px;background:linear-gradient(110deg,#1d4ed8,#60a5fa,#1e40af);border:1px solid rgba(255,255,255,.28);box-shadow:0 4px 14px rgba(37,99,235,.35);transform-origin:left center}
+      .rc-mystery-box-lid{position:absolute;z-index:2;top:32px;width:112px;height:20px;border-radius:8px;background:linear-gradient(110deg,#0F52BA,#0F52BA,#0F52BA);border:1px solid rgba(255,255,255,.28);box-shadow:0 4px 14px rgba(15,82,186,.35);transform-origin:left center}
       .rc-mystery-box.is-opening .rc-mystery-box-lid{animation:rcMysteryLid .52s ease forwards}
       .rc-mystery-box small{position:relative;z-index:3;font-size:9px;letter-spacing:.18em;font-weight:850;color:rgba(255,255,255,.8)}
       .rc-mystery-reveal{margin:8px auto 0;padding:12px 14px;max-width:320px;border-radius:13px;border:1px solid rgba(250,204,21,.25);background:rgba(250,204,21,.08);color:#facc15;font-size:14px;font-weight:800}
@@ -7733,10 +7780,33 @@ async function playVoiceNote(message: ChatMessage) {
       @keyframes rcMysteryShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3px) rotate(-2deg)}75%{transform:translateX(3px) rotate(2deg)}}
       @keyframes rcMysteryLid{to{transform:translate(-5px,-20px) rotate(-24deg)}}
       @media(max-width:420px){.rc-mystery-letters{gap:5px}.rc-mystery-letters>div{width:34px;height:40px}}
+      /* MR RICH CONNECT update: feed composer, owner controls and profile metadata */
+      .rc-mystery-fab{display:flex}
+      .rc-feed-type-picker{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px;background:rgba(0,0,0,.10);border:1px solid rgba(255,255,255,.10);border-radius:18px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+      .rc-feed-type-picker h2{grid-column:1/-1;margin:2px 0 8px;color:#fff;font-size:19px}
+      .rc-feed-type-picker>button{min-height:145px;border:1px solid rgba(255,255,255,.13);border-radius:15px;background:rgba(0,0,0,.10);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:15px}
+      .rc-feed-type-picker>button>span{display:flex;align-items:center;gap:5px;color:#0F52BA}
+      .rc-feed-type-picker>button strong{font-size:14px}.rc-feed-type-picker>button small{font-size:11px;color:#b8c0d0;text-align:center}
+      .rc-feed-compose-mode-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.rc-feed-compose-mode-head>span{font-size:10px;letter-spacing:1.5px;color:#aab5c8;font-weight:800}
+      .rc-feed-live-preview,.rc-feed-preview-empty{position:relative;width:100%;min-height:190px;max-height:360px;border:1px solid rgba(255,255,255,.13);border-radius:16px;overflow:hidden;background:rgba(0,0,0,.10);display:grid;place-items:center;margin:12px 0}
+      .rc-feed-live-preview img,.rc-feed-live-preview video{width:100%;max-height:360px;object-fit:contain;background:#05070b}.rc-feed-live-preview>span,.rc-feed-text-live-preview>span{position:absolute;top:10px;left:10px;padding:5px 8px;border-radius:7px;background:rgba(0,0,0,.48);font-size:9px;letter-spacing:1px;font-weight:800;color:#fff}
+      .rc-feed-preview-empty{gap:9px;color:#b8c0d0;display:flex;flex-direction:column;font-size:12px;text-align:center;padding:24px}
+      .rc-feed-text-live-preview{position:relative;min-height:190px;border:1px solid rgba(255,255,255,.12);border-radius:16px;margin:12px 0;padding:42px 18px 18px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;overflow-wrap:anywhere;white-space:pre-wrap}
+      .rc-feed-text-live-preview p{margin:0;font-size:18px;line-height:1.5;font-weight:650}
+      .rc-feed-compose-extras{display:flex;flex-direction:column;gap:10px;margin:12px 0}.rc-feed-compose-extras .rc-feed-music-picker{margin:0}
+      .rc-status-compose-page{background:rgba(0,0,0,.10)!important;border:1px solid rgba(255,255,255,.10)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+      .rc-feed-delete-own{color:#fff!important;background:rgba(10,12,18,.58)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:12px!important;padding:8px 9px!important;display:flex!important;flex-direction:column;align-items:center;gap:3px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+      .rc-feed-delete-own small{font-size:9px;color:#fff}
+      .rc-profile-page .rc-holo-tags{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:4px 0!important;align-items:flex-end!important;text-align:right!important;justify-content:center!important}
+      .rc-profile-page .rc-holo-tag{background:transparent!important;border:0!important;box-shadow:none!important;justify-content:flex-end!important;text-align:right!important;padding:5px 0!important;min-height:0!important}
+      .rc-profile-page .rc-holo-tag-icon{display:none!important}.rc-profile-page .rc-holo-tag-copy{align-items:flex-end!important;text-align:right!important}.rc-profile-page .rc-holo-tag-copy small{font-size:8px!important;letter-spacing:.8px!important}.rc-profile-page .rc-holo-tag-copy strong{font-size:12px!important;line-height:1.25!important}
+      @media(max-width:560px){.rc-feed-type-picker{padding:12px;gap:8px}.rc-feed-type-picker>button{min-height:128px;padding:10px}.rc-feed-live-preview,.rc-feed-preview-empty,.rc-feed-text-live-preview{min-height:160px}.rc-profile-page .rc-holo-tags{padding:3px 0!important}.rc-profile-page .rc-holo-tag-copy strong{font-size:10px!important}}
+
       `
     }
 
       
+
 
 
 
